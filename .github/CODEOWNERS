@@ -1,0 +1,11 @@
+# V2 内容与两版共用的版本选择器
+/v2 @icapk
+/preview-versions.js @icapk
+/preview-versions.css @icapk
+
+# 站点发布配置和此权限文件
+/.github @icapk
+/.gitattributes @icapk
+/.nojekyll @icapk
+/CNAME @icapk
+/_config.yml @icapk
