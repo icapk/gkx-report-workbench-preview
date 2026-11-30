@@ -48,6 +48,10 @@
 @media(max-width:480px) { .lib-head,.lib-foot {padding:12px 14px;} .lib-body{padding:2px 14px 14px;} .assignment-layout{grid-template-columns:1fr;gap:8px;} }
 
 .kb-library,.kb-stack,.kb-file-copy { display:grid;gap:12px;min-width:0; }
+.kb-scope-tabs { display:inline-flex; justify-self:start; gap:4px; padding:3px; border-radius:7px; background:var(--color-hover,#f2f3f5); }
+.kb-scope-tab { min-height:32px; padding:4px 14px; border:0; border-radius:5px; background:transparent; color:var(--color-secondary); font:inherit; cursor:pointer; }
+.kb-scope-tab[aria-selected="true"] { background:white; color:var(--color-text); font-weight:600; box-shadow:0 1px 3px rgb(30 42 62 / 9%); }
+.kb-scope-content { display:grid; gap:12px; min-width:0; }
 .kb-spread,.kb-actions,.kb-pages,.kb-foot { display:flex;align-items:center;gap:10px;flex-wrap:wrap; }
 .kb-spread { justify-content:space-between; }
 .kb-actions { gap:6px; }

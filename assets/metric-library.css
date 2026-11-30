@@ -1,0 +1,123 @@
+.metric-library {
+  container-type: inline-size;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.metric-library .metric-toolbar {
+  margin: 0;
+}
+.metric-search-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 440px);
+}
+.metric-search-actions input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.metric-search-actions > * {
+  height: 36px;
+}
+.metric-search-actions .lib-btn {
+  padding-inline: 14px;
+}
+.metric-table-wrap {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+.metric-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: inherit;
+}
+.metric-table :is(th, td) {
+  padding: 11px 14px;
+  text-align: start;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.metric-table thead {
+  background: var(--color-hover, #f4f5f7);
+  color: var(--color-secondary);
+}
+.metric-table thead th {
+  font-weight: 500;
+}
+.metric-table tbody :is(th, td) {
+  border-block-start: 1px solid var(--color-border);
+}
+.metric-table .metric-topic {
+  width: 15%;
+}
+.metric-table .metric-definition {
+  width: 39%;
+}
+.metric-table .metric-source {
+  width: 23%;
+}
+.metric-table .metric-name {
+  color: var(--color-primary);
+  font-weight: 500;
+}
+.metric-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.metric-table tbody td {
+  color: var(--color-secondary);
+}
+.metric-table .lib-empty {
+  padding: 32px 14px;
+  text-align: center;
+}
+.metric-pages {
+  gap: 6px;
+}
+.metric-pages select {
+  height: 30px;
+  padding-block: 2px;
+}
+.metric-page-number[aria-current="page"] {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.metric-facts {
+  margin: 0;
+}
+.metric-facts > div {
+  display: grid;
+  grid-template-columns: minmax(7em, 27%) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding-block: 10px;
+}
+.metric-facts > div + div {
+  border-block-start: 1px solid var(--color-border);
+}
+.metric-facts dt {
+  color: var(--color-secondary);
+}
+.metric-facts dd {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 740px) {
+  .metric-table .metric-source { display: none; }
+  .metric-table .metric-topic { width: 21%; }
+  .metric-table .metric-definition { width: 48%; }
+}
+@container (max-width: 510px) {
+  .metric-library .metric-toolbar { gap: 8px; }
+  .metric-table .metric-definition { display: none; }
+  .metric-table .metric-topic { width: 36%; }
+  .metric-table :is(th, td) { padding: 10px; }
+  .metric-pages { justify-content: flex-start; }
+}
+@media (max-width: 480px) {
+  .metric-facts > div { grid-template-columns: minmax(72px, 27%) minmax(0, 1fr); gap: 10px; }
+}

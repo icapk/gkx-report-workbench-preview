@@ -1,3 +1,5 @@
+import {createResearchReview, markdownFromReport, researchFrom, researchAttachments} from "./research-review.js?v=c0b06e48f7a4";
+
 export function createGeneration(React) {
   const el = React.createElement;
   const sessions = window.sessionReports;
@@ -26,6 +28,7 @@ export function createGeneration(React) {
     const sections = React.useMemo(() => window.sessionOutline.normalize(definition.outline), [definition]);
     const steps = React.useMemo(() => window.sessionOutline.writingSteps(definition), [definition]);
     const [showProcess, setShowProcess] = React.useState(true);
+    const [pauseError, setPauseError] = React.useState("");
     const toggle = React.useRef(null);
     const planHead = React.useRef(null);
     const processId = React.useId();
@@ -47,6 +50,14 @@ export function createGeneration(React) {
     const completed = Math.min(steps.length, Math.floor((clock?.progress || 0) * steps.length / 100));
     const current = steps[completed];
     const panelLabel = showProcess ? '关闭思考过程' : '查看思考过程';
+    const paused = clock?.paused;
+    async function pauseOrResume() {
+      try {
+        setPauseError('');
+        const ok = await sessions.setGenerationPaused(id, launch.runId, !paused);
+        if (!ok) setClock(sessions.generationFor(id));
+      } catch { setPauseError('当前状态未能保存，请重试。'); }
+    }
 
     function closeProcess() {
       setShowProcess(false);
@@ -78,13 +89,13 @@ export function createGeneration(React) {
       }
       return el('details', {key:i, className:'generation-activity', 'data-current':active, open:active},
         el('summary', null,
-          el('span', {className:'generation-activity-state'}, active ? '进行中' : '已完成'),
+          el('span', {className:'generation-activity-state'}, active ? (paused ? '已暂停' : '进行中') : '已完成'),
           el('span', {className:'generation-activity-title'}, label), caret()),
         el('div', {className:'generation-activity-body'}, content,
           i === 0 && materialNames.length > 0 && el('p', null, '任务素材：' + materialNames.join('、'))));
     }
 
-    return el('section', {className:'generation-workspace', 'data-process':showProcess, 'aria-label':'报告生成中'},
+    return el('section', {className:'generation-workspace', 'data-process':showProcess, 'data-paused':paused, 'aria-label':'报告生成中'},
       el('div', {className:'generation-thread'}, el('div', {className:'generation-thread-inner'},
         el('div', {className:'generation-query'}, launch.prompt),
         el(AgentMessage, null, '已收到写作任务，以下是本次确认的文章大纲。'),
@@ -98,13 +109,15 @@ export function createGeneration(React) {
             return el('li', {key:i, 'data-state':state, 'aria-current':state === 'current' ? 'step' : undefined},
               el('span', {className:'generation-dot', 'aria-hidden':true}, state === 'done' ? '✓' : state === 'current' ? '•••' : ''),
               el('span', {className:'generation-step-title'}, step.title),
-              el('small', null, state === 'done' ? '已完成' : state === 'current' ? '进行中' : '待开始'));
+              el('small', null, state === 'done' ? '已完成' : state === 'current' ? (paused ? '已暂停' : '进行中') : '待开始'));
           })),
           el('button', {type:'button', ref:toggle, className:'generation-status', 'aria-controls':processId,
             'aria-expanded':showProcess, 'aria-label':panelLabel + '，' + (current?.title || '计划已完成'),
             title:panelLabel, onClick:() => setShowProcess(open => !open)},
             el('span', {className:'generation-spinner', 'aria-hidden':true}),
-            el('span', {className:'generation-status-label'}, current?.title || '计划已完成'), caret())))),
+            el('span', {className:'generation-status-label'}, paused ? '生成已暂停' : current?.title || '计划已完成'), caret()),
+          el('button', {type:'button', className:'lib-btn research-pause',onClick:pauseOrResume}, paused ? '继续生成' : '暂停生成'),
+          pauseError && el('p', {role:'alert'}, pauseError)))),
       el('aside', {id:processId, hidden:!showProcess, className:'generation-process', 'aria-label':'思考过程'},
         el('header', null, el('strong', null, '思考过程'),
           el('button', {type:'button', className:'generation-close', 'aria-label':'关闭思考过程', title:'关闭思考过程', onClick:closeProcess}, '×')),
@@ -112,19 +125,31 @@ export function createGeneration(React) {
           el('p', null, '按已确认的文章大纲撰写《' + title + '》，共 ' + sections.length + ' 个章节。'),
           goal && el('p', null, '研究目标：' + goal)),
         el('div', {className:'generation-process-log'}, steps.slice(0, completed + 1).map(activity)),
-        el('p', {className:'generation-executing', role:'status'}, current ? '正在执行：' + current.title : '执行计划已完成。')));
+        el('p', {className:'generation-executing', role:'status'}, paused ? '生成已暂停' : current ? '正在执行：' + current.title : '执行计划已完成。')));
   };
 }
 
 export function createSessionPane(React, ReactDOM) {
   const el = React.createElement;
-  return function SessionPane({kind,launch,title}) {
+  const ResearchReview = createResearchReview(React);
+  return function SessionPane({kind,launch,title,onContinue,download}) {
     const [slot,setSlot] = React.useState(null);
+    const frame = React.useRef(null);
     React.useLayoutEffect(() => setSlot(document.getElementById('home-workflow-slot')), []);
     if (!slot) return null;
+    const report = kind === 'report' && launch && window.sessionReports.getReport(launch.sessionId);
+    const research = researchFrom(launch);
+    const known = new Set(researchAttachments(research).map(item => item.name));
+    const otherFiles = (report?.sourceDetails || report?.sources || [])
+      .map(file => typeof file === 'string' ? {name:file} : {name:file.title || file.name,text:file.text})
+      .filter(file => file.name && !known.has(file.name));
     return ReactDOM.createPortal(el('section', {className:'workbench-session-pane', 'data-pane':kind, 'aria-label':title},
-      kind === 'report' && launch
-        ? el('iframe', {className:'workbench-report-frame', title:'报告详情', src:window.sessionReports.embeddedUrl(launch.sessionId)})
+      report
+        ? el(React.Fragment,null,
+          el(ResearchReview,{title:report.title, research:{...research,attachments:[...(research.attachments || []),...otherFiles]},
+            readMarkdown:() => markdownFromReport(report,frame.current?.contentDocument?.getElementById('editor')),
+            onContinue,download}),
+          el('iframe', {ref:frame,className:'workbench-report-frame', title:'报告详情', src:window.sessionReports.embeddedUrl(launch.sessionId)}))
         : el('div', {className:'workbench-session-empty'}, '当前浏览器中未找到这份报告，请从左侧选择会话。')), slot);
   };
 }

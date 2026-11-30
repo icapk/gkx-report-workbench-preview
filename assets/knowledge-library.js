@@ -7,7 +7,29 @@ const MAX_FILES = 10;
 const XML_BUDGET = 96 * 1024 * 1024;
 const UPLOAD_EXTENSIONS = [".pdf", ".docx", ".xls", ".xlsx", ".txt", ".md", ".csv", ".json"];
 
-export function checkBatch(existingCount, incoming) {
+// The reference prototype provides file metadata for this collection, without original documents.
+export function listOfficialCollections() {
+  const catalog = [
+    ["f1", "低空经济发展指导意见（2024）.pdf", 2.1],
+    ["f2", "通用航空装备创新应用实施方案.pdf", 3.4],
+    ["f3", "民用无人驾驶航空器运行安全管理规定.docx", 0.6],
+    ["f4", "低空空域管理改革试点政策汇编.pdf", 8.2],
+    ["f5", "各地低空经济扶持政策对照表.xlsx", 1.3],
+    ["f6", "国家低空经济标准化建设指南.pdf", 1.8],
+    ["f7", "低空基础设施建设支持政策摘要.docx", 0.4],
+    ["f8", "无人机产业税收优惠目录.pdf", 5.6]
+  ];
+  return [{
+    id: "kb2", name: "国家政策文件库", official: true,
+    summary: "低空经济政策、规章及扶持措施的示例文件目录。",
+    files: catalog.map(([id, name, megabytes]) => ({
+      id, name, size: Math.round(megabytes * 1048576),
+      source: "官方知识库", status: "目录示例", text: ""
+    }))
+  }];
+}
+
+function checkBatch(existingCount, incoming) {
   if (existingCount + incoming.length > MAX_FILES) return "每个知识库最多添加 10 个文件。";
   if (incoming.some(file => file.size > MAX_FILE_BYTES)) return "单文件不能超过 50 MB。";
   if (incoming.some(file => !UPLOAD_EXTENSIONS.includes("." + file.name.split(".").pop().toLowerCase()))) return "请选择 PDF、Word（.docx）、Excel、TXT、Markdown、CSV 或 JSON 文件。";
@@ -40,7 +62,7 @@ function readCollection(collection) {
   })};
 }
 
-export async function listCollections() {
+export async function listPersonalCollections() {
   const db = await database();
   return new Promise((resolve, reject) => {
     const request = db.transaction(STORE).objectStore(STORE).getAll();
@@ -49,7 +71,7 @@ export async function listCollections() {
   });
 }
 
-export async function persist(collection, remove = false) {
+async function persist(collection, remove = false) {
   const db = await database();
   await new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, "readwrite");
@@ -90,7 +112,7 @@ function saveOriginal(file) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export async function readLocal(file) {
+async function readLocal(file) {
   const result = {id: uid(), name: file.name, size: file.size, source: "本地上传", blob: file, added: Date.now(), status: "仅存原件", text: ""};
   const ext = file.name.split(".").pop().toLowerCase();
   if (!["txt","md","csv","json","docx","xlsx"].includes(ext)) return result;
@@ -178,7 +200,7 @@ export function createKnowledgeLibrary(React) {
       async function refresh() {
         const attempt=++sequence;
         try {
-          const items=await listCollections();
+          const items=await listPersonalCollections();
           const quota=await navigator.storage?.estimate?.().catch(()=>null);
           if (mounted && attempt===sequence) setState({items,ready:true,error:"",remaining:quota?.quota!=null ? Math.max(0,quota.quota-(quota.usage||0)) : null});
         } catch {
@@ -208,9 +230,9 @@ export function createKnowledgeLibrary(React) {
 
   function FileDetail({file}) {
     return h("div",{className:"kb-stack"},h("div",{className:"kb-spread"},h("h3",null,file.name),tag(file.source)),
-      h("p",{className:"lib-muted"},[formatSize(file.size),dateLabel(file.added),file.status].join(" · ")),
+      h("p",{className:"lib-muted"},[formatSize(file.size),file.added && dateLabel(file.added),file.status].filter(Boolean).join(" · ")),
       file.tags?.length>0&&h("p",{className:"lib-muted"},file.tags.filter(Boolean).join(" · ")),
-      file.text ? h("pre",{className:"kb-content"},file.text) : empty(file.blob ? "此文件暂无可预览正文，可保存原件查看。" : file.source==="案例广场" ? "此案例目前仅提供条目信息，尚未附报告正文。" : "当前任务尚无可用的报告正文。"),
+      file.text ? h("pre",{className:"kb-content"},file.text) : empty(file.source==="官方知识库" ? "此示例仅提供文件目录信息，暂无正文。" : file.blob ? "此文件暂无可预览正文，可保存原件查看。" : file.source==="案例广场" ? "此案例目前仅提供条目信息，尚未附报告正文。" : "当前任务尚无可用的报告正文。"),
       file.blob&&h("div",{className:"kb-actions"},btn("保存原件",()=>saveOriginal(file))));
   }
 
@@ -262,10 +284,35 @@ export function createKnowledgeLibrary(React) {
   }
 
   function KnowledgeLibrary({notify}) {
-    const {items,ready,error,remaining}=useCollections();
+    const personal=useCollections();
+    const [scope,setScope]=useState("official");
+    const official=scope==="official";
+    const items=official ? listOfficialCollections() : personal.items;
+    const ready=official || personal.ready, error=official ? "" : personal.error;
     const [query,setQuery]=useState(""),[page,setPage]=useState(0),[openId,setOpenId]=useState(""),[fileId,setFileId]=useState("");
     const [editing,setEditing]=useState(null),[confirm,setConfirm]=useState(null),[deleting,setDeleting]=useState(false),[deleteError,setDeleteError]=useState("");
+    const scopeId=useId();
     const current=items.find(c=>c.id===openId),file=current?.files.find(f=>f.id===fileId);
+    function changeScope(next) {
+      if(next===scope)return;
+      setScope(next);setQuery("");setPage(0);setOpenId("");setFileId("");
+    }
+    function scopeTab(key,label) {
+      const active=scope===key;
+      return btn(label,()=>changeScope(key),{
+        id:scopeId+"-"+key,role:"tab","aria-selected":active,"aria-controls":scopeId+"-panel",
+        tabIndex:active?0:-1,className:"kb-scope-tab",
+        onKeyDown(event) {
+          let next;
+          if(event.key==="Home") next="official";
+          else if(event.key==="End") next="personal";
+          else if(event.key==="ArrowRight" || event.key==="ArrowLeft") next=active && key==="official" ? "personal" : "official";
+          else return;
+          event.preventDefault();changeScope(next);
+          document.getElementById(scopeId+"-"+next)?.focus();
+        }
+      });
+    }
     const q=query.trim().toLowerCase();
     const filtered=items.filter(c=>[c.name,c.summary,...c.files.map(f=>f.name)].some(s=>s.toLowerCase().includes(q)));
     const pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE)), index=Math.min(page,pages-1);
@@ -283,7 +330,7 @@ export function createKnowledgeLibrary(React) {
     if(current) {
       content=h(React.Fragment,null,
         h("div",{className:"lib-toolbar kb-spread"},btn(file?"返回文件列表":"返回知识库",()=>{if(file)setFileId("");else setOpenId("");}),
-          !file&&btn("编辑知识库",()=>setEditing(current))),
+          !official&&!file&&btn("编辑知识库",()=>setEditing(current))),
         file?h(FileDetail,{file}):h(React.Fragment,null,
           h("div",{className:"kb-spread"},h("h3",null,current.name),tag(current.files.length+" 个文件")),
           current.summary&&h("p",{className:"lib-muted"},current.summary),
@@ -292,12 +339,12 @@ export function createKnowledgeLibrary(React) {
       const firstCollection = ready && !error && items.length === 0 && !q;
       const stats = h("div",{className:"kb-stats lib-muted"},
         h("span",null,"共 "+items.length+" 个知识库"),
-        h("span",null,remaining===null?"知识库容量由本机浏览器管理":"剩余知识库容量 "+formatSize(remaining)));
+        !official && h("span",null,personal.remaining===null?"知识库容量由本机浏览器管理":"剩余知识库容量 "+formatSize(personal.remaining)));
       content=h(React.Fragment,null,
         h("div",{className:"lib-toolbar kb-list-toolbar"},
           h("div",{className:"kb-search-actions"},
             h("input",{className:"lib-field kb-search",type:"search","aria-label":"搜索知识库",placeholder:"搜索知识库或文件",value:query,onChange:e=>{setQuery(e.target.value);setPage(0);}}),
-            btn("新建知识库",newCollection,{className:"lib-btn lib-primary",disabled:!ready||!!error})),
+            !official && btn("新建知识库",newCollection,{className:"lib-btn lib-primary",disabled:!ready||!!error})),
           stats),
         !ready ? empty("正在读取知识库…") : error ? empty(error) : firstCollection
           ? h("div",{className:"kb-welcome"},
@@ -307,10 +354,13 @@ export function createKnowledgeLibrary(React) {
           : h("div",{className:"lib-grid kb-grid"},filtered.slice(index*PAGE_SIZE,(index+1)*PAGE_SIZE).map(c=>
             h("article",{key:c.id,className:"lib-card kb-card"},h("div",{className:"kb-spread"},h("h3",null,btn(c.name,()=>docs(c),{className:"kb-title"})),tag(c.files.length+" 个文件")),
               c.summary&&h("p",{className:"lib-muted"},c.summary),
-              h("div",{className:"kb-actions"},btn("编辑",()=>setEditing(c),{"aria-label":"编辑"+c.name}),btn("删除",()=>removeCollection(c),{"aria-label":"删除"+c.name}))))),
+              !official && h("div",{className:"kb-actions"},btn("编辑",()=>setEditing(c),{"aria-label":"编辑"+c.name}),btn("删除",()=>removeCollection(c),{"aria-label":"删除"+c.name}))))),
         pages>1&&h("nav",{className:"kb-pages","aria-label":"知识库分页"},btn("上一页",()=>setPage(index-1),{disabled:index===0}),h("span",null,(index+1)+" / "+pages),btn("下一页",()=>setPage(index+1),{disabled:index+1>=pages})));
     }
-    return h("section",{className:"lib-panel kb-library","aria-label":"知识库"},content,
+    return h("section",{className:"lib-panel kb-library","aria-label":"知识库"},
+      h("div",{className:"kb-scope-tabs",role:"tablist","aria-label":"知识库类型"},
+        scopeTab("official","官方知识库"),scopeTab("personal","个人知识库")),
+      h("div",{className:"kb-scope-content",role:"tabpanel",id:scopeId+"-panel","aria-labelledby":scopeId+"-"+scope},content),
       editing&&h(Editor,{key:editing.id,collection:editing,onClose:()=>setEditing(null),notify}),
       confirm&&h(Modal,{title:"删除知识库",onClose:()=>{if(!deleting)setConfirm(null);},footer:h(React.Fragment,null,btn("取消",()=>setConfirm(null),{disabled:deleting}),btn("确认删除",remove,{className:"lib-btn kb-danger",disabled:deleting}))},
         h("p",null,"确定删除「"+confirm.name+"」及其中的 "+confirm.files.length+" 个文件吗？"),deleteError&&h("p",{role:"alert",className:"kb-error"},deleteError)));
@@ -355,3 +405,6 @@ export function createKnowledgeLibrary(React) {
   }
   return {KnowledgeLibrary,KnowledgePicker};
 }
+
+// Existing workbench routes import these personal-library operations directly.
+export {checkBatch, listPersonalCollections as listCollections, persist, readLocal};

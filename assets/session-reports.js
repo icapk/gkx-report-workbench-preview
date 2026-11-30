@@ -48,7 +48,14 @@
     const previous = makeLaunch(workspace,report);
     if (!previous || input.prompt.trim() !== previous.prompt.trim()) return false;
     if (['type','model','template','template_id','template_version'].some(key=>input[key] != null && input[key]!==previous[key])) return false;
-    return JSON.stringify(window.WorkbenchSkills.validTaskSkills(input.skills)) === JSON.stringify(previous.skills) &&
+    const researchKey = (value = {}) => JSON.stringify([
+      value.focusDomain || '', value.autoCall !== false,
+      value.autoScopes?.official !== false, value.autoScopes?.personal !== false,
+      ...(value.knowledgeBases || []).map(base => [base.scope,base.id]).sort(),
+      ...(value.knowledgeFiles || []).map(file => [file.scope,file.baseId,file.id]).sort()
+    ]);
+    return researchKey(input.research) === researchKey(previous.research) &&
+      JSON.stringify(window.WorkbenchSkills.validTaskSkills(input.skills)) === JSON.stringify(previous.skills) &&
       JSON.stringify(fileKeys(input.attachments || [])) === JSON.stringify(fileKeys(previous.attachments));
   }
   function makeLaunch(workspace, report) {
@@ -56,6 +63,7 @@
     return {
       prompt: report.prompt ?? report.draft?.prompt ?? report.title,
       attachments: filesFor(report), folderId: report.folderId, project: folder(workspace, report).name,
+      research: report.research || report.draft?.research,
       type: report.type, model: report.model || report.draft?.model || 'GLM 5.2',
       template: report.template || report.draft?.template || '不使用模板', templateSpec: report.templateSpec,
       template_id: report.template_id, template_version: report.template_version,
@@ -239,7 +247,7 @@
     const stored = session.state.executionProgress || 0;
     const durationMs = session.executionDurationMs || oldGenerationDuration;
     const startedAt = session.executionStartedAt ?? (report.updatedAt || now) - stored * durationMs / 100;
-    const elapsed = Math.floor((now - startedAt) * 100 / durationMs);
+    const elapsed = Math.floor(((session.executionPausedAt ?? now) - startedAt) * 100 / durationMs);
     return {startedAt,durationMs,progress:Math.min(100,Math.max(0,stored,elapsed))};
   }
   function generationFor(id) {
@@ -248,7 +256,7 @@
     const session = report.session;
     const phase = finishedWriting(report) ? 'complete' : session?.state?.phase || (session ? 'processing' : 'idle');
     const clock = isGenerating(report) ? runningClock(report,Date.now()) : null;
-    return {id, runId:session?.runId || null, phase,
+    return {id, runId:session?.runId || null, phase, paused: Boolean(clock && session.executionPausedAt != null),
       progress:clock ? Math.min(99,clock.progress) : phase === 'complete' ? 100 : report.progress || 0,
       startedAt:clock?.startedAt ?? session?.executionStartedAt ?? null,
       durationMs:clock?.durationMs ?? session?.executionDurationMs ?? (session?.executionStartedAt ? oldGenerationDuration : null)};
@@ -256,7 +264,7 @@
   function finishElapsed(id) {
     const workspace = load();
     for (const report of workspace.reports) {
-      if ((id && report.id !== id) || !isGenerating(report)) continue;
+      if ((id && report.id !== id) || report.session?.executionPausedAt != null || !isGenerating(report)) continue;
       const state = report.session.state;
       const progress = runningClock(report,Date.now()).progress;
       if (progress === 100 || progress > (state.executionProgress || 0)) {
@@ -265,6 +273,27 @@
     }
   }
   let clockTimer = null;
+  async function setGenerationPaused(id, runId, paused) {
+    function update() {
+      const workspace = load(), report = row(workspace,id), session = report?.session;
+      if (!session || session.runId !== runId || !isGenerating(report)) return false;
+      if ((session.executionPausedAt != null) === paused) return true;
+      const now = Date.now(), clock = runningClock(report,now);
+      if (clock.progress >= 100) { finishElapsed(id); return false; }
+      session.executionStartedAt = clock.startedAt;
+      if (paused) session.executionPausedAt = now;
+      else {
+        session.executionStartedAt += Math.max(0, now - session.executionPausedAt);
+        delete session.executionPausedAt;
+      }
+      report.progress = session.state.executionProgress = clock.progress;
+      report.updatedAt = now;
+      write(workspace);
+      if (!paused) scheduleClock();
+      return true;
+    }
+    return navigator.locks ? navigator.locks.request(workspaceKey + ':generation',update) : update();
+  }
   function updateClocks() {
     if (!navigator.locks) { finishElapsed(); return; }
     return navigator.locks.request(workspaceKey + ':generation', {ifAvailable:true}, lock => {
@@ -272,7 +301,7 @@
     });
   }
   function scheduleClock() {
-    if (clockTimer !== null || !load().reports.some(isGenerating)) return;
+    if (clockTimer !== null || !load().reports.some(report => report.session?.executionPausedAt == null && isGenerating(report))) return;
     clockTimer = window.setTimeout(async () => {
       try {
         await updateClocks();
@@ -350,5 +379,5 @@
     sessionStorage.removeItem('gkx-writing-prototype:clarification-launch');
     return navigate('compose',id);
   }
-  window.sessionReports = {normalizeWorkspace,resumeGeneration:scheduleClock,begin,save,cancelOutline,restore,getReport,generationFor,launchFor,openSession,returnToSession,showReport,again,openProject,embeddedUrl,readRoute,hashFor,sessionView,routeId,sessionHash,writingLocked,finishedWriting,sameRequest,historyFor:timeline};
+  window.sessionReports = {normalizeWorkspace,resumeGeneration:scheduleClock,setGenerationPaused,begin,save,cancelOutline,restore,getReport,generationFor,launchFor,openSession,returnToSession,showReport,again,openProject,embeddedUrl,readRoute,hashFor,sessionView,routeId,sessionHash,writingLocked,finishedWriting,sameRequest,historyFor:timeline};
 })();
