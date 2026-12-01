@@ -1,4 +1,18 @@
-import {listOfficialCollections, listPersonalCollections} from "./knowledge-library.js?v=8afec86dc1c8";
+import {listOfficialCollections, listOfficialCollectionsWithUploads, listPersonalCollections} from "./knowledge-library.js?v=4d2218977473";
+import {canUseKnowledgeFile, knowledgeAvailability, knowledgeFileKey, originalKnowledgeFileId, readMatchingScope} from "./knowledge-scope.js?v=a0b0a5076cda";
+
+export const focusDomainOptions = [
+  {id:"ai", name:"人工智能", iconKey:"chip"},
+  {id:"software", name:"行业软件", parent:"人工智能", iconKey:"app"},
+  {id:"foundation-model", name:"通用大模型", parent:"人工智能", iconKey:"model"},
+  {id:"quantum", name:"量子信息", iconKey:"atom"}
+];
+
+export function readFocusDomains(research) {
+  const values = Array.isArray(research?.focusDomains) ? research.focusDomains : [research?.focusDomain];
+  return [...new Set(values.map(value => focusDomainOptions.find(({name,parent}) =>
+    value === name || (parent && value === parent + " · " + name))?.name).filter(Boolean))];
+}
 
 export function researchFrom(record) {
   if (record?.research && typeof record.research === "object") return record.research;
@@ -14,32 +28,60 @@ export function researchAttachments(research) {
   const unique = new Map();
   for (const file of files) {
     if (!file?.name) continue;
-    const key = JSON.stringify([file.scope || "local", file.baseId || "", file.id || file.name]);
-    unique.set(key, {...file, ...(file.baseId && {source:"knowledge"}),
-      name: file.name, text: typeof file.text === "string" ? file.text.slice(0, 30000) : ""});
+    const key = file.baseId
+      ? knowledgeFileKey(file.scope, file.baseId, originalKnowledgeFileId(file))
+      : JSON.stringify(["local",file.id || file.name]);
+    if (!unique.has(key)) unique.set(key, {...file, ...(file.baseId && {source:"knowledge"}),
+      name:file.name, text:String(file.text || "").slice(0, 30000)});
   }
   return [...unique.values()];
 }
 
 export async function resolveSelectedLibraries(selection) {
-  const bases = Array.isArray(selection.knowledgeBases) ? selection.knowledgeBases : [];
-  if (bases.length === 0) return {...selection, resolvedLibraryFiles: []};
-
-  const personal = bases.some(base => base.scope === "personal") ? await listPersonalCollections() : [];
-  const official = listOfficialCollections();
-  const explicit = new Set((selection.knowledgeFiles || []).map(file => JSON.stringify([file.scope,file.baseId,file.fileId || file.id])));
+  const bases = selection.knowledgeBases || [];
+  const selectedFiles = selection.knowledgeFiles || [];
+  const needs = scope => bases.some(item=>item.scope===scope) || selectedFiles.some(item=>item.scope===scope);
+  const [personal,official] = await Promise.all([
+    needs("personal") ? listPersonalCollections() : [],
+    needs("official") ? listOfficialCollectionsWithUploads().catch(()=>listOfficialCollections()) : []
+  ]);
+  const getCollection = (scope,id) => (scope === "official" ? official : personal).find(item=>item.id===id);
+  const knowledgeBases = [], knowledgeFiles = [], resolvedLibraryFiles = [];
+  const used = new Set();
   let textRemaining = 120000;
-  const resolvedLibraryFiles = [];
-  for (const base of bases) {
-    const collection = (base.scope === "official" ? official : personal).find(item => item.id === base.id);
-    for (const file of (collection?.files || [])) {
-      if (explicit.has(JSON.stringify([base.scope,base.id,file.id]))) continue;
-      const text = (file.text || "").slice(0, Math.min(30000,textRemaining));
-      textRemaining -= text.length;
-      resolvedLibraryFiles.push({id:file.id, name:file.name, baseId:base.id, scope:base.scope, text});
+
+  function snapshot(scope, baseId, file) {
+    if (!canUseKnowledgeFile(file)) return null;
+    const id = knowledgeFileKey(scope,baseId,file.id);
+    if (used.has(id)) return null;
+    used.add(id);
+    const text = String(file.text || "").slice(0, Math.min(30000,textRemaining));
+    textRemaining -= text.length;
+    return {id, fileId:file.id, baseId, scope, name:file.name, size:file.size, text};
+  }
+
+  for (const ref of selectedFiles) {
+    const collection = getCollection(ref.scope,ref.baseId);
+    const file = collection?.files.find(item=>item.id===originalKnowledgeFileId(ref));
+    const result = snapshot(ref.scope,ref.baseId,file);
+    if (result) knowledgeFiles.push(result);
+  }
+
+  for (const ref of bases) {
+    const collection = getCollection(ref.scope,ref.id);
+    const availability = knowledgeAvailability(collection);
+    if (!availability.ready) continue;
+    knowledgeBases.push({...ref, name:collection.name, count:availability.total, ...availability});
+    for (const file of collection.files) {
+      const result = snapshot(ref.scope,ref.id,file);
+      if (result) resolvedLibraryFiles.push(result);
     }
   }
-  return {...selection, resolvedLibraryFiles};
+
+  const autoScopes = readMatchingScope();
+  const {focusDomain, ...current} = selection;
+  return {...current, focusDomains:readFocusDomains(selection).slice(-1), autoScopes, autoCall:autoScopes.official || autoScopes.personal,
+    knowledgeBases, knowledgeFiles, resolvedLibraryFiles};
 }
 
 // Read the visible editor at the moment of opening, including unsaved edits.
@@ -67,9 +109,9 @@ export function markdownFromReport(report, editor) {
 export function createResearchReview(React) {
   const h = React.createElement;
 
-  return function ResearchReview({title, readMarkdown, research, onContinue, download}) {
+  return function ResearchReview({definition, markdown, title:reportTitle, readMarkdown, research={}, onContinue, download}) {
     const [open, setOpen] = React.useState(false);
-    const [report, setReport] = React.useState("");
+    const [reportSnapshot, setReportSnapshot] = React.useState("");
     const [tab, setTab] = React.useState("outline");
     const [followup, setFollowup] = React.useState("");
     const [status, setStatus] = React.useState("");
@@ -77,8 +119,13 @@ export function createResearchReview(React) {
     const baseId = React.useId();
     const heading = baseId + "-title";
     const files = researchAttachments(research);
+    const domains = readFocusDomains(research);
     const libraries = Array.isArray(research.knowledgeBases) ? research.knowledgeBases : [];
+    const liveReport = typeof readMarkdown === "function";
+    const report = liveReport ? reportSnapshot : (typeof markdown === "string" ? markdown : "");
+    const reportLabel = liveReport ? "报告全文" : "报告结构全文";
     const sections = report.split(/(?=^##\s)/m).filter(text => text.trim());
+    const title = reportTitle || definition?.fields?.[0]?.value || "报告草稿";
 
     React.useEffect(() => {
       const node = dialog.current;
@@ -95,7 +142,7 @@ export function createResearchReview(React) {
       const active = field.ownerDocument.activeElement;
       field.select();
       try {
-        setStatus(document.execCommand("copy") ? "已复制报告全文" : "请按快捷键复制文本");
+        setStatus(document.execCommand("copy") ? (liveReport ? "已复制报告全文" : "已复制报告结构") : "请按快捷键复制文本");
       } catch {
         setStatus("请按快捷键复制文本");
       }
@@ -105,7 +152,7 @@ export function createResearchReview(React) {
     }
 
     function showReview() {
-      setReport(readMarkdown());
+      if (liveReport) setReportSnapshot(String(readMarkdown() || ""));
       setTab("outline");
       setStatus("");
       setOpen(true);
@@ -122,8 +169,10 @@ export function createResearchReview(React) {
         h("section", {key:index, id:baseId + "-section-" + index, tabIndex:-1, className:"research-review-copy"}, text.trim())))
     );
     const evidence = h("div", {className:"kb-stack"},
-      h("p", {className:"lib-muted"}, "此工作台演示未检索来源或生成真实引用。以下是本次任务选用的资料。"),
-      research.focusDomain && h("p", null, "专注领域", " · ", research.focusDomain),
+      h("p", {className:"lib-muted"}, "暂无可核验引用。"),
+      domains.length > 0 && h("p", null, "专注领域", " · ", domains.join("、")),
+      research.autoScopes && h("p", null, "补充匹配", " · ",
+        [research.autoScopes.official && "官方知识库", research.autoScopes.personal && "个人知识库"].filter(Boolean).join("、") || "仅使用已加入资料"),
       libraries.length > 0 && h("section", null, h("h3", null, "已选知识库"),
         h("ul", null, libraries.map((item, index) => h("li", {key:index}, item.name)))),
       files.length > 0
@@ -151,8 +200,8 @@ export function createResearchReview(React) {
               h("button", {key, type:"button", className:"kb-scope-tab", "aria-pressed":tab===key,
                 onClick:() => setTab(key)}, label))),
           tab === "outline" ? outline : evidence,
-          h("details", null, h("summary", null, "报告全文"),
-            h("textarea", {className:"lib-field research-copy-buffer", "aria-label":"报告全文", value:report, readOnly:true,
+          h("details", null, h("summary", null, liveReport ? reportLabel : "报告结构文本"),
+            h("textarea", {className:"lib-field research-copy-buffer", "aria-label":reportLabel, value:report, readOnly:true,
               onFocus:event => event.target.select()})),
           onContinue && h("form", {className:"kb-stack", onSubmit:event => {
             event.preventDefault();
@@ -172,7 +221,7 @@ export function createResearchReview(React) {
             copyReport(event);
           }}, "复制"),
           h("button", {type:"button", className:"lib-btn lib-primary",
-            onClick:event => download(event, "报告创作草稿.md", report)}, "下载"))
+            onClick:event => download(event, liveReport ? "报告创作草稿.md" : "战略报告-草稿结构.md", report)}, "下载"))
       )
     );
   };
