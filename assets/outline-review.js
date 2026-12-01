@@ -1,4 +1,4 @@
-import { readLocal } from './knowledge-library.js?v=3d7584b85b8c';
+import { readLocal } from './knowledge-library.js?v=4d2218977473';
 import { createPlaceholderEditor, placeholderKinds, validatePlaceholder } from './outline-placeholders.js?v=6bd7c0cf42c6';
 
 const defaults = {font:'微软雅黑', size:15, lineHeight:1.8, align:'left'};

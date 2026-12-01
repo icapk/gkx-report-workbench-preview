@@ -370,20 +370,26 @@ const metrics = [
   }
 ];
 
-const detailFields = [
+const contextFields = [
   ['序号', 'id'], ['相关', 'topic'], ['大类', 'category'],
-  ['主要计算什么', 'purpose'], ['指标口径', 'definition'],
-  ['来源系统', 'system'], ['主实体', 'entity'], ['关联实体类型', 'relatedEntity'],
-  ['计算类别', 'calculation'], ['表结构判定', 'coverage'], ['依赖数据', 'dependencies'],
-  ['需要的底层数据实体', 'tables'], ['说明', 'notes']
+  ['来源系统', 'system'], ['主实体', 'entity'], ['关联实体类型', 'relatedEntity']
 ];
+const splitEntries = value => String(value || '').split(/[；;]/).map(entry => entry.trim()).filter(Boolean);
+const comparable = value => String(value || '').trim().replace(/[。.]$/, '');
+const includesPurpose = (definition, purpose) => {
+  const summary = comparable(purpose);
+  return !summary || comparable(definition).startsWith(summary);
+};
 
 export function createMetricLibrary(React) {
   const {createElement: h, useId, useLayoutEffect, useRef, useState} = React;
 
   function MetricDetail({metric, dismiss}) {
     const dialog = useRef(null);
-    const titleId = useId();
+    const baseId = useId();
+    const id = section => baseId + '-' + section;
+    const dependencies = splitEntries(metric.dependencies);
+    const tables = splitEntries(metric.tables);
     useLayoutEffect(() => {
       const el = dialog.current;
       const trigger = document.activeElement;
@@ -401,17 +407,42 @@ export function createMetricLibrary(React) {
           event.clientY < box.top || event.clientY > box.bottom) dismiss();
     }
 
+    const statuses = [
+      ['计算类别', metric.calculation, metric.calculation === '需二次计算' ? 'attention' : metric.calculation === '直接可计算' ? 'info' : 'neutral'],
+      ['表结构判定', metric.coverage, metric.coverage === '部分满足' ? 'attention' : metric.coverage === '满足' ? 'positive' : 'neutral']
+    ];
     return h('dialog', {
-      ref: dialog, className: 'lib-dialog kb-dialog metric-detail', 'aria-labelledby': titleId,
+      ref: dialog, className: 'lib-dialog kb-dialog metric-detail', 'aria-labelledby': id('title'),
       onCancel: event => { event.preventDefault(); dismiss(); }, onClick: dismissOutside
     },
       h('div', {className: 'lib-head'},
-        h('h2', {id: titleId}, metric.name),
+        h('div', {className: 'metric-detail-title'},
+          h('p', null, '指标详情'), h('h2', {id: id('title')}, metric.name)),
         h('button', {type: 'button', className: 'close-button', 'aria-label': '关闭指标详情', onClick: dismiss}, '×')),
       h('div', {className: 'lib-body kb-body'},
-        h('dl', {className: 'metric-facts'}, detailFields.map(([label, field]) =>
-          h('div', {key: field},
-            h('dt', null, label), h('dd', null, metric[field] || '—'))))),
+        h('section', {className: 'metric-definition-panel', 'aria-labelledby': id('definition')},
+          h('h3', {id: id('definition')}, '指标口径'),
+          h('p', {className: 'metric-definition-text'}, metric.definition || metric.purpose || '—'),
+          metric.definition && !includesPurpose(metric.definition, metric.purpose) &&
+            h('dl', {className: 'metric-purpose'}, h('dt', null, '主要计算什么'), h('dd', null, metric.purpose)),
+          h('dl', {className: 'metric-statuses'}, statuses.map(([label, value, tone]) =>
+            h('div', {key: label}, h('dt', null, label),
+              h('dd', {className: 'metric-status-badge', 'data-tone': tone}, value || '—'))))),
+        h('section', {className: 'metric-detail-section', 'aria-labelledby': id('context')},
+          h('h3', {id: id('context')}, '指标信息'),
+          h('dl', {className: 'metric-context-grid'}, contextFields.map(([label, field]) =>
+            h('div', {key: field}, h('dt', null, label), h('dd', null, metric[field] || '—'))))),
+        h('section', {className: 'metric-detail-section', 'aria-labelledby': id('data')},
+          h('h3', {id: id('data')}, '数据依赖'),
+          h('dl', {className: 'metric-data'},
+            h('div', null, h('dt', null, '依赖数据'), h('dd', null, dependencies.length
+              ? h('ul', {className: 'metric-dependencies', role: 'list'}, dependencies.map((entry, index) => h('li', {key: index}, entry))) : '—')),
+            h('div', null, h('dt', null, '需要的底层数据实体'), h('dd', null, tables.length
+              ? h('ul', {className: 'metric-tables', role: 'list'}, tables.map((entry, index) => {
+                const pair = /^([a-z_][a-z0-9_]*)\s*[（(](.+)[）)]$/i.exec(entry);
+                return h('li', {key: index}, pair ? [h('code', {key: 'name'}, pair[1]), h('span', {key: 'label'}, pair[2])] : entry);
+              })) : '—')),
+            metric.notes && h('div', {className: 'metric-notes'}, h('dt', null, '说明'), h('dd', null, metric.notes))))),
       h('div', {className: 'lib-foot'},
         h('button', {type: 'button', className: 'lib-btn', onClick: dismiss}, '关闭')));
   }
@@ -452,15 +483,18 @@ export function createMetricLibrary(React) {
         h('table', {className: 'metric-table', 'aria-label': '指标列表'},
           h('thead', null, h('tr', null,
             h('th', {scope: 'col'}, '指标名称'), h('th', {scope: 'col', className: 'metric-topic'}, '相关'),
-            h('th', {scope: 'col', className: 'metric-definition'}, '主要计算什么'), h('th', {scope: 'col', className: 'metric-source'}, '来源系统'))),
+            h('th', {scope: 'col', className: 'metric-definition'}, '主要计算什么'), h('th', {scope: 'col', className: 'metric-source'}, '来源系统'),
+            h('th', {scope: 'col', className: 'metric-operation'}, '操作'))),
           h('tbody', null, rows.length ? rows.map(metric =>
-            h('tr', {key: metric.id}, h('th', {scope: 'row'},
-              h('button', {type: 'button', className: 'kb-title metric-name', onClick: () => setSelected(metric),
-                'aria-label': '查看指标详情：' + metric.name}, metric.name)),
+            h('tr', {key: metric.id}, h('th', {scope: 'row', className: 'metric-name'}, metric.name),
               h('td', {className: 'metric-topic'}, metric.topic),
               h('td', {className: 'metric-definition'}, metric.purpose),
-              h('td', {className: 'metric-source'}, metric.system))) :
-            h('tr', null, h('td', {colSpan: 4, className: 'lib-empty'}, '未找到匹配的指标'))))),
+              h('td', {className: 'metric-source'}, metric.system),
+              h('td', {className: 'metric-operation'}, h('button', {
+                type: 'button', className: 'metric-detail-action', onClick: () => setSelected(metric),
+                'aria-label': '查看指标详情：' + metric.name
+              }, '详情')))) :
+            h('tr', null, h('td', {colSpan: 5, className: 'lib-empty'}, '未找到匹配的指标'))))),
       results.length > 0 && h('nav', {className: 'kb-pages metric-pages', 'aria-label': '指标分页'},
         h('select', {className: 'lib-field', 'aria-label': '每页条数', value: pageSize,
           onChange: event => { setPageSize(Number(event.target.value)); setPage(1); }},

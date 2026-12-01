@@ -332,3 +332,7 @@ button[data-node-id="1:260"][data-project-pointer-focus]:focus-visible {
     outline-offset: -1px;
   }
 }
+.clarification-app .cf-custom-only:hover {
+  background-color: transparent;
+  text-decoration: none;
+}

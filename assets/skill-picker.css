@@ -6,7 +6,7 @@
   overflow: hidden;
 }
 .skill-picker-search { flex: none; padding: 4px; }
-.strategy-workspace [data-choosing-skills] .composer-entry-line { min-height: 0; }
+.strategy-workspace [data-choosing-composer-options] .composer-entry-line { min-height: 0; }
 .skill-picker-search input { height: 32px; width: 100%; }
 .skill-picker-list {
   min-height: 0;
@@ -19,6 +19,12 @@
   text-align: start; cursor: pointer; color: var(--color-text);
 }
 .skill-picker-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.skill-picker-row[data-domain-level="1"] { font-weight: 500; }
+.skill-picker-row[data-domain-level="2"] { padding-inline-start: 26px; }
+.skill-picker-row [data-domain-icon="chip"] svg { color: #2563db; }
+.skill-picker-row [data-domain-icon="app"] svg { color: #087b63; }
+.skill-picker-row [data-domain-icon="model"] svg { color: #7846bc; }
+.skill-picker-row [data-domain-icon="atom"] svg { color: #a16512; }
 .skill-picker-row > svg { color: var(--color-primary); flex: none; }
 .skill-picker-row:is(:hover,[data-highlighted]) { background: #f2f3f5; }
 .skill-picker-row:focus { outline: none; }
@@ -29,4 +35,49 @@
 .skill-picker-empty { margin: 0; padding: 16px 10px; color: var(--color-secondary); font-size: 13px; text-align: center; }
 @media (any-pointer: coarse) {
   .skill-picker-row { min-height: 44px; }
+}
+
+.skill-domain-heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 4px;
+}
+.skill-domain-heading > .skill-picker-row {
+  position: static;
+  flex: 0 1 auto;
+  width: auto;
+  max-width: calc(100% - 56px);
+  padding-inline-end: 0;
+}
+.skill-domain-heading > .skill-picker-row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.skill-domain-heading > .skill-picker-row > svg {
+  position: absolute;
+  inset-inline-end: 8px;
+}
+.skill-domain-heading:has(.skill-picker-row:is(:hover,[data-highlighted])) { background: #f2f3f5; }
+.skill-domain-heading:has(.skill-picker-row:focus-visible) { background: #e6e8ec; }
+.skill-domain-disclosure {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 28px;
+  padding: 0;
+  border-radius: 4px;
+  color: var(--color-secondary);
+  cursor: pointer;
+}
+.skill-domain-disclosure svg { width: 14px; height: 14px; }
+.skill-domain-disclosure:is(:hover,[data-highlighted],:focus-visible) { background: #e6e8ec; }
+.skill-domain-disclosure:focus-visible { outline: 1px solid currentColor; outline-offset: -2px; }
+@media (any-pointer: coarse) {
+  .skill-domain-disclosure { width: 40px; height: 44px; }
 }
