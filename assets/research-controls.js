@@ -1,4 +1,4 @@
-import {getKnowledgeFileFormat, getKnowledgeFileState, knowledgeBackChevron, knowledgeFileIcon, knowledgeFileFacts, knowledgeFileStateTag, knowledgeFileMetadata, knowledgeDocumentPreview, downloadKnowledgeOriginal, listOfficialCollections, listOfficialCollectionsWithUploads, listPersonalCollections} from "./knowledge-library.js?v=4d2218977473";
+import {getKnowledgeFileFormat, getKnowledgeFileState, knowledgeBackChevron, knowledgeFileIcon, knowledgeFileFacts, knowledgeFileStateTag, knowledgeFileMetadata, knowledgeDocumentPreview, downloadKnowledgeOriginal, listOfficialCollections, listOfficialCollectionsWithUploads, listPersonalCollections} from "./knowledge-library.js?v=aa104a6d4ff7";
 import {canUseKnowledgeFile, isKnowledgeAdmitted, knowledgeAdmissionEvent, knowledgeAdmissionStoragePrefix, knowledgeCovered, knowledgeMembership, originalKnowledgeFileId, toggleKnowledge} from "./knowledge-scope.js?v=a0b0a5076cda";
 
 const formats = ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "csv"];

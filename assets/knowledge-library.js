@@ -897,6 +897,24 @@ export function createKnowledgeLibrary(React, Menu) {
         upload.retryFiles&&btn("重试保存",()=>append(upload.retryFiles.map(file=>file.blob),upload.retryFiles),{className:"lib-btn kb-upload-retry"})));
   }
 
+  function KnowledgeSearchForm({label,placeholder,value,inputRef,onChange,onQuery,onReset}) {
+    return h("form",{className:"kb-search-form",role:"search","aria-label":label,
+      onSubmit:event=>{event.preventDefault();onQuery();},onReset:event=>{event.preventDefault();onReset();}},
+      h("div",{className:"kb-search-field"},
+        h("svg",{width:16,height:16,viewBox:"0 0 16 16",fill:"none",stroke:"currentColor",strokeWidth:1.3,
+          strokeLinecap:"round","aria-hidden":true},h("path",{d:"M10.9 10.9 14 14m-1.7-6.5a4.8 4.8 0 1 1-9.6 0 4.8 4.8 0 0 1 9.6 0"})),
+        h("input",{ref:inputRef,className:"lib-field",type:"search","aria-label":label,placeholder,value,onChange:event=>onChange(event.target.value)})),
+      btn("查询",undefined,{type:"submit",className:"lib-btn lib-primary"}),
+      btn("重置",undefined,{type:"reset"}));
+  }
+
+  function KnowledgeSearchToolbar({className,actions,search}) {
+    const leftActions=React.Children.toArray(actions);
+    return h("div",{className},
+      leftActions.length>0&&h("div",{className:"kb-toolbar-actions"},leftActions),
+      h(KnowledgeSearchForm,search));
+  }
+
   function KnowledgeLibrary({notify,research,onResearchChange,onReconcileResearch,entry,onBackToPicker,toggleFileReference}) {
     const personal=useCollections();
     const entryScope=entry?.scope;
@@ -905,7 +923,8 @@ export function createKnowledgeLibrary(React, Menu) {
     const items=official ? personal.officialItems : personal.items;
     const ready=official || personal.ready, error=official ? "" : personal.error;
     const [query,setQuery]=useState(""),[page,setPage]=useState(0),[openId,setOpenId]=useState(entry?.baseId || ""),[fileId,setFileId]=useState("");
-    const [detailQuery,setDetailQuery]=useState("");
+    const [queryDraft,setQueryDraft]=useState("");
+    const [detailQuery,setDetailQuery]=useState(""),[detailDraft,setDetailDraft]=useState("");
     const [uploads,setUploads]=useState({});
     const [editing,setEditing]=useState(null),[confirm,setConfirm]=useState(null),[deleting,setDeleting]=useState(false),[deleteError,setDeleteError]=useState("");
     const scopeId=useId();
@@ -914,10 +933,12 @@ export function createKnowledgeLibrary(React, Menu) {
     const overviewTrigger=useRef(null), detailHeading=useRef(null), cardButtons=useRef(new Map());
     const [matching,setMatching]=useState(readMatchingScope);
     const [,setAdmissionsRevision]=useState(0);
+    function resetListSearch() { setQueryDraft("");setQuery("");setPage(0); }
+    function resetDetailSearch() { setDetailDraft("");setDetailQuery(""); }
     useLayoutEffect(()=>{
       if(!entryScope)return;
       setScope(entryScope==="personal"?"personal":"official");
-      returnToRow.current=null;setFileId("");setOpenId(entry?.baseId || "");setQuery("");setDetailQuery("");setPage(0);
+      returnToRow.current=null;setFileId("");setOpenId(entry?.baseId || "");resetListSearch();resetDetailSearch();
     },[entryScope,entry?.baseId,entry?.nonce]);
     useEffect(()=>{
       const refresh=()=>setMatching(readMatchingScope());
@@ -968,7 +989,7 @@ export function createKnowledgeLibrary(React, Menu) {
     },[current?.id,file?.id]);
     function closeDetails() {
       if(current)overviewTrigger.current=current.id;
-      returnToRow.current=null;setFileId("");setOpenId("");setDetailQuery("");
+      returnToRow.current=null;setFileId("");setOpenId("");resetDetailSearch();
     }
     function backToPicker() {
       onBackToPicker?.({scope,baseId:current?.id});
@@ -979,11 +1000,11 @@ export function createKnowledgeLibrary(React, Menu) {
     }
     function changeScope(next) {
       if(next===scope)return;
-      setScope(next);setQuery("");setPage(0);closeDetails();
+      setScope(next);resetListSearch();closeDetails();
     }
-    function scopeTab(key,label) {
+    function scopeTab(key,label,count) {
       const active=scope===key;
-      return btn(label,()=>changeScope(key),{
+      return btn(h(React.Fragment,null,label,count!=null&&h("span",{className:"kb-scope-count"},"·"+count)),()=>changeScope(key),{
         id:scopeId+"-"+key,role:"tab","aria-selected":active,"aria-controls":scopeId+"-panel",
         tabIndex:active?0:-1,className:"kb-scope-tab",
         onKeyDown(event) {
@@ -1048,7 +1069,7 @@ export function createKnowledgeLibrary(React, Menu) {
       finally {setDeleting(false);}
     }
     function smallIcon(kind) {
-      const paths={search:"M10.9 10.9 14 14m-1.7-6.5a4.8 4.8 0 1 1-9.6 0 4.8 4.8 0 0 1 9.6 0",detail:"M5 2.5h6a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 12V4A1.5 1.5 0 0 1 5 2.5Zm1 4h4m-4 3h2.5",download:"M8 2.5v7m-2.5-2.5L8 9.5 10.5 7M3 9.5v3a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3",delete:"M3 4.5h10M6 2.5h4M4.5 6v6.5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V6M7 7.5v3m2-3v3"};
+      const paths={detail:"M5 2.5h6a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 12V4A1.5 1.5 0 0 1 5 2.5Zm1 4h4m-4 3h2.5",download:"M8 2.5v7m-2.5-2.5L8 9.5 10.5 7M3 9.5v3a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3",delete:"M3 4.5h10M6 2.5h4M4.5 6v6.5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V6M7 7.5v3m2-3v3"};
       return h("svg",{key:"icon",width:16,height:16,viewBox:kind==="detail"?"2.85 0 16 16":"0 0 16 16",fill:"none",stroke:"currentColor",
         strokeWidth:1.3,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":true},h("path",{d:paths[kind]}));
     }
@@ -1057,7 +1078,7 @@ export function createKnowledgeLibrary(React, Menu) {
       const admitted=!official&&isKnowledgeAdmitted(scope,c.id);
       const action=admitted?"移出库":"入库";
       const open=()=>{
-        returnToRow.current=null;setOpenId(c.id);setFileId("");setDetailQuery("");
+        returnToRow.current=null;setOpenId(c.id);setFileId("");resetDetailSearch();
       };
       function changeAdmission() {
         const next=!isKnowledgeAdmitted("personal",c.id);
@@ -1141,11 +1162,10 @@ export function createKnowledgeLibrary(React, Menu) {
             editable&&!file&&btn("删除知识库",()=>confirmRemoval(current),{className:"kb-detail-delete",disabled:!!currentUpload?.busy}))),
         file ? h(FileDetail,{file,headingRef:fileHeading,covered:knowledgeCovered(research,scope,current,file),allowTextDownload:!official,notify})
           : h(React.Fragment,null,
-            h("div",{className:"kb-material-toolbar"},
-              h(CollectionUpload,{key:current.id,collection:current,upload:currentUpload,onUploadState:updateUpload,onUploadStart:()=>setDetailQuery(""),onSaved:onUploadSaved,notify}),
-              h("label",{className:"kb-material-search"},smallIcon("search"),
-                h("input",{type:"search",className:"lib-field",value:detailQuery,placeholder:"搜索文件标题、全文关键词","aria-label":"搜索文件标题、全文关键词",
-                  onChange:e=>setDetailQuery(e.target.value)}))),
+            h(KnowledgeSearchToolbar,{className:"kb-material-toolbar",
+              actions:h(CollectionUpload,{key:current.id,collection:current,upload:currentUpload,onUploadState:updateUpload,onUploadStart:resetDetailSearch,onSaved:onUploadSaved,notify}),
+              search:{label:"搜索文件标题、全文关键词",placeholder:"搜索文件标题、全文关键词",value:detailDraft,
+                onChange:setDetailDraft,onQuery:()=>setDetailQuery(detailDraft),onReset:resetDetailSearch}}),
             fileCards(files),
             !files.length&&empty(term?"未找到匹配的文件":"暂无文件，点击上传文件添加资料。")));
     }
@@ -1157,16 +1177,18 @@ export function createKnowledgeLibrary(React, Menu) {
       personal.acceptSaved(before,after);
       reconcileCollection(before,after);
       if(!before.sample&&!before.version) {
-        setOpenId(after.id);setFileId("");setDetailQuery("");
+        setOpenId(after.id);setFileId("");resetDetailSearch();
       }
     }
     const content=h(React.Fragment,null,
-      h("div",{className:"lib-toolbar kb-list-toolbar"},
-        h("div",{className:"kb-search-actions"},
-          !official&&btn([plusIcon(),"新建知识库"],newCollection,{className:"lib-btn lib-primary kb-library-create"}),
-          h("input",{className:"lib-field kb-search",ref:searchInput,type:"search","aria-label":"搜索知识库",placeholder:"搜索知识库或文件",value:query,onChange:e=>{setQuery(e.target.value);setPage(0);}}),
-          entry&&onBackToPicker&&btn("返回资料选择",backToPicker,{className:"kb-detail-back kb-library-return"})),
-        h("span",{className:"lib-muted kb-list-count",role:"status"},ready&&!error?(q?"找到 "+filtered.length:"共 "+items.length)+" 个知识库":"")),
+      h(KnowledgeSearchToolbar,{className:"lib-toolbar kb-list-toolbar",
+        actions:[
+          !official&&btn([plusIcon(),"新建知识库"],newCollection,{key:"create",className:"lib-btn lib-primary kb-library-create"}),
+          entry&&onBackToPicker&&btn("返回资料选择",backToPicker,{key:"return",className:"kb-detail-back kb-library-return"})
+        ],
+        search:{label:"搜索知识库",placeholder:"搜索知识库或文件",value:queryDraft,inputRef:searchInput,
+          onChange:setQueryDraft,onQuery:()=>{setQuery(queryDraft);setPage(0);},onReset:resetListSearch}}),
+      h("span",{className:"sr-only",role:"status"},ready&&!error&&q?"找到 "+filtered.length+" 个知识库":""),
       !ready ? empty("正在读取知识库…") : error ? empty(error) : h("div",{className:"kb-material-gallery"},
         filtered.slice(index*PAGE_SIZE,(index+1)*PAGE_SIZE).map(renderCard)),
       ready&&!error&&!filtered.length&&empty("未找到匹配的知识库或文件"),
@@ -1180,7 +1202,8 @@ export function createKnowledgeLibrary(React, Menu) {
             title:"开启后，可从本类知识库补充匹配相关资料；关闭后只使用显式加入的内容。",
             onChange:e=>setMatching(setMatchingScope(scope,e.target.checked))}))),
       !current&&h("div",{className:"kb-scope-tabs",role:"tablist","aria-label":"知识库类型"},
-        scopeTab("official","官方知识库"),scopeTab("personal","个人知识库")),
+        scopeTab("official","官方知识库",personal.officialItems.length),
+        scopeTab("personal","个人知识库",personal.ready&&!personal.error?personal.items.length:null)),
       current?details():h("div",{className:"kb-scope-content",role:"tabpanel",id:scopeId+"-panel","aria-labelledby":scopeId+"-"+scope},content),
       editing&&h(Editor,{key:editing.id,collection:editing,onSaved:onEditorSaved,onClose:()=>setEditing(null),notify}),
       confirm&&h(Modal,{title:confirm.file?"删除文件":"删除知识库",onClose:()=>{if(!deleting)setConfirm(null);},footer:h(React.Fragment,null,btn("取消",()=>setConfirm(null),{disabled:deleting}),btn("确认删除",remove,{className:"lib-btn kb-danger",disabled:deleting}))},

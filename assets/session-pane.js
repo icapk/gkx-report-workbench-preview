@@ -1,4 +1,4 @@
-import {createResearchReview, markdownFromReport, researchFrom, researchAttachments} from "./research-review.js?v=3b5cfd6f6e80";
+import {createResearchReview, markdownFromReport, researchFrom, researchAttachments} from "./research-review.js?v=2d7d02850e33";
 
 export function createGeneration(React) {
   const el = React.createElement;
