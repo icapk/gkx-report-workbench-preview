@@ -1,4 +1,4 @@
-import {listOfficialCollections, listOfficialCollectionsWithUploads, listPersonalCollections} from "./knowledge-library.js?v=4d2218977473";
+import {listOfficialCollections, listOfficialCollectionsWithUploads, listPersonalCollections} from "./knowledge-library.js?v=aa104a6d4ff7";
 import {canUseKnowledgeFile, knowledgeAvailability, knowledgeFileKey, originalKnowledgeFileId, readMatchingScope} from "./knowledge-scope.js?v=a0b0a5076cda";
 
 export const focusDomainOptions = [
