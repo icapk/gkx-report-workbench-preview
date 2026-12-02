@@ -375,6 +375,29 @@ function WorkbenchModelPane() {
   },[]);
   return h.jsx("section",{id:"model-management-view","aria-label":"模型管理",ref:host});
 }
+function SidebarLibraryIcon({metrics=false}) {
+  const id=y.useId();
+  return h.jsxs("svg",{viewBox:"0 0 20 20",width:20,height:20,fill:"none","aria-hidden":true,children:[
+    h.jsxs("defs",{children:[
+      h.jsxs("linearGradient",{id:id+"-paper",x1:"10%",y1:"0%",x2:"88%",y2:"100%",children:[
+        h.jsx("stop",{stopColor:"#fafbfd"}),h.jsx("stop",{offset:1,stopColor:"#c5cfdb"})
+      ]}),
+      h.jsxs("linearGradient",{id:id+"-fold",x1:"0%",y1:"0%",x2:"86%",y2:"100%",children:[
+        h.jsx("stop",{stopColor:"#e9eff6"}),h.jsx("stop",{offset:1,stopColor:"#a5b1c0"})
+      ]}),
+      h.jsxs("linearGradient",{id:id+"-accent",x1:"10%",y1:"5%",x2:"90%",y2:"95%",children:[
+        h.jsx("stop",{stopColor:"#65adf1"}),h.jsx("stop",{offset:1,stopColor:"#246ace"})
+      ]})
+    ]}),
+    h.jsx("path",{d:"M5 2.4h7.4l3.7 3.7v9.6a2.2 2.2 0 0 1-2.2 2.2H5.4a2 2 0 0 1-2-2V4A1.6 1.6 0 0 1 5 2.4Z",fill:"url(#"+id+"-paper)"}),
+    h.jsx("path",{d:"M12.4 2.4l3.7 3.7h-2.7a1 1 0 0 1-1-1V2.4Z",fill:"url(#"+id+"-fold)"}),
+    h.jsx("path",{d:"M5.3 8.1h6.5m-6.5 2.3h4.4",stroke:"#8b99a9",strokeWidth:.85,strokeLinecap:"round"}),
+    h.jsx("path",{
+      d:metrics ? "M10.7 15.5v-1.7m1.8 1.7v-3m1.8 3v-4.2" : "M10.8 11.6h3.5v4.1l-1.75-1.15-1.75 1.15z",
+      stroke:"url(#"+id+"-accent)",strokeWidth:1.1,strokeLinecap:"round",strokeLinejoin:"round"
+    })
+  ]});
+}
 function tO({onAction:t,prompt:n,setPrompt:r,model:o,modelRequired,project:c,category:u,projectMode:m,collapsed:v,closedGroups:b,selectedReport:g,resourceFeedback:x,generatedReport:S,background:C,renderDropdown:z,renderComposer:E,projectTree:T,generating:A,mobile:R,sessionHeader,outlineActive,libraryPage,libraryContent,workflowActive:M=!1,renderTokens,referenceStrip,hasReferences,researchControls,composerAddMenu,domainTags,sendingResearch}){const _=w6();
 const workflowOrLibrary = M || Boolean(libraryPage);
   const dockedClarification = M && !sessionHeader && !libraryPage;
@@ -437,15 +460,10 @@ return y.useEffect(()=>{
    ]}),
    h.jsx(x6,{current:!workflowOrLibrary,onCreate:()=>t("newReport","")}),
    h.jsxs("button",{type:"button",className:"writing-library-link","aria-current":libraryPage==="knowledge"?"page":undefined,onClick:()=>t("openLibrary","knowledge"),children:[
-   h.jsx("svg",{viewBox:"0 0 20 20",width:20,height:20,fill:"none","aria-hidden":"true",children:[
-          h.jsx("path",{d:"M3 4.7c0-.9.7-1.7 1.7-1.7h10.5v12.4H5a2 2 0 0 0-2 2V4.7Z",fill:"#6a97d8"},"cover"),
-          h.jsx("path",{d:"M5 15.1h10.5v2.1H5c-1.4 0-1.4-2.1 0-2.1Z",fill:"#c4d8ef"},"pages"),
-          h.jsx("path",{d:"M6.2 6.4h5.8M6.2 9h4",stroke:"#fff",strokeWidth:1.1,strokeLinecap:"round"},"lines")
-        ]}),"知识库"]}),
+     h.jsx(SidebarLibraryIcon,{}),"知识库"
+   ]}),
    h.jsxs("button",{type:"button",className:"writing-library-link","aria-current":libraryPage==="metrics"?"page":undefined,onClick:()=>t("openLibrary","metrics"),children:[
-     h.jsx("span",{className:"writing-metric-icon","aria-hidden":true,children:h.jsxs("svg",{width:16,height:16,viewBox:"0 0 20 20",fill:"none",stroke:"currentColor",strokeWidth:1.5,children:[
-       h.jsx("rect",{x:3.5,y:3.5,width:13,height:13,rx:1.5}),h.jsx("path",{d:"M3.5 8h13m-8 0v8.5"})
-     ]})}),"指标库"
+     h.jsx(SidebarLibraryIcon,{metrics:true}),"指标库"
    ]}),
    h.jsx("div",{className:"writing-view-tabs",role:"tablist","aria-label":"写作列表视图",onKeyDown:handleTabKey,
      children:["项目","最近"].map(view=>h.jsx("button",{id:tabsId+view,type:"button",role:"tab","aria-controls":tabsId+"-panel",
