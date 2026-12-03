@@ -6,4 +6,4 @@
 
 [S1](https://icapk.github.io/gkx-report-workbench-preview/v2/) 由仓库所有者 `icapk` 维护。协作者的合并请求如果涉及 `v2/`、共用的版本选择器或站点发布配置，需要 `icapk` 批准。
 
-[原型稿](https://icapk.github.io/gkx-report-workbench-preview/prototype/) 使用已公开的 4.0 首页原型（`950be490d0b9`）。工作台上的版本选择器只切换浏览页面。
+[原型稿](https://icapk.github.io/gkx-report-workbench-preview/prototype/) 以 `5e601a8` 的 UI稿为基线，页面和资源保存在 `prototype/`。工作台上的版本选择器只切换浏览页面。
