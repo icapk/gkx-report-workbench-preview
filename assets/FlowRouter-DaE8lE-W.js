@@ -1,7 +1,7 @@
 import {createComposerAddMenu} from "./composer-add-menu.js?v=50ae0cbd7ffe";
 import {createResearchControls, composerAttachmentMeta, researchTokens, removeResearchToken, knowledgeSelection, togglePickerReference} from "./research-controls.js?v=2a68311de05b";
 import {focusDomainOptions, readFocusDomains, researchFrom, researchAttachments, resolveSelectedLibraries} from "./research-review.js?v=2d7d02850e33";
-import {renderVersionPicker} from "../preview-versions.js";
+import {renderVersionPicker} from "../preview-versions.js?v=3524491e26d6";
 import {createGeneration, createSessionPane} from "./session-pane.js?v=d6d08987f74a";
 import {createOutlineReview} from "./outline-review.js?v=20a47b62ed3d";
 import {createMetricLibrary} from "./metric-library.js?v=535a70ea2f34";
