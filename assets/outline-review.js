@@ -1,4 +1,3 @@
-import { readLocal } from './knowledge-library.js?v=aa104a6d4ff7';
 import { createPlaceholderEditor, placeholderKinds, validatePlaceholder } from './outline-placeholders.js?v=6bd7c0cf42c6';
 
 const defaults = {font:'微软雅黑', size:15, lineHeight:1.8, align:'left'};
@@ -12,29 +11,13 @@ function spliceMove(list, from, to) {
   next.splice(to, 0, ...next.splice(from, 1));
   return next;
 }
-function writeFiles(operation, mode = 'readwrite') {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('gkx.outline.materials', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('files');
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => {
-      const db = request.result;
-      const tx = db.transaction('files', mode);
-      const result = operation(tx.objectStore('files'));
-      tx.oncomplete = () => { db.close(); resolve(result?.result); };
-      tx.onabort = tx.onerror = () => { db.close(); reject(tx.error); };
-    };
-  });
-}
-
 export function createOutlineReview(React) {
   const h = React.createElement;
   const PlaceholderEditor = createPlaceholderEditor(React);
   const path = {
     grip:'M7 4h.01M13 4h.01M7 8h.01M13 8h.01M7 12h.01M13 12h.01M7 16h.01M13 16h.01',
     down:'m5 7.5 5 5 5-5', up:'m5 12.5 5-5 5 5', plus:'M10 4v12M4 10h12',
-    remove:'M4 5.5h12M8 5.5V3.8h4v1.7M6.1 5.5l.6 10h6.6l.6-10M8.7 8v5M11.3 8v5',
-    file:'M5 2.5h7l3 3V17H5zM11.5 2.5V6H15', close:'m5 5 10 10m0-10L5 15'
+    remove:'M4 5.5h12M8 5.5V3.8h4v1.7M6.1 5.5l.6 10h6.6l.6-10M8.7 8v5M11.3 8v5'
   };
   function icon(name) {
     return h('svg',{viewBox:'0 0 20 20',width:16,height:16,fill:'none',stroke:'currentColor',strokeWidth:name==='grip'?2.6:1.55,
@@ -56,84 +39,12 @@ export function createOutlineReview(React) {
         field('行高','lineHeight',props=>h('input',{...props,type:'number',min:0.1,max:10,step:0.1})),
         field('对齐','align',props=>h('select',props,alignments.map(([v,label])=>h('option',{key:v,value:v},label))))));
   }
-  function MaterialUpload({settings, attachments, change, setBusy}) {
-    const [notice,setNotice] = React.useState('');
-    const [dragActive,setDragActive] = React.useState(false);
-    const busy = React.useRef(false);
-    const attached = settings.files || [];
-    const current = React.useRef(null);
-    current.current = {settings,change};
-    const mounted = React.useRef(true);
-    React.useEffect(()=>{mounted.current=true; return ()=>{mounted.current=false;};},[]);
-    async function upload(selected) {
-      const batch = [...selected];
-      if (!batch.length || busy.current) return;
-      const known = [...attachments, ...attached];
-      const names = new Set(known.map(file=>file.name));
-      let warning = '';
-      if (known.length + batch.length > 10) warning = '每个任务最多绑定 10 个文件。';
-      for (const file of batch) {
-        if (warning) break;
-        if (!/\.(pdf|docx)$/i.test(file.name)) warning = '请选择 PDF 或 Word（.docx）文件。';
-        else if (file.size > 5*1024*1024) warning = '单个文件不能超过 5 MB。';
-        else if (names.has(file.name)) warning = '已存在同名文件：'+file.name;
-        names.add(file.name);
-      }
-      setNotice(warning);
-      if (warning) return;
-      busy.current = true; setBusy(true);
-      try {
-        const parsed = await Promise.all(batch.map(readLocal));
-        if (!mounted.current) return;
-        await writeFiles(store=>{parsed.forEach(file=>store.put(file.blob,file.id));});
-        if (!mounted.current) { await writeFiles(store=>{parsed.forEach(file=>store.delete(file.id));}); return; }
-        const items = parsed.map(({id,name,size,blob,text,status})=>({id,name,size,type:blob.type,source:'outline',text:text.slice(0,8000),truncated:text.length>8000,status}));
-        const {settings:latest,change:update} = current.current;
-        update({...latest,files:[...(latest.files || []),...items]});
-      } catch { if(mounted.current) setNotice('素材保存失败，请检查浏览器的存储空间后重试。'); }
-      finally {busy.current=false; if(mounted.current) setBusy(false);}
-    }
-    async function download(file) {
-      try {
-        const blob = await writeFiles(store=>store.get(file.id),'readonly');
-        if (!blob) throw Error();
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href=url; link.download=file.name; link.click();
-        setTimeout(()=>URL.revokeObjectURL(url),1000);
-        setNotice('');
-      } catch {setNotice('当前浏览器找不到这份原件，请重新选择文件。');}
-    }
-    return h('div',{className:'outline-materials'},h('h3',null,'上传素材'),h('h4',null,'本地上传'),
-      h('label',{className:'outline-drop','data-drag':dragActive,
-        onDragOver:e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();setDragActive(true);}},
-        onDragLeave:()=>setDragActive(false),
-        onDrop:e=>{e.preventDefault();setDragActive(false);upload(e.dataTransfer.files);}},
-        icon('plus'),h('span',null,busy.current ? '正在保存素材…' : '点击或拖拽文件到此处上传'),
-        h('small',null,'支持 PDF、Word（.docx），任务最多绑定 10 个文件，单文件不超过 5 MB'),
-        h('input',{type:'file',multiple:true,accept:'.pdf,.docx','aria-label':'本地上传素材',disabled:busy.current,
-          onChange:e=>{upload(e.target.files);e.target.value='';}})),
-      knownFiles(),
-      notice && h('p',{className:'outline-alert',role:'alert'},notice));
-    function knownFiles() {
-      if (!attachments.length && !attached.length) return null;
-      return h('ul',{className:'outline-files'},[...attachments,...attached].map((file,i)=>h('li',{key:file.id || i},icon('file'),
-        i < attachments.length ? h('span',null,file.name) : h('button',{type:'button',className:'outline-file-link',onClick:()=>download(file),title:'下载原件'},file.name),
-        i < attachments.length ? h('small',null,'任务素材') : tool('移除素材 '+file.name,'close',()=>{
-          change({...settings,files:attached.filter(item=>item.id!==file.id)});
-          writeFiles(store=>store.delete(file.id)).catch(()=>{});
-          setNotice('');
-        }))));
-    }
-  }
-
-  return function OutlineReview({outline = [], topic, templateName, settings = {}, attachments = [], error, onChange, onSettingsChange, onConfirm, onCancel}) {
+  return function OutlineReview({outline = [], topic, templateName, settings = {}, error, onChange, onSettingsChange, onConfirm, onCancel}) {
     const root = React.useRef(null);
     const pendingFocus = React.useRef(null);
     const drag = React.useRef(null);
     const heading = React.useId();
     const [notice,setNotice] = React.useState('');
-    const [busy,setBusy] = React.useState(false);
     const [menu,setMenu] = React.useState(false);
     const [remove,setRemove] = React.useState(null);
     const menuRef = React.useRef(null);
@@ -306,7 +217,7 @@ export function createOutlineReview(React) {
       }
       return '';
     }
-    function confirm() {const problem=validation();setNotice(problem);if(!problem&&!busy)onConfirm(rows);}
+    function confirm() {const problem=validation();setNotice(problem);if(!problem)onConfirm(rows);}
     const removing=remove?.type==='chapter'?'章节':remove?.type==='child'?'子标题':'占位符';
     return h('section',{ref:root,className:'outline-review','aria-labelledby':heading},
       h('details',{open:true,className:'outline-card'},
@@ -318,16 +229,15 @@ export function createOutlineReview(React) {
               field(title,value=>setSettings({...settings,title:value}),'报告标题','title','报告标题','outline-name'),
               h(Advanced,{value:settings.titleConfig,onChange:titleConfig=>setSettings({...settings,titleConfig})}))),
           h('ol',{className:'outline-sections'},rows.map(renderChapter)),
-          h('button',{type:'button',className:'outline-add-chapter',onClick:addChapter},icon('plus'),'添加一级标题'),
-          h(MaterialUpload,{attachments,settings,change:setSettings,setBusy})),
+          h('button',{type:'button',className:'outline-add-chapter',onClick:addChapter},icon('plus'),'添加一级标题')),
         h('footer',{className:'outline-footer'},
           h('div',{className:'outline-footer-actions'},
             h('div',{ref:menuRef,className:'outline-placeholder-menu'},
-              h('button',{type:'button',className:'outline-btn outline-add-placeholder','aria-expanded':menu,onClick:()=>setMenu(!menu)},icon('plus'),'添加占位符'),
+              h('button',{type:'button',className:'outline-btn outline-btn-outline outline-add-placeholder','aria-expanded':menu,onClick:()=>setMenu(!menu)},icon('plus'),'添加占位符'),
               menu&&h('div',{className:'outline-popover','aria-label':'占位符类型'},placeholderKinds.map(kind=>h('button',{key:kind,type:'button',onClick:()=>addPlaceholder(kind)},kind)))),
             h('div',{className:'outline-run-actions'},
-              h('button',{type:'button',className:'outline-btn outline-cancel',disabled:busy,onClick:onCancel},'取消任务'),
-              h('button',{type:'button',className:'outline-btn outline-review-confirm',disabled:busy,onClick:confirm},'基于大纲生成文档'))),
+              h('button',{type:'button',className:'outline-btn outline-btn-outline outline-cancel',onClick:onCancel},'取消任务'),
+              h('button',{type:'button',className:'outline-btn outline-review-confirm',onClick:confirm},'基于大纲生成文档'))),
           (notice||error)&&h('p',{className:'outline-alert',role:'alert'},notice||error))),
       remove && h('div',{className:'outline-dialog-backdrop',onKeyDown:e=>{if(e.key==='Escape')setRemove(null);}},
         h('div',{className:'outline-dialog',role:'alertdialog','aria-modal':true,'aria-label':'删除'+removing},

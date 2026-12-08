@@ -3,7 +3,7 @@ import {createResearchControls, composerAttachmentMeta, researchTokens, removeRe
 import {focusDomainOptions, readFocusDomains, researchFrom, researchAttachments, resolveSelectedLibraries} from "./research-review.js?v=2d7d02850e33";
 import {renderVersionPicker} from "../preview-versions.js?v=2f23ec3ca66f";
 import {createGeneration, createSessionPane} from "./session-pane.js?v=d6d08987f74a";
-import {createOutlineReview} from "./outline-review.js?v=20a47b62ed3d";
+import {createOutlineReview} from "./outline-review.js?v=cde9984e8855";
 import {createMetricLibrary} from "./metric-library.js?v=535a70ea2f34";
 import {createKnowledgeLibrary} from "./knowledge-library.js?v=aa104a6d4ff7";
 import {lookupTemplate} from "./template-library.js?v=120a259b53f8";
@@ -4148,7 +4148,6 @@ function YL({
         templateName: launch?.template,
         error: flow.error || message,
         settings: flow.definition.outlineSettings || {},
-        attachments: flow.material.attachments,
         onCancel: cancelOutline,
         onSettingsChange: settings => dispatch({type:"EDIT_OUTLINE_SETTINGS", settings}),
         onChange: outline => dispatch({type:"EDIT_OUTLINE", outline}),
