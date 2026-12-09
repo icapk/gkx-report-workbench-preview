@@ -1,9 +1,10 @@
+import {skillNodes} from './report-template-data.js?v=dfea1727ba97';
 import {showTemplateDialog} from './report-template-ui.js?v=1229f3ebe44e';
 
 const chapterLimit = 6;
 const numerals = ["一", "二", "三", "四", "五", "六"];
 const childLimitHint = "每个一级标题下最多添加 6 个二级标题";
-const nodeList = outline => [outline.title, ...outline.chapters.flatMap(n => [n, ...n.children]), outline.ending];
+const nodeList = outline => [outline.title, ...skillNodes(outline)];
 const siblings = (outline, parent) => parent ? outline.chapters.find(c => c.id === parent)?.children : outline.chapters;
 
 export function createTemplateEditor(React) {
@@ -142,8 +143,8 @@ export function createTemplateEditor(React) {
           !fixed && button(h("svg",{width:14,height:14,viewBox:"0 0 20 20",fill:"none",stroke:"currentColor","aria-hidden":true},
             h("path",{d:"M3 5h14M7 5V3h6v2M5 5l1 12h8l1-12M8 8v6m4-6v6",strokeWidth:1.5,strokeLinecap:"round",strokeLinejoin:"round"})),
           ()=>onDelete(node,parent),"rte-node-action",{"aria-label":"删除"+(node.name.trim()||label),title:"删除"}),
-          selected?h(SkillBadge,{skill:selected,onPick:()=>onPick(node),onRemove:()=>update(node.id,{skill:null})}):
-            button("＋ 配置 Skill",()=>onPick(node),"rte-config",{"aria-label":"配置 Skill"})),
+          kind!=="title" && (selected?h(SkillBadge,{skill:selected,onPick:()=>onPick(node),onRemove:()=>update(node.id,{skill:null})}):
+            button("＋ 配置 Skill",()=>onPick(node),"rte-config",{"aria-label":"配置 Skill"}))),
         isChapter && node.children.length>0 && h("div",{className:"rte-subs"},node.children.map((sub,i)=>row(sub,"sub",i,node.id))));
     }
     function section(label,body) {
@@ -249,8 +250,8 @@ export function createTemplateEditor(React) {
             button("＋ 插入待填项",addSlot,"rte-insert")),
           h("textarea",{id:uid+"prompt",ref:promptRef,className:"lib-field",value:prompt,onChange:e=>field("prompt",e.target.value),"aria-invalid":errors && !prompt.trim()}),
           errors && !prompt.trim() && h("p",{className:"rte-error"},"请填写提示词"),
-          h("div",{className:"rte-field-label"},"模板内容",h("b",null,"*"),h("small",null,"标题、一级标题、二级标题、结语各可配置 1 个 Skill")),
-          h("div",{className:"rte-stats"},h("span",null,outline.chapters.length+" 个一级标题｜"+childCount+" 个二级标题｜已配置 "+allNodes.filter(n=>n.skill).length+" 个 Skill"),
+          h("div",{className:"rte-field-label"},"模板内容",h("b",null,"*"),h("small",null,"一级标题、二级标题、结语各可配置 1 个 Skill")),
+          h("div",{className:"rte-stats"},h("span",null,outline.chapters.length+" 个一级标题｜"+childCount+" 个二级标题｜已配置 "+skillNodes(outline).filter(n=>n.skill).length+" 个 Skill"),
             h("span",null,"⠿ 拖动调整同级顺序")),
           h(OutlineEditor,{outline,skills,errors,onChange:o=>field("outline",o),onPick:setConfig,onDelete:(node,parent)=>setQuestion({kind:"delete",node,parent})}),
           problem && problem!=="已有同名模板，请修改名称" && h("p",{className:"rte-error",role:"alert"},problem))),

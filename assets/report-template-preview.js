@@ -1,9 +1,7 @@
+import {skillNodes} from './report-template-data.js?v=dfea1727ba97';
 import {createTemplateUI, showTemplateDialog, templateDate} from './report-template-ui.js?v=1229f3ebe44e';
 
 export const chapterNumerals = ['一','二','三','四','五','六'];
-export function outlineNodes({title,chapters,ending}) {
-  return [title,...chapters.flatMap(chapter=>[chapter,...chapter.children]),ending];
-}
 export function createPreviewParts(React) {
   const h=React.createElement;
   const {FileIcon,FavoriteButton,Usage,Divider} = createTemplateUI(React);
@@ -17,7 +15,7 @@ export function createPreviewParts(React) {
     React.useLayoutEffect(()=>showTemplateDialog(ref.current),[]);
     const outline=item.outline;
     const frequencies=new Map();
-    for (const node of outlineNodes(outline)) if (node.skill) frequencies.set(node.skill,(frequencies.get(node.skill)||0)+1);
+    for (const node of skillNodes(outline)) if (node.skill) frequencies.set(node.skill,(frequencies.get(node.skill)||0)+1);
     function segment(node,number,sub=false) {
       return h('section',{key:node.id,className:sub?'rt-paper-sub':undefined},
         h('div',{className:'rt-paper-heading'},h('strong',null,number,node.name),h(SkillTag,{id:node.skill,skills,showEmpty:!sub})),
@@ -41,7 +39,7 @@ export function createPreviewParts(React) {
         h('button',{type:'button',className:'rt-preview-close','aria-label':'关闭预览',onClick:onClose},'×')),
       h('div',{className:'rt-preview-layout'},
         h('div',{className:'rt-preview-scroll',tabIndex:0,'aria-label':'大纲纸张预览'},h('article',null,
-          h('header',null,h('h3',null,outline.title.name),h(SkillTag,{id:outline.title.skill,skills,showEmpty:true})),
+          h('header',null,h('h3',null,outline.title.name)),
           outline.chapters.map((chapter,i)=>h(React.Fragment,{key:chapter.id},segment(chapter,chapterNumerals[i]+'、'),
             chapter.children.map((node,j)=>segment(node,'（'+chapterNumerals[j]+'）',true)))),segment(outline.ending,''))),
         h('aside',null,h('h4',null,'使用时填入的提示词'),h('p',{className:'rt-preview-prompt'},item.prompt),

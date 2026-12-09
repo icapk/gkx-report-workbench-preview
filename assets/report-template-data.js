@@ -278,12 +278,16 @@ function node(id, name, skill = null) {
   return {id, name, skill};
 }
 
+export function skillNodes({chapters, ending}) {
+  return [...chapters.flatMap(chapter => [chapter, ...chapter.children]), ending];
+}
+
 export function createSeedTemplates() {
   return fixtures.map(({id, name, cat, head, chapters, prompt, favAt = "", usedAt = "", uploadedAt, file}) => ({
     id, name, cat, official: Boolean(cat), status: "ready",
     prompt: prompt + WORD_ENDING,
     outline: {
-      title: node(id + "-title", head, "writer"),
+      title: node(id + "-title", head),
       chapters: chapters.map(([name, skill, subsections], index) => {
         const chapter = node(id + "-ch-" + index, name, skill);
         chapter.children = subsections.map((name, j) => node(chapter.id + "-sub-" + j, name));

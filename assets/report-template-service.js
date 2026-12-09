@@ -1,6 +1,6 @@
-import {createTemplateMock} from "./report-template-mock.js?v=f15188ec1c75";
-import {WORD_ENDING} from "./report-template-data.js?v=35bcfec6e66b";
-export {toReportTemplate} from "./report-template-data.js?v=35bcfec6e66b";
+import {createTemplateMock} from "./report-template-mock.js?v=43baeaea69f2";
+import {WORD_ENDING} from "./report-template-data.js?v=dfea1727ba97";
+export {toReportTemplate} from "./report-template-data.js?v=dfea1727ba97";
 
 export const TEMPLATE_SERVICE_MODE = "mock";
 
@@ -39,7 +39,7 @@ function validateDraft(draft) {
     throw new Error("标题配置无效");
   }
   return {name, prompt: prompt.endsWith(WORD_ENDING) ? prompt : prompt + WORD_ENDING,
-    outline: {...draft.outline, ending: {...ending, name: "结语"}}};
+    outline: {...draft.outline, title: {...title, skill: null}, ending: {...ending, name: "结语"}}};
 }
 
 function createHttpService({baseUrl = "", fetch: request = globalThis.fetch}) {
