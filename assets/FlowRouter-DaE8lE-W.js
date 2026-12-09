@@ -1,10 +1,9 @@
-import {createTemplateLibrary} from "./report-template-library.js?v=c185a5832c87";
-import {createTemplateUpload} from "./report-template-upload.js?v=2a5c0a373eb2";
+import {createTemplateLibrary} from "./report-template-library.js?v=a65130671902";
+import {createTemplateUpload} from "./report-template-upload.js?v=2ac0206487fa";
 import {createPreviewParts} from "./report-template-preview.js?v=108ae1a28e2a";
-import {createTemplatePanel} from "./report-template-panel.js?v=b022dd9727cd";
-import {createTemplateComposer} from "./report-template-composer.js?v=a5ff52df49db";
-import {findTemplateSlots} from "./report-template-state.js?v=68da91ca8934";
-import {createUseReportTemplates} from "./report-template-controller.js?v=ac4e5c815d40";
+import {createTemplatePanel} from "./report-template-panel.js?v=12d70befce8b";
+import {createTemplateComposer} from "./report-template-composer.js?v=1f99aec18b77";
+import {createUseReportTemplates} from "./report-template-controller.js?v=53fcad08951e";
 import {createComposerAddMenu} from "./composer-add-menu.js?v=50ae0cbd7ffe";
 import {createResearchControls, composerAttachmentMeta, researchTokens, removeResearchToken, knowledgeSelection, togglePickerReference} from "./research-controls.js?v=d4a07741a16f";
 import {focusDomainOptions, readFocusDomains, researchFrom, researchAttachments, resolveSelectedLibraries} from "./research-review.js?v=2d7d02850e33";
@@ -525,7 +524,7 @@ return y.useEffect(()=>{
   }),h.jsx("div",{id:"home-workflow-slot",className:"home-workflow-slot"}),C,h.jsxs("div",{className:"absolute content-stretch flex flex-col gap-[28px] items-start leading-[0] left-[780px] top-[228px] w-[800px]","data-node-id":"1:270",children:[h.jsx("div",{className:"grid-rows-[max-content] inline-grid place-items-start relative shrink-0 w-full","data-node-id":"1:76",children:h.jsxs("div",{className:"[word-break:break-word] col-1 content-stretch flex flex-col gap-[8px] items-center justify-center ml-0 mt-0 not-italic relative row-1 w-full whitespace-nowrap","data-node-id":"1:77",children:[h.jsxs("p",{className:"font-medium leading-[0] relative shrink-0 text-[#1d2129] text-[0px]","data-node-id":"1:78",children:[h.jsx("span",{className:"leading-[28px] text-[20px]",children:"让每一项战略判断，都有"}),h.jsx(y6,{})]}),h.jsx("p",{className:"font-normal leading-[22px] relative shrink-0 text-[#86909c] text-[14px]","data-node-id":"1:79",children:"整合权威数据、系统分析结论与专业方法，支持可追溯、可审阅的战略报告创作"})]})}),h.jsx("div",{className:"grid-cols-[max-content] grid-rows-[max-content] inline-grid place-items-start relative shrink-0","data-node-id":"1:269",children:h.jsxs("div",{className:"bg-[#f2f3f5] col-1 content-stretch flex flex-col gap-[6px] items-start ml-0 mt-0 pb-[4px] pt-[6px] px-[4px] relative rounded-[16px] row-1 w-[800px]","data-node-id":"7:26",children:[z("project",h.jsxs("button",{type:"button",className:"content-stretch flex gap-[8px] items-center px-[8px] py-[3px] relative rounded-[8px] shrink-0","data-node-id":"1:260",children:[h.jsx("div",{className:"relative shrink-0 size-[20px]","data-node-id":"1:261","data-name":"文件夹",children:h.jsx("img",{alt:"",className:"project-folder-image",src:Lw})}),h.jsx("div",{className:"[word-break:break-word] flex flex-col font-normal justify-center not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:267",children:h.jsx("p",{className:"leading-[22px]",children:c})})]})),h.jsx("div",{className:"grid-cols-[max-content] grid-rows-[max-content] inline-grid place-items-start relative shrink-0","data-node-id":"1:304",children:E(h.jsxs("div",{className:"bg-white border border-[#e5e6eb] border-solid col-1 content-stretch flex flex-col h-[128px] items-start justify-between ml-0 mt-0 p-[12px] relative rounded-[12px] row-1 w-[792px]","data-node-id":"7:25",children:[h.jsx(ComposerDropZone,{onTemplate:file=>templateUI.openUpload(file,"composer"),
       onAttachments:templateUI.attachFiles,notify:templateUI.notify}),h.jsx(TemplateEntry,{
       template:templateUI.template,prompt:n,setPrompt:r,skills:renderTokens,references:referenceStrip,
-      project:c,warned:templateUI.warned,flightFrom:templateUI.flightFrom,
+      flightFrom:templateUI.flightFrom,
       onSend:sendPrompt,onOpenTemplates:()=>{
         templateUI.toggle(true);
         requestAnimationFrame(()=>paneRef.current?.closest(".template-workspace")?.querySelector(".rt-search input")?.focus({preventScroll:true}));
@@ -2468,11 +2467,8 @@ y.useLayoutEffect(()=>{
   narrow.addEventListener("change",syncViewport);compact.addEventListener("change",syncViewport);
   return ()=>{narrow.removeEventListener("change",syncViewport);compact.removeEventListener("change",syncViewport);};
 },[composerFolderId,taskContextId]);
-const [sendWarning,setSendWarning]=y.useState(null);
 const [flightFrom,setFlightFrom]=y.useState(null);
-const sendKey=JSON.stringify([composerFolderId,taskContextId,reportTemplates.draft.tpl,v]);
 function editPrompt(text,replacedRange) {
-  setSendWarning(null);
   reportTemplates.dispatch({type:"EDIT",prompt:text,replacedRange});
 }
 function templateToast(message,undoLabel) {
@@ -2480,7 +2476,6 @@ function templateToast(message,undoLabel) {
   re(h.jsxs(h.Fragment,{children:[message,h.jsx("button",{
     className:"report-template-undo",type:"button",children:"撤销",onClick:()=>{
       const restored=reportTemplates.dispatch({type:"UNDO"});
-      setSendWarning(null);
       re(restored.templateName ? "已恢复为「"+restored.templateName+"」" : "");
     }
   })]}));
@@ -2488,37 +2483,27 @@ function templateToast(message,undoLabel) {
 function toggleTemplateMode(enabled) {
   const previous=reportTemplates.draft;
   reportTemplates.dispatch({type: enabled ? "OPEN":"CLOSE"});
-  setSendWarning(null);
   if (!enabled && previous.tpl) templateToast("已关闭运用模板，并移除「"+previous.templateName+"」",true);
 }
 function applyTemplate(item, origin) {
   const before=reportTemplates.draft.tpl;
-  setSendWarning(null);
   setFlightFrom(origin?.getBoundingClientRect?.() || (origin?.width ? origin : null));
   const fromLibrary=reportTemplates.draft.view==="library";
   reportTemplates.dispatch({type:"APPLY",template:item});
-  if (fromLibrary) { onShowComposer(); focusReportSlot(findTemplateSlots(item.prompt)[0]); }
+  if (fromLibrary) onShowComposer();
+  requestAnimationFrame(()=>{
+    const input=document.querySelector('.template-workspace .report-template-entry textarea');
+    if (input && input.value===item.prompt) {
+      input.focus({preventScroll:true});
+      input.setSelectionRange(input.value.length,input.value.length);
+    }
+  });
   reportTemplates.recordUse(item.id);
   if (before && before!==item.id) templateToast("已替换为「"+item.name+"」，提示词已更新",true);
-  else templateToast("已使用「"+item.name+"」，按 Tab 填写【】中的信息");
-}
-function focusReportSlot(slot, highlight=false) {
-  requestAnimationFrame(()=>{
-    const composer=document.querySelector('.template-workspace textarea[aria-label="报告需求"]');
-    if(!composer || (slot && composer.value.slice(slot.start,slot.end)!==slot.text))return;
-    composer.focus({preventScroll:true});
-    if(!slot)return;
-    composer.setSelectionRange(slot.start,slot.end);
-    if(!highlight || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    const position=findTemplateSlots(composer.value).findIndex(item=>item.start===slot.start);
-    composer.closest('.report-template-entry')?.querySelectorAll('mark')[position]
-      ?.animate([{backgroundColor:'#aacaff'},{backgroundColor:'#e8f1ff'}],{duration:460});
-  });
 }
 function cancelTemplate() {
   const old=reportTemplates.draft;
   reportTemplates.dispatch({type:"CANCEL"});
-  setSendWarning(null);
   templateToast("已取消使用「"+old.templateName+"」");
 }
 function openLibrary(page,entry=null) {
@@ -2716,7 +2701,7 @@ case "projectSession": reportTemplates.reset(); beginSession(pe); break;case "re
   const sessions = window.sessionReports;
   if (!sessions.openSession(fe.id) && !sessions.again(fe.id)) re("无法打开该会话，请刷新后重试。");
   break;
-}case"library":N("全部");break;case"category":N(pe);break;case"send":{if(be){Z({kind:"generating",title:"报告生成进度"});return}if(!v.trim()){re("请先填写报告需求"),Jt();return}if(reportTemplates.draft.tpl && findTemplateSlots(v).length && sendWarning!==sendKey){setSendWarning(sendKey);return}const chosenModel=modelSelection.forSubmit();
+}case"library":N("全部");break;case"category":N(pe);break;case"send":{if(be){Z({kind:"generating",title:"报告生成进度"});return}if(!v.trim()){re("请先填写报告需求"),Jt();return}const chosenModel=modelSelection.forSubmit();
 if(!chosenModel){re("请选择已上架的模型后再发送");return}
 const fe=c.folders.find(Ie=>Ie.name===A);if(!fe){ma(),re("请先新建写作项目");return}submitResearch(fe.id,chosenModel);break}case"navigation":pe==="战略咨询"?re("当前页面：战略咨询 · 智能创作报告"):Z({kind:"module",title:pe});break;case"utility":Z({kind:"utility",title:pe});break}}function An(te,pe){if(te==="skills"){setTaskSkill(pe,!taskSkills.includes(pe));return}te==="project"&&pe!==A&&(R(pe),setTaskContextId(null),setTaskSkills([])),re(`已选择：${pe}`)}function ma(){St(""),Rt(""),Z({kind:"new-project",title:"新建写作项目"})}function ga(te,pe,_e){
   if (te === "edit-report") { editLinkedReport(gd().reports.find(item => item.id === _e)); return; }
@@ -2759,7 +2744,7 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
     openEditor:item=>setTemplateScreen({kind:"edit",item,source:"panel"}),
     attachFiles:(files,transfer)=>templateAttachmentDrop.current?.(files,transfer),
     openPreview:item=>setTemplateScreen({kind:"preview",item}),toggle:toggleTemplateMode,apply:applyTemplate,cancel:cancelTemplate,
-    warned:sendWarning===sendKey,flightFrom,compactDesktop},renderTokens:[
+    flightFrom,compactDesktop},renderTokens:[
       ...taskSkills.map(name=>{
         const skill=M1.find(item=>item.name===name);
         const icon=skill?.icon?h.jsx("img",{className:"composer-skill-symbol",src:skill.icon,alt:"",width:16,height:16}):null;

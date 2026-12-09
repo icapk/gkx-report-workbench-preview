@@ -63,7 +63,7 @@
 }
 .rt-open-library:hover,.rt-panel-toggle:hover { background:#f2f3f5; }
 .rt-panel-toggle[data-scroll=true] { background:rgba(255,255,255,.92); box-shadow:0 0 0 1px #e5e8ee, 0 4px 12px rgba(29,45,82,.08); backdrop-filter:blur(6px); }
-.rt-panel-toggle[data-pending=true]::after { content:""; position:absolute; top:3px; right:2px; width:7px; height:7px; border-radius:50%; background:var(--color-primary); box-shadow:0 0 0 2px #fff; }
+
 .rt-panel-toggle i { position:relative; display:block; width:13px; height:11px; }
 .rt-panel-toggle i > span { position:absolute; inset:0; border:1.4px solid currentColor; border-radius:2px; }
 .rt-panel-toggle i > span::after { content:""; position:absolute; inset:0 2.5px 0 auto; width:1px; background:currentColor; }

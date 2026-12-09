@@ -1,6 +1,6 @@
 import {cardInteractions,createTemplateUI,restoreTemplateFocus,showTemplateDialog,templateDate} from './report-template-ui.js?v=1229f3ebe44e';
 import {TEMPLATE_CATEGORIES} from './report-template-data.js?v=35bcfec6e66b';
-import {sortTemplateLibrary} from './report-template-state.js?v=68da91ca8934';
+import {sortTemplateLibrary} from './report-template-state.js?v=a5e2ca6f135b';
 import {chapterNumerals} from './report-template-preview.js?v=108ae1a28e2a';
 
 const tabs = {mine:'我的模板',official:'官方模板',favorites:'我的收藏'};

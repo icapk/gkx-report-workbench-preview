@@ -140,13 +140,6 @@ export function templateReducer(state, action) {
   }
 }
 
-export function findTemplateSlots(prompt) {
-  return Array.from(prompt.matchAll(/【[^【】\n]{1,30}】/g), match => ({
-    start: match.index, end: match.index + match[0].length,
-    text: match[0], label: match[0].slice(1,-1)
-  }));
-}
-
 // The mock's local dates use a space; ISO dates from the HTTP adapter may
 // include timezone offsets. Compare instants, keeping undated rows last.
 function timestamp(value) {
