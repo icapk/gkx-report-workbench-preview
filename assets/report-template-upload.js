@@ -1,6 +1,6 @@
 import {createTemplateUI,showTemplateDialog} from './report-template-ui.js?v=1229f3ebe44e';
 import {templateService, validateTemplateFile} from './report-template-service.js?v=9c149f97aa06';
-import {createTemplateEditor} from './report-template-editor.js?v=5c0e4ced1751';
+import {createTemplateEditor} from './report-template-editor.js?v=d8a8604e7d1a';
 
 const phases = [
   ['上传文件', 40],

@@ -246,7 +246,7 @@ export function createTemplateEditor(React) {
           errors && !name.trim() && h("p",{className:"rte-error"},"请填写模板名称"),
           problem==="已有同名模板，请修改名称" && h("p",{className:"rte-error",role:"alert"},problem),
           h("div",{className:"rte-field-label"},h("label",{htmlFor:uid+"prompt"},"提示词",h("b",null,"*")),
-            h("small",null,"用【】标出使用时需要补充的信息，使用模板时可按 Tab 依次填写"),button("＋ 插入待填项",addSlot,"rte-insert")),
+            button("＋ 插入待填项",addSlot,"rte-insert")),
           h("textarea",{id:uid+"prompt",ref:promptRef,className:"lib-field",value:prompt,onChange:e=>field("prompt",e.target.value),"aria-invalid":errors && !prompt.trim()}),
           errors && !prompt.trim() && h("p",{className:"rte-error"},"请填写提示词"),
           h("div",{className:"rte-field-label"},"模板内容",h("b",null,"*"),h("small",null,"标题、一级标题、二级标题、结语各可配置 1 个 Skill")),

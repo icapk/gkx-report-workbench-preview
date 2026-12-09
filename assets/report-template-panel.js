@@ -1,5 +1,4 @@
-import {findTemplateSlots} from './report-template-state.js?v=68da91ca8934';
-import {createTemplateBrowser} from './report-template-browser.js?v=7547fae62d25';
+import {createTemplateBrowser} from './report-template-browser.js?v=c4a7b772f299';
 
 const focusable = 'button:not(:disabled),input:not(:disabled),[tabindex="0"]';
 
@@ -22,7 +21,6 @@ export function createTemplatePanel(React) {
     const [width,setWidth] = React.useState(400);
     const drag = React.useRef(null);
     const searchFirst = React.useRef(false);
-    const count = draft.tpl ? findTemplateSlots(draft.prompt).length : 0;
     const notify = action => dispatch({type:action});
     function fold(reason) {
       notify('COLLAPSE_PANEL');
@@ -130,7 +128,7 @@ export function createTemplatePanel(React) {
     const tabButtons = h('button',{type:'button',id:'rt-tab-templates',role:'tab','aria-selected':true,
       'aria-controls':'rt-panel-body',onClick:()=>search.current?.focus({preventScroll:true})},
       '模板',h('small',null,templates.length));
-    const buttonLabel = opened?'收起模板面板':count?'展开模板面板 · 还有 '+count+' 处待填写':'展开模板面板';
+    const buttonLabel = opened?'收起模板面板':'展开模板面板';
 
     return h(React.Fragment,null,
       modal && h('div',{className:'rt-backdrop','aria-hidden':true,onClick:()=>fold('button')}),
@@ -158,7 +156,7 @@ export function createTemplatePanel(React) {
           onPointerUp:endDrag,onLostPointerCapture:endDrag,onPointerCancel:endDrag}),
         h('button',{type:'button',className:'rt-panel-toggle',ref:trigger,'aria-controls':'rt-template-panel','aria-expanded':opened,
           'aria-label':buttonLabel,title:opened?'收起模板面板（Esc）':buttonLabel,
-          'data-scroll':!opened&&scrolled,'data-pending':!opened&&count>0,onClick:()=>opened?fold('button'):notify('OPEN_PANEL')},
+          'data-scroll':!opened&&scrolled,onClick:()=>opened?fold('button'):notify('OPEN_PANEL')},
           h('i',{'aria-hidden':true},h('span',{className:'rt-glyph-open'}),h('span',{className:'rt-glyph-closed'})))));
   };
 }

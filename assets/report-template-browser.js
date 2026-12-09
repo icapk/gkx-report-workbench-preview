@@ -1,7 +1,7 @@
 import {cardInteractions,createTemplateUI} from './report-template-ui.js?v=1229f3ebe44e';
 import {createPreviewParts, outlineNodes} from './report-template-preview.js?v=108ae1a28e2a';
 import {TEMPLATE_CATEGORIES, WORD_ENDING} from './report-template-data.js?v=35bcfec6e66b';
-import {favoriteTemplates, sortPanelMine} from './report-template-state.js?v=68da91ca8934';
+import {favoriteTemplates, sortPanelMine} from './report-template-state.js?v=a5e2ca6f135b';
 
 const stages = ['上传中','解析文档结构','生成大纲','配置 Skill','生成提示词'];
 const numbers = '零一二三四五六七八九';
