@@ -1,4 +1,4 @@
-import {createSeedTemplates, fromLegacyTemplate, WORD_ENDING} from "./report-template-data.js?v=35bcfec6e66b";
+import {createSeedTemplates, fromLegacyTemplate, WORD_ENDING} from "./report-template-data.js?v=dfea1727ba97";
 
 const STORAGE_KEY = "gkx.report-template.v3.4";
 const LEGACY_PREFIX = "gkx.report-template.v1.";
@@ -36,7 +36,12 @@ export function createTemplateMock(options = {}) {
 
   function readChanges() {
     const raw = storage().getItem(STORAGE_KEY);
-    return raw ? new Map(JSON.parse(raw)) : new Map();
+    const changes = raw ? new Map(JSON.parse(raw)) : new Map();
+    // Earlier versions stored a Skill on the document title, including in favorites.
+    for (const item of changes.values()) {
+      if (item?.outline?.title) item.outline.title.skill = null;
+    }
+    return changes;
   }
 
   // Store only edits and deletion markers. Seed order and previous-version keys remain intact.

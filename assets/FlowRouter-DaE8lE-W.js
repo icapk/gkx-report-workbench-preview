@@ -1,9 +1,9 @@
-import {createTemplateLibrary} from "./report-template-library.js?v=a65130671902";
-import {createTemplateUpload} from "./report-template-upload.js?v=2ac0206487fa";
-import {createPreviewParts} from "./report-template-preview.js?v=108ae1a28e2a";
-import {createTemplatePanel} from "./report-template-panel.js?v=12d70befce8b";
+import {createTemplateLibrary} from "./report-template-library.js?v=c97afb06388b";
+import {createTemplateUpload} from "./report-template-upload.js?v=3284def43b86";
+import {createPreviewParts} from "./report-template-preview.js?v=a2cac036b0df";
+import {createTemplatePanel} from "./report-template-panel.js?v=11847de9af2d";
 import {createTemplateComposer} from "./report-template-composer.js?v=1f99aec18b77";
-import {createUseReportTemplates} from "./report-template-controller.js?v=53fcad08951e";
+import {createUseReportTemplates} from "./report-template-controller.js?v=d7c3a53a6b5d";
 import {createComposerAddMenu} from "./composer-add-menu.js?v=50ae0cbd7ffe";
 import {createResearchControls, composerAttachmentMeta, researchTokens, removeResearchToken, knowledgeSelection, togglePickerReference} from "./research-controls.js?v=d4a07741a16f";
 import {focusDomainOptions, readFocusDomains, researchFrom, researchAttachments, resolveSelectedLibraries} from "./research-review.js?v=2d7d02850e33";

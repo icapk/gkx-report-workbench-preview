@@ -1,12 +1,12 @@
 import {createTemplateUI,showTemplateDialog} from './report-template-ui.js?v=1229f3ebe44e';
-import {templateService, validateTemplateFile} from './report-template-service.js?v=9c149f97aa06';
-import {createTemplateEditor} from './report-template-editor.js?v=d8a8604e7d1a';
+import {templateService, validateTemplateFile} from './report-template-service.js?v=0ed49cb1246b';
+import {createTemplateEditor} from './report-template-editor.js?v=d08cf017622e';
 
 const phases = [
   ['上传文件', 40],
   ['解析文档结构', 55, '识别标题层级、段落与表格'],
   ['生成大纲', 75, '提炼标题、一级 / 二级标题与结语'],
-  ['配置 Skill', 90, '为各级标题匹配最合适的 Skill'],
+  ['配置 Skill', 90, '为正文各级标题和结语匹配最合适的 Skill'],
   ['生成提示词', 100, '用【】标出使用时需要补充的信息']
 ];
 const multiFileNotice = '一次导入一个模板，已选取第一个文件';
@@ -127,12 +127,12 @@ export function createTemplateUpload(React) {
     }
     const reveal = Math.max(0,Math.min(1,(pct-55)/20));
     const shown = pct>=55 && rows.length ? 1+Math.floor((rows.length-1)*reveal) : 0;
-    const skillCount = Math.ceil(rows.filter(r=>r.node.skill).length*Math.max(0,Math.min(1,(pct-75)/15)));
+    const skillCount = Math.ceil(rows.filter(r=>r.kind!=='title' && r.node.skill).length*Math.max(0,Math.min(1,(pct-75)/15)));
     const prompt = (item.prompt || '').slice(0,Math.round((item.prompt?.length || 0)*Math.max(0,(pct-90)/10)));
     let marked=0;
     return h('section',{className:'rtu-preview','aria-label':'大纲预览 · 实时生成'},h('h4',null,'大纲预览 · 实时生成'),
       h('div',{className:'rtu-paper'},shown ? rows.slice(0,shown).map(({node,kind,prefix})=>{
-        const skill = node.skill && marked++ < skillCount ? skills.find(s=>s.id===node.skill) : null;
+        const skill = kind!=='title' && node.skill && marked++ < skillCount ? skills.find(s=>s.id===node.skill) : null;
         return h('div',{key:node.id,className:'rtu-paper-row','data-kind':kind},h('span',null,prefix+node.name),
           skill && h('small',{className:'rtu-skill'},skill.icon && h('img',{src:skill.icon,alt:''}),skill.name));
       }) : h('div',{className:'rtu-ghosts','aria-hidden':true},[46,88,72,94,60,80,68].map((w,i)=>
