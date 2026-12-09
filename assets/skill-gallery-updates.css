@@ -5,13 +5,13 @@
   width: 100%;
   gap: 8px;
 }
-.skill-gallery-filters .lib-field {
-  flex: 0 1 250px;
+.skill-gallery-filters .lib-field { flex: 0 1 250px; }
+.library-filter-controls .lib-field {
   min-width: 0;
   height: 34px;
   font-size: 14px;
 }
-.skill-gallery-filters button.lib-select-trigger {
+.library-filter-controls button.lib-select-trigger {
   width: auto;
   min-width: 108px;
   height: 34px;
@@ -128,3 +128,15 @@
   .skill-gallery-filters .lib-field { flex: 1 0 100%; }
   .skill-gallery-filters button.lib-select-trigger { min-width: 0; flex: 1; }
 }
+
+.strategy-workspace .resource-header .skill-category-strip {
+  display:flex; align-items:center; gap:4px; width:100%; min-width:0;
+  flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-x:contain;
+  scrollbar-width:none; padding-block:2px;
+  --skill-fade-start:0px; --skill-fade-end:0px;
+  mask-image:linear-gradient(to right,transparent,#000 var(--skill-fade-start),#000 calc(100% - var(--skill-fade-end)),transparent);
+}
+.skill-category-strip > button { flex:none; white-space:nowrap; }
+.skill-category-strip::-webkit-scrollbar { display:none; }
+.strategy-workspace .resource-header .skill-category-strip[data-fade-left=true] { --skill-fade-start:48px; }
+.strategy-workspace .resource-header .skill-category-strip[data-fade-right=true] { --skill-fade-end:48px; }
