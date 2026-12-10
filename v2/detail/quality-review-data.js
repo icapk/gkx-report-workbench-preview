@@ -29,29 +29,33 @@
   const anchorSelector = 'h1,h2,h3,h4,p,li,blockquote,tr';
 
   function capture(editor, entries = []) {
-    const html = window.reportActions.safeHTML(editor.innerHTML);
     const content = document.createElement('div');
-    content.innerHTML = html;
+    content.innerHTML = window.reportActions.safeHTML(editor.innerHTML);
+    content.querySelectorAll('button[data-review-issue]').forEach(button => button.remove());
     const excerpts = [];
     let section = '正文';
     for (const [blockIndex, element] of [...content.querySelectorAll(anchorSelector)].entries()) {
       const text = element.textContent.trim().replace(/\s+/g, ' ');
       if (!text) continue;
       if (element.matches('h1,h2,h3,h4')) section = text;
-      else if (text.length >= 10 && !element.querySelector('p,li,tr')) excerpts.push({location: section, quote: text, blockIndex});
+      else if (text.length >= 10 && !element.querySelector('p,li,tr')) {
+        const plain = element.matches('p') && !element.closest('table,ol,ul,blockquote');
+        excerpts.push({location: section, quote: text, blockIndex, plain});
+      }
     }
     if (!excerpts.length) {
       const quote = content.textContent.trim().replace(/\s+/g, ' ');
       if (!quote) return null;
       excerpts.push({location: section, quote, blockIndex: -1});
     }
-    const anchors = excerpts.slice(0, 4).map(excerpt => ({
+    const ordered = [...excerpts.filter(excerpt => excerpt.plain), ...excerpts.filter(excerpt => !excerpt.plain)];
+    const anchors = ordered.slice(0, 4).map(excerpt => ({
       location: excerpt.location,
       blockIndex: excerpt.blockIndex,
       quote: excerpt.quote.length > 140 ? excerpt.quote.slice(0, 140) + '…' : excerpt.quote,
     }));
     const sources = [...new Set(entries.map(entry => typeof entry === 'string' ? entry : entry?.title || entry?.name).filter(Boolean))];
-    return {html, anchors, sources};
+    return {html: content.innerHTML, anchors, sources};
   }
 
   function issueRecords({anchors, sources}) {
