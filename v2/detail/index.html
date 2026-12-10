@@ -11,7 +11,7 @@
   <script src="../assets/blood-network-demo.js?v=76696b1dc0ee"></script>
   <script src="../assets/city-logistics-demo.js?v=623781e9fcd5"></script>
   <script defer src="process-history.js?v=69815a0821b0"></script>
-  <script defer src="report-actions.js?v=921e0fd3eb73"></script>
+  <script defer src="report-actions.js?v=qa-20261210"></script>
   <link rel="stylesheet" href="feedback-panel.css?v=b9c8e325dac3">
   <script defer src="feedback-review.js?v=96cba6c16294"></script>
   <script defer src="feedback-panel.js?v=bce7bc264f69"></script>
@@ -28,7 +28,10 @@
   <script defer src="city-review.js?v=b4bb66a499fb"></script>
   <script defer src="judgement-cases.js?v=74c620e4bb72"></script>
   <script defer src="judgement-studio.js?v=ea52d9bc2271"></script>
-  <script defer src="judgement-workspace.js?v=9aa208a78e90"></script>
+  <link rel="stylesheet" href="quality-review.css?v=qa-20261210">
+  <script defer src="quality-review-data.js?v=qa-20261210"></script>
+  <script defer src="quality-review.js?v=qa-20261210"></script>
+  <script defer src="judgement-workspace.js?v=qa-20261210"></script>
   <link rel="stylesheet" href="../assets/research-flow.css?v=d3768c73092d">
   <script type="module" src="workspace.js?v=2a1b3b4bc496"></script>
 </head>
@@ -40,6 +43,7 @@
           <div class="report-tools" id="report-tools" role="toolbar" aria-label="报告工具栏">
             <button data-action="toc" aria-expanded="true" aria-controls="toc"><i data-icon="list"></i>目录</button>
             <button type="button" id="open-review-panel" aria-controls="review-panel" aria-expanded="true" hidden><i data-icon="history-chat"></i>打开研判回放</button>
+            <button type="button" id="open-quality-review" aria-controls="review-panel" aria-expanded="false" hidden>打开质量审查</button>
             <button type="button" id="compact-judgement-link" aria-controls="judgement-host">研判回放</button>
             <button data-action="copy"><i data-icon="copy"></i>复制</button>
             <button data-action="download" aria-haspopup="true"><i data-icon="download"></i>下载</button>
@@ -71,16 +75,18 @@
           </div>
         </div>
       </section>
-      <section class="conversation" id="review-panel" aria-label="研判回放、写作过程与数据溯源">
+      <section class="conversation" id="review-panel" aria-label="研判回放、写作过程、数据溯源与质量审查">
         <div class="judgement-mode" id="judgement-mode" role="group" aria-label="查看报告过程">
           <button type="button" data-judgement-view="review" aria-controls="judgement-review-slot" aria-pressed="true">研判回放</button>
           <button type="button" data-judgement-view="process" aria-controls="process-content" aria-pressed="false">写作过程</button>
           <button type="button" data-judgement-view="trace" aria-controls="trace-summary" aria-pressed="false">数据溯源</button>
+          <button type="button" data-judgement-view="quality" aria-controls="quality-review-slot" aria-pressed="false" hidden>质量审查</button>
           <button type="button" class="icon-btn" id="close-review-panel" aria-label="关闭研判回放" title="关闭研判回放" aria-controls="review-panel"><i data-icon="close"></i></button>
         </div>
         <div id="judgement-review-slot"><div id="judgement-host" tabindex="-1"></div></div>
         <div id="process-content" class="conversation-content"></div>
         <section id="trace-summary" aria-label="报告数据溯源" hidden></section>
+        <section id="quality-review-slot" aria-label="模拟质量审查" hidden></section>
       </section>
     </section>
     <section id="unavailable" class="detail-unavailable" hidden><h1>暂时无法打开这份报告</h1><p id="unavailable-message">请返回工作台，从所属会话打开已生成的报告。</p><button type="button" id="return-home">返回工作台</button></section>
