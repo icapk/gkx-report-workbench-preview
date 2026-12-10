@@ -149,18 +149,69 @@
     { id: 'w:c3', ch: 'c3', src: [], kind: '来源缺失', text: '区域产能数据缺少直接来源' },
     { id: 'w:c4', ch: 'c4', src: ['s4', 's11'], kind: '口径冲突', text: '两份资料对“渗透率”的口径不一致' }
   ], ISSUE = {};
-  ISSUES.forEach(function (x) { ISSUE[x.ch] = x; ISSUE[x.id] = x; });
-  var DETN = {}, DETOF = {};      /* det 节点 id → {label, parent, kind}；父节点 id → det id 列表 */
-  (function () {
-    Object.keys(DET).forEach(function (pid) {
-      DETOF[pid] = [];
-      DET[pid].forEach(function (lab, k) { var id = 'd:' + pid + ':' + k; DETN[id] = { label: lab, parent: pid, kind: 'item' }; DETOF[pid].push(id); });
-      if (/^c\d$/.test(pid)) {
-        var a = 'd:' + pid + ':cite', b = 'd:' + pid + ':warn';
-        DETN[a] = { label: '引用', parent: pid, kind: 'cite' }; DETOF[pid].push(a);
+  var SAMPLE_CITE = CITE, SAMPLE_CITEW = CITEW, SAMPLE_CHCITES = CHCITES, SAMPLE_ISSUES = ISSUES;
+  var DETN = {}, DETOF = {}, chapterBySource = {}, comparisonChapter = null;
+
+  function syncOutlineGraph(outline) {
+    var chapters = outline.chs.map(function (chapter, index) {
+      var id = 'c' + (index + 1);
+      var sourceId = example && !chapter.basis?.startsWith('按「') ? chapter.id : '';
+      var sampleIssue = SAMPLE_ISSUES.find(function (issue) { return issue.ch === sourceId; });
+      return {
+        id: id, n: index + 1, name: chapter.t.trim(), sections: chapter.subs.map(function (title) { return title.trim(); }),
+        sourceId: sourceId, citations: SAMPLE_CHCITES[sourceId] || 0,
+        issue: sampleIssue ? Object.assign({}, sampleIssue, { id: 'w:' + id, ch: id }) : null
+      };
+    });
+    C.setOutline(chapters, outline.title.trim() || C.TITLE, example);
+
+    CITE = {}; CITEW = {}; CHCITES = {}; ISSUES = []; ISSUE = {}; chapterBySource = {};
+    DETN = {}; DETOF = {};
+    Object.keys(DET).filter(function (id) { return !/^c\d+$/.test(id); }).forEach(function (id) {
+      addDetails(id, DET[id]);
+    });
+    chapters.forEach(function (chapter) {
+      var id = chapter.id;
+      CITE[id] = SAMPLE_CITE[chapter.sourceId] || [];
+      CITEW[id] = SAMPLE_CITEW[chapter.sourceId] || [];
+      CHCITES[id] = chapter.citations;
+      if (chapter.sourceId) chapterBySource[chapter.sourceId] = id;
+      if (chapter.issue) {
+        ISSUES.push(chapter.issue);
+        ISSUE[id] = ISSUE[chapter.issue.id] = chapter.issue;
+      }
+      addDetails(id, chapter.sections);
+      if (chapter.citations) {
+        DETN['d:' + id + ':cite'] = { label: '引用', parent: id, kind: 'cite' };
+        DETOF[id].push('d:' + id + ':cite');
       }
     });
-  })();
+    comparisonChapter = chapterBySource.c3;
+    syncReportDrops();
+
+    $('nodes').replaceChildren();
+    ND = {}; FOUND_ORDER = []; P = {}; lastRings.length = 0;
+    SPEC = buildNodes();
+    if (viz) {
+      sel = null; selList = false;
+      setHov(null, null, null, null);
+      hideTip();
+      FIN.plans = {};
+      mkViz();
+      viz.resize(W, H, dpr);
+      viz.pad(padNow);
+      jump = true;
+      dirty = true;
+    }
+  }
+
+  function addDetails(parent, labels) {
+    DETOF[parent] = labels.map(function (label, index) {
+      var id = 'd:' + parent + ':' + index;
+      DETN[id] = { label: label, parent: parent, kind: 'item' };
+      return id;
+    });
+  }
   /* 圆桌讨论（多 Agent）：主持在中间（rt），四个 Agent 围着（rt.xxx）；说过的话是各自外侧的小点（rs.xxx），下钻才看得到。
      这里只说有谁、各是什么角色、说过哪几句；坐在哪、话挂在哪一侧不在这里定——画布按排布的规则算（放在章节臂梢和资料臂根之间的空当里；
      座位排在背着核的那一段弧上，质疑和立论各在一头，佐证、补充在中间；说过的话挑不互相压的方向，名字写在外侧）。
@@ -219,9 +270,9 @@
       wide: false, view: null, reqs: C.REQS.length,
       groups: DEND.map(function (d) { return { id: d.id, name: d.name }; }),
       sources: ['s1', 's2', 's3'].concat(FOUND_ORDER, ['f1']).map(function (id) { return { id: id, group: TIPD[id], given: id === 's1' || id === 's2' || id === 's3', late: id === 'f1' }; }),
-      chapters: C.CHAPTERS.map(function (c, i) { return { id: c.id, sections: i === 2 ? 3 : 2 }; }),
+      chapters: C.CHAPTERS.map(function (c) { return { id: c.id, sections: c.sections.length }; }),
       exts: [{ id: 'x', tips: 3, name: '科技专题服务系统' }], buds: [{ id: 'r1' }],
-      details: Object.keys(DETOF).map(function (pid) { return { parent: pid, items: DETOF[pid], r: /^c\d$/.test(pid) ? .4 : .42 }; }),
+      details: Object.keys(DETOF).map(function (pid) { return { parent: pid, items: DETOF[pid], r: /^c\d+$/.test(pid) ? .4 : .42 }; }),
       flags: ISSUES.map(function (x) { return { id: x.id, parent: x.ch }; }),
       tables: hasRoundtable ? [{ id: 'rt', seats: RT.seats.map(function (s) { return { id: s.id, role: s.role, alt: s.alt, says: s.says.map(function (y) { return { id: y.id, role: y.role }; }) }; }) }] : []
     };
@@ -1001,7 +1052,7 @@
     }
     function move(i, d) {
       var j = i + d;
-      if (i < 0 || j < 0 || j >= ST.chs.length) return;
+      if (ST.busy || ST.confirmed || i < 0 || j < 0 || j >= ST.chs.length) return;
       var ch = ST.chs.splice(i, 1)[0];
       ST.chs.splice(j, 0, ch);
       render('c-' + j);
@@ -1029,18 +1080,12 @@
     }
 
     /* ===== 确认、取消、只读回看 ===== */
-    function applyChapterTitles() {
-      ST.chs.forEach(function (ch) {
-        if (!/^c[1-6]$/.test(ch.id)) return;
-        C.CHAPTERS.forEach(function (c) { if (c.id === ch.id && ch.t.trim()) c.name = ch.t.trim(); });
-      });
-    }
     function commitConfirm(auto) {
       if (ST.confirmed) return;
       ST.confirmed = true; ST.hold = false; ST.viewing = false;
       clearMarks(); closePop();
-      applyChapterTitles();
       C.TITLE = ST.title.trim() || C.TITLE;
+      syncOutlineGraph(ST);
       hist.querySelectorAll('.ct').forEach(function (title) { title.textContent = ST.title.trim(); });
       if (PE && PE.olPg) { PE.olPg.hidden = false; PE.olMeta.textContent = ST.chs.length + ' 章'; }
       if (!auto) jumpTo('outline', 1);
@@ -1150,7 +1195,7 @@
     function reset() {
       runGen++; RUNLOG = []; cache = {}; GATES = {}; REGEN_N = 0;
       baseState();
-      ORIG.forEach(function (o) { C.CHAPTERS.forEach(function (c) { if (c.id === o.id) c.name = o.name; }); });
+      syncOutlineGraph(ST);
       if (CHIPSEL) { CHIPSEL.hidden = true; CHIPSEL.removeAttribute('data-busy'); }
     }
     function bindCard() {
@@ -1239,10 +1284,7 @@
         ST.vers = state.versions; ST.cur = state.version;
         ST.confirmed = state.confirmed; ST.openSubs = state.openSubs;
         GATES = state.gates; RUNLOG = state.runs; KN = state.sequence; REGEN_N = state.regenerate;
-        if (ST.confirmed) {
-          applyChapterTitles();
-          C.TITLE = ST.title.trim() || C.TITLE;
-        }
+        if (ST.confirmed) C.TITLE = ST.title.trim() || C.TITLE;
       },
       _move: move, _state: function () { return ST; }
     };
@@ -1514,7 +1556,7 @@
       if (cardVis) {
         var cs, ctext, cpct;
         if (!ended) { cs = 'run'; ctext = '正在' + curTitle + '…'; cpct = S.pct; }
-        else if (rs === 'done') { cs = 'done'; ctext = '报告初稿 · Markdown · 6 章 · 12 个来源 · 3 处待核查'; cpct = 100; }
+        else if (rs === 'done') { cs = 'done'; ctext = '报告初稿 · Markdown · ' + C.CHAPTERS.length + ' 章 · ' + S.stat.adopted + ' 个来源 · ' + S.stat.warns + ' 处待核查'; cpct = 100; }
         else if (rs === 'absorb') { var E2 = endSnap(G); cs = 'absorb'; ctext = E2.chDone ? '前 ' + E2.chDone + ' 章已保存 · 按新要求继续' : '收到新要求 · 接着撰写'; cpct = E2.pct; }      /* 执行中发来新要求：这一轮不算停止 */
         else { var E = endSnap(G); cs = 'stop'; ctext = E.chDone ? '已停止 · 前 ' + E.chDone + ' 章已保存' : '已停止 · 还没有写完的章节'; cpct = E.pct; }
         if (c.cs !== cs) { G.card.classList.toggle('stopped', cs === 'stop'); G.cm.classList.toggle('shimmer', cs === 'run'); G.cb.hidden = cs !== 'done'; if (linked) G.card.querySelector('.report-open').hidden = cs !== 'done'; G.prog.hidden = cs === 'done'; c.cs = cs; }
@@ -1684,19 +1726,31 @@
        对比表 —— 开始生成、生成完，各从第 3 章出发一道（对比表是给第 3 章做的）
      drops 里：from 从图上哪个点出发；ev、p 哪一步做到多少的时候出发；add 落下以后这一截长多少 */
   var OUT = (function () {
-    var chAt = {}, files;
-    C.EVENTS.forEach(function (e) { if (e.type === 'write') e.outs.forEach(function (o) { chAt[o[0]] = { ev: e.id, p: o[2] }; }); });      /* 每一章是哪一步的哪一段写完的 */
-    files = [
+    var files = [
       { k: 'rt', name: '圆桌结论', ev: 'roundtable', drops: C.TABLE.claims.map(function (c) { return { from: 'rt', ev: 'roundtable', p: c.vat, add: 1 / 3 }; }) },
-      { k: 'rep', name: '报告初稿', ev: 'report', drops: [{ from: hasRoundtable ? 'rt' : 'core', ev: 'write12', p: 0, add: 0 }].concat(
-        C.CHAPTERS.map(function (c) { return { from: c.id, ev: chAt[c.id].ev, p: chAt[c.id].p, add: 1 / C.CHAPTERS.length }; }), [{ from: 'rep', ev: 'report', p: .6, add: 0 }]) },
-      { k: 'tab', name: '三大区域产能对比表', ev: 'table', drops: [{ from: 'c3', ev: 'table', p: .3, add: 0 }, { from: 'c3', ev: 'table', p: 1, add: 1 }] }
+      { k: 'rep', name: '报告初稿', ev: 'report', drops: [] },
+      { k: 'tab', name: '三大区域产能对比表', ev: 'table', drops: [] }
     ];
     if (!hasRoundtable) files = files.filter(function (file) { return file.k !== 'rt'; });
     /* TOP、RIGHT：这一块在内容区里的位置；PITCH：一条占多高；REST、LONG：平时多长、悬停时多长；SEED：刚画出来、还没有东西落进去时，先露一个小点；
        FLY：一道光飞多久（秒）；TAIL：落下以后尾巴再收多久（按 FLY 的几分之几）；GROW：落下以后那一截用多久长出来；GLOW：落下的地方亮多久 */
     return { files: files, TOP: 72, RIGHT: 24, PITCH: 10, REST: 14, LONG: 40, SEED: .14, FLY: .85, TAIL: .25, GROW: .45, GLOW: .5, F: {}, st: {}, fly: [], c: {}, el: null, hov: null };
   })();
+  function syncReportDrops() {
+    var total = C.CHAPTERS.length;
+    var chapterDrops = C.EVENTS.filter(function (event) { return event.type === 'write'; }).flatMap(function (event) {
+      return event.outs.map(function (out) { return { from: out[0], ev: event.id, p: out[2], add: 1 / total }; });
+    });
+    OUT.files.find(function (file) { return file.k === 'rep'; }).drops = [
+      { from: hasRoundtable ? 'rt' : 'core', ev: 'write12', p: 0, add: 0 },
+      ...chapterDrops,
+      { from: 'rep', ev: 'report', p: .6, add: 0 }
+    ];
+    OUT.files.find(function (file) { return file.k === 'tab'; }).drops = [
+      { from: comparisonChapter || 'core', ev: 'table', p: .3, add: 0 },
+      { from: comparisonChapter || 'core', ev: 'table', p: 1, add: 1 }
+    ];
+  }
   /* 这一刻：每个文件的线画出来没有、里面那一截多长、有哪几道光在飞。只看时间轴，不碰页面元素；每一帧在画画布之前算一次 */
   function outState() {
     var live = (S.mode === 'running' || S.mode === 'stopping') && !reduce, show = stage.hasAttribute('data-outs'), fly = [];
@@ -1763,8 +1817,9 @@
     }
     /* 报告初稿：开始动笔时画出来；写完一章，长六分之一；最后汇总成文件时再亮一次 */
     C.CHAPTERS.forEach(function (ch) { if (!cur && wr && ML.nodes[ch.id].state === 'feed') cur = ch.n; });
-    v = S.mode === 'done' ? 'Markdown · 6 章' : !!act && act.id === 'report' ? '正在汇总成文件' : wr && cur ? '正在写第 ' + cur + ' 章 · 已写完 ' + S.chDone + ' / 6 章'
-      : S.mode === 'stopped' ? '已停止 · ' + (S.chDone ? '前 ' + S.chDone + ' 章已保存' : '还没有写完的章节') : '已写完 ' + S.chDone + ' / 6 章';
+    var progress = '已写完 ' + S.chDone + ' / ' + C.CHAPTERS.length + ' 章';
+    v = S.mode === 'done' ? 'Markdown · ' + C.CHAPTERS.length + ' 章' : !!act && act.id === 'report' ? '正在汇总成文件' : wr && cur ? '正在写第 ' + cur + ' 章 · ' + progress
+      : S.mode === 'stopped' ? '已停止 · ' + (S.chDone ? '前 ' + S.chDone + ' 章已保存' : '还没有写完的章节') : progress;
     file('rep', wr || (!!act && act.id === 'report'), v);
     /* 对比表 */
     file('tab', !!act && act.id === 'table', pt >= 1 ? '已生成' : !!act && act.id === 'table' ? '生成中' : '没生成完');
@@ -1887,15 +1942,16 @@
     var X = C.SUMMARY[k], mk = [], keep = { core: 1, rep: 1 }, fix = [], ends = [], ch, calc = null, claim = null;
     function ok(a) { return !!node[a] && node[a].g > .3; }
     function path(a, b, o) { var n = viz.chain(a, b), q = { n: n }, j; for (j = 0; j < n.length; j++) keep[n[j]] = 1; if (o) for (j in o) q[j] = o[j]; mk.push(q); }
-    for (ch in X.from) {
-      if (!ok(ch)) continue;
-      X.from[ch].forEach(function (sid) { if (!ok(sid)) return; path(sid, ch); ends.push(sid); keep['D:' + TIPD[sid]] = 1; });
+    for (var source in X.from) {
+      ch = chapterBySource[source];
+      if (!ch || !ok(ch)) continue;
+      X.from[source].forEach(function (sid) { if (!ok(sid)) return; path(sid, ch); ends.push(sid); keep['D:' + TIPD[sid]] = 1; });
       path(ch, 'rep'); fix.push(ch);
       ISSUES.forEach(function (w2) { if (w2.ch === ch) keep[w2.id] = 1; });      /* 这一章有待核查的，记号留着——这条结论用的时候要知道 */
     }
     if (X.calc && ok(X.calc)) { path('core', X.calc, { nodot: true }); calc = X.calc; }
-    if (X.claim && ok('rt') && ok(X.to)) {
-      path('rt', X.to); keep['D:rt'] = 1; RT.seats.forEach(function (s) { if (ok(s.id)) keep[s.id] = 1; });
+    if (X.claim && ok('rt') && chapterBySource[X.to] && ok(chapterBySource[X.to])) {
+      path('rt', chapterBySource[X.to]); keep['D:rt'] = 1; RT.seats.forEach(function (s) { if (ok(s.id)) keep[s.id] = 1; });
       C.TABLE.claims.forEach(function (c2, i) { if (c2.id === X.claim) claim = { no: i + 1, vname: c2.vname }; });
     }
     return { marks: mk, keep: keep, fix: fix, ends: ends, calc: calc, claim: claim };
@@ -1905,8 +1961,13 @@
     if (P) return P;
     P = FIN.plans[k] = { ins: [], outs: [], tA: 0 };
     function add(list, a, b) { list.push({ n: viz.chain(a, b), d: Math.max(.3, viz.len(a, b) / FIN_SP) }); }
-    for (ch in X.from) { X.from[ch].forEach(function (sid) { add(P.ins, sid, ch); }); add(P.outs, ch, 'rep'); }
-    if (hasRoundtable && X.claim) add(P.ins, 'rt', X.to);
+    for (var source in X.from) {
+      ch = chapterBySource[source];
+      if (!ch) continue;
+      X.from[source].forEach(function (sid) { add(P.ins, sid, ch); });
+      add(P.outs, ch, 'rep');
+    }
+    if (hasRoundtable && X.claim && chapterBySource[X.to]) add(P.ins, 'rt', chapterBySource[X.to]);
     if (X.calc) add(P.ins, 'core', X.calc);
     P.ins.forEach(function (x) { if (x.d > P.tA) P.tA = x.d; });
     return P;
@@ -1930,12 +1991,13 @@
     var mode = S.mode, ev = S.ev, p = S.p, act = S.active, ps = S.prog('search'), pr = S.prog('read'), p2 = S.prog('search2'), pp = S.prog('plan'), pol = S.prog('outline'), pt = S.prog('tool'), pc = S.prog('calc'), prep = S.prog('report');
     var prc = S.prog('recog'), pa = S.prog('ask'), pcf = S.prog('confirm'), prt = S.prog('roundtable'), RA = C.tableAt(prt), rtOn = act && ev.id === 'roundtable', drill = !!(sel && sel.kind === 'rt'), rtLab = false;
     var node = {}, lg = {}, flows = [], fresh = {}, hl = {}, mark = {}, marks = [], wear = {}, work = [], nNew = C.clamp(C.EV.search.found(ps) - 3, 0, 20), i, j, id, q, st, age, m, src, lab, pz, v;
+    var total = C.CHAPTERS.length;
     function flow(a, b) { flows.push({ n: viz.chain(a, b) }); }
     var motes = [], scans = [], sweep = null, think = 0, lp, cid;      /* 四种动法各自要的东西：阅读的数据点、核验的回扫、检索的弧朝哪、思考时核收拢了多少 */
 
     /* 中间的几个小点和两根主线：主线跟着资料、章节一节一节往外长 */
     viz.arms.S.forEach(function (id, i) { v = i < 2 ? C.clamp((prc - .01 - i * .03) / .07, 0, 1) : C.clamp((S.since('search', (viz.first[id] - 3 + 3.5) / 23 * .8) + .9) / .5, 0, 1); node[id] = { g: v, lg: v }; });      /* 接点有几个由画布按规则定：臂长到哪，接到哪 */
-    viz.arms.C.forEach(function (id, i) { v = C.clamp((S.since('outline', Math.max(0, i - .6) / 6 * .6) + .1) / .45, 0, 1); node[id] = { g: v, lg: v }; });      /* 章节臂在大纲那一步长出来 */
+    viz.arms.C.forEach(function (id, i) { v = C.clamp((S.since('outline', Math.max(0, i - .6) / total * .6) + .1) / .45, 0, 1); node[id] = { g: v, lg: v }; });      /* 章节臂在大纲那一步长出来 */
     /* 资料：用户在首页带上的三份，到这一页时最先长出来；检索时顺着这条臂一路往外，找到一份长出一个点 */
     ['s1', 's2', 's3'].forEach(function (id, j) { v = C.clamp((prc - (.02 + j * .03)) / .07, 0, 1); node[id] = { g: pop(v), lg: v, st: 2 }; });
     /* 提交之前：用户的研究需求是一个点；识别出来的四项研究需求贴着中间长出来，还缺的那一项是个虚线圈，补上以后变实 */
@@ -1955,7 +2017,7 @@
 
     /* 章节：制定计划时一章一章长出来；写到哪一节，哪一节长出来 */
     C.CHAPTERS.forEach(function (c, i) {
-      var q = S.chProg[i], age = S.since('outline', (i + .2) / 6 * .6), on = ML.nodes[c.id].state === 'feed', m = i === 2 ? 3 : 2, j, v;      /* 六章在大纲那一步一章一章长出来 */
+      var q = S.chProg[i], age = S.since('outline', (i + .2) / total * .6), on = ML.nodes[c.id].state === 'feed', m = c.sections.length, j, v;
       if (on) work.push(i);
       /* ring：外面那圈进度弧还剩多少。写的时候是 1；写完以后 1.4 秒里淡掉（12-07 他定的：“让它写完后淡掉”），做完的章节只剩它自己那个点和序号 */
       node[c.id] = { g: pop((age - .35) / .35), lg: C.clamp(age / .5, 0, 1), st: on ? 2 : q >= 1 ? 3 : q > 0 && mode === 'stopped' ? 4 : 1, prog: q, ring: q >= 1 ? 1 - C.clamp(S.chSince[i] / 1.4, 0, 1) : 1, glint: q >= 1 ? 1 - C.clamp(S.chSince[i] / .9, 0, 1) : 0, warn: S.chWarn[i] };
@@ -1985,7 +2047,7 @@
     }
 
     /* 核验留下的痕迹：扫到有问题的地方，那一章旁边长出一个橙色的记号，之后一直留在图上 */
-    ISSUES.forEach(function (x) { age = S.since('verify', (+x.ch.slice(1) - 1 + .8) / 6); node[x.id] = { g: pop(age / .3), lg: C.clamp(age / .25, 0, 1) }; });
+    ISSUES.forEach(function (x) { age = S.since('verify', (+x.ch.slice(1) - 1 + .8) / total); node[x.id] = { g: pop(age / .3), lg: C.clamp(age / .25, 0, 1) }; });
 
     /* 这一步，信号往哪传 */
     if (act && S.pre) {
@@ -1996,30 +2058,30 @@
       }
       else if (ev.id === 'ask') { if (p < C.ASK.at) flow('core', 'q4'); else flow('in', 'q4'); }
       else if (ev.id === 'confirm') { if (p < .8) C.REQS.forEach(function (r) { flow(r.id, 'core'); }); }
-      else if (ev.id === 'outline') C.CHAPTERS.forEach(function (c, i2) { var a2 = S.since('outline', (i2 + .2) / 6 * .6); if (a2 > 0 && a2 < .55) flow('core', c.id); });      /* 大纲：信号跟着长出来的那一章走 */
+      else if (ev.id === 'outline') C.CHAPTERS.forEach(function (c, i2) { var a2 = S.since('outline', (i2 + .2) / total * .6); if (a2 > 0 && a2 < .55) flow('core', c.id); });      /* 大纲：信号跟着长出来的那一章走 */
     } else if (act) {
       if (ev.synthetic) { if (p >= .5) C.CHAPTERS.forEach(function (c, i) { if (S.chProg[i] < 1) flow('core', c.id); }); }
       else if (ev.id === 'understand') { flow('s1', 'core'); flow('s3', 'core'); flow('s2', 'core'); }
       else if (ev.id === 'plan') {
-        if (p < .85) { m = Math.min(6, Math.max(1, Math.ceil(p / .85 * 6))); flow('core', 'c' + m); }
+        if (p < .85) { m = C.activeChapter(p, .85); flow('core', 'c' + m); }
         else C.CHAPTERS.forEach(function (c) { flow('core', c.id); });
       }
       else if (ev.id === 'search') { if (ps < .8 && nNew > 0) flow('core', FOUND_ORDER[nNew - 1]); }
       else if (ev.id === 'tool') { if (p < .55) flow('core', 'x'); else flow('x', 'core'); }
       else if (ev.id === 'read') { id = C.SOURCES[Math.min(11, Math.floor(p * 12))].id; node[id].st = 4; node[id].on = true; flows.push({ n: viz.chain(id, 'core'), quiet: true }); }      /* 这条路亮着；跑在上面的是数据点（见下面的 motes） */
       else if (ev.id === 'calc') { if (p < .55) { flow('s5', 'core'); flow('s2', 'core'); } else flow('core', 'r1'); }
-      else if (ev.id === 'insight') { if (p > .6) flow('core', 'c3'); }
+      else if (ev.id === 'insight') { if (comparisonChapter && p > .6) flow('core', comparisonChapter); }
       else if (ev.id === 'roundtable') {      /* 一句话一道光：从发言的 Agent 出来，对着谁说就经过主持传到谁那里，对全桌说就传到中间，说完正好传到；
                                                  质疑是橙色的；裁决从主持传给每一个人；最后结论顺着来的那一支交回核。召集的时候只是长出来，不另外传 */
         if (RA.back) flows.push({ n: viz.chain('rt', 'core'), u: RA.u });
         else if (RA.cur && RA.cur.who === 'host') RT.seats.forEach(function (s) { flows.push({ n: viz.chain('rt', s.id), u: RA.u }); });
         else if (RA.cur) flows.push({ n: viz.chain('rt.' + RA.cur.who, RA.cur.to ? 'rt.' + RA.cur.to : 'rt'), u: RA.u, warn: RA.cur.role === 'doubt' });
       }
-      else if (ev.id === 'table') { flow('s8', 'c3'); flow('s9', 'c3'); }
+      else if (ev.id === 'table' && comparisonChapter) { flow('s8', comparisonChapter); flow('s9', comparisonChapter); }
       else if (ev.type === 'write') work.forEach(function (i) { CITE['c' + (i + 1)].forEach(function (id) { flow(id, 'c' + (i + 1)); }); if (prt >= 1) flow('rt', 'c' + (i + 1)); });      /* 圆桌的结论也传到正在写的这一章 */
       else if (ev.id === 'search2') { if (p < .6) flow('core', 'f1'); }
       else if (ev.id === 'verify') {      /* 核验的动法：从正在核的这一章出发，沿着它每一条引用的路逆着扫回材料；扫到有问题的那一份，那条路闪一下橙色、那份材料也跟着变一下橙 */
-        i = Math.min(5, Math.floor(p * 6)); lp = p * 6 - i; cid = 'c' + (i + 1);
+        i = Math.min(total - 1, Math.floor(p * total)); lp = p * total - i; cid = C.CHAPTERS[i].id;
         CITE[cid].forEach(function (sid) {
           var bad = !!ISSUE[cid] && ISSUE[cid].src.indexOf(sid) >= 0;
           scans.push({ n: viz.chain(cid, sid), u: lp / .8, warn: bad, hit: (lp - .8) / .2 });
@@ -2059,9 +2121,11 @@
     ['s1', 's2', 's3'].forEach(function (sid, j2) { worn(sid, 'core', pu * 3 - j2); });
     for (i = 0; i < 12; i++) worn(C.SOURCES[i].id, 'core', pr * 12 - i);
     worn('s5', 'core', pc / .55); worn('s2', 'core', pc / .55); worn('core', 'r1', (pc - .55) / .45);
-    worn('core', 'c3', (S.prog('insight') - .6) / .4);
+    if (comparisonChapter) {
+      worn('core', comparisonChapter, (S.prog('insight') - .6) / .4);
+      ['s8', 's9'].forEach(function (sid) { worn(sid, comparisonChapter, S.prog('table')); });
+    }
     worn('core', 'rt', prt / .1); worn('rt', 'core', (prt - C.TABLE.back) / (1 - C.TABLE.back));
-    ['s8', 's9'].forEach(function (sid) { worn(sid, 'c3', S.prog('table')); });
     C.CHAPTERS.forEach(function (c, i2) {
       CITE[c.id].forEach(function (sid) { worn(sid, c.id, S.chProg[i2]); });
       if (prt >= 1) worn('rt', c.id, S.chProg[i2]);
@@ -2074,7 +2138,7 @@
 
     /* 下钻：选中的点居中，四周长出更细一级的节点；原来的小点先收起来，免得两圈叠着 */
     if (sel && DETOF[sel.id]) {
-      m = C.CHAPTERS.length && /^c\d$/.test(sel.id) ? (sel.id === 'c3' ? 3 : 2) : 0;
+      m = /^c\d+$/.test(sel.id) ? C.CHAPTERS[+sel.id.slice(1) - 1].sections.length : 0;
       for (j = 0; j < m; j++) if (node[sel.id + '.' + j]) node[sel.id + '.' + j].g = 0;
       if (sel.id === 'x') for (j = 0; j < 3; j++) if (node['x.' + j]) node['x.' + j].g = 0;
       DETOF[sel.id].forEach(function (did, k2) {
@@ -2394,7 +2458,7 @@
     var m;
     if (!id) return null;
     if ((m = /^g:(s\d+|f1)$/.exec(id))) return m[1];
-    if (/^c\d$/.test(id)) return id;
+    if (/^c\d+$/.test(id)) return id;
     if (ISSUE[id] && /^w:/.test(id)) return id;      /* “核验证据”里的一条待核查 → 图上那个记号 */
     if (id === 'need') return 'core';
     if ((m = /^rt:(\w+)$/.exec(id))) return m[1] === 'host' ? 'rt' : /^j\d$/.test(m[1]) ? (sel && sel.kind === 'rt' ? 'rs.' + m[1] : 'rt.ind') : 'rt.' + m[1];      /* 发言记录里的一行 → 说话的那个 Agent；一条判断 → 下钻时是那条判断，平时是提出它的 Agent */
@@ -2402,7 +2466,7 @@
   }
   function tipFor(id) {
     var m, ci, c, q, s;
-    if ((m = /^c(\d)$/.exec(id))) {
+    if ((m = /^c(\d+)$/.exec(id))) {
       ci = +m[1] - 1; c = C.CHAPTERS[ci]; q = S.chProg[ci];
       return ['第 ' + c.n + ' 章　' + c.name, q >= 1 ? (S.chWarn[ci] ? '已写完，1 处待核查' : '已写完') : q > 0 ? '已写 ' + Math.round(q * 100) + '%' : '还没开始写'];
     }
@@ -2418,8 +2482,8 @@
     if (DETN[id]) { s = DETN[id]; return [s.label, s.parent === 'x' ? '科技专题服务系统' : (C.SRC[s.parent] ? C.SRC[s.parent].name : '第 ' + s.parent.slice(1) + ' 章')]; }
     if (/^q\d$/.test(id)) { q = C.REQS[+id.slice(1) - 1]; return [q.name, S.pre && q.ask && S.prog('ask') < C.ASK.at ? '待确认' : q.value]; }
     if (id === 'r1') return ['复合增长率', S.prog('calc') >= 1 ? '2023–2026 年，18.2%' : '测算中'];
-    if (id === 'rep') return ['报告初稿', S.mode === 'done' ? 'Markdown · 6 章 · 12 个来源' : '正在生成'];
-    if (id === 'core') return S.mode === 'done' ? ['报告初稿已生成', '6 章 · 12 个来源'] : ['Agent', '已完成 ' + S.pct + '%'];
+    if (id === 'rep') return ['报告初稿', S.mode === 'done' ? 'Markdown · ' + C.CHAPTERS.length + ' 章 · ' + S.stat.adopted + ' 个来源' : '正在生成'];
+    if (id === 'core') return S.mode === 'done' ? ['报告初稿已生成', C.CHAPTERS.length + ' 章 · ' + S.stat.adopted + ' 个来源'] : ['Agent', '已完成 ' + S.pct + '%'];
     return null;
   }
   /* 悬停说明：一张浅色的小卡片（原来是一条黑底的提示）。第一行是名字，第二行是它的状态；材料、章节、报告多一行“到哪去 / 从哪来”。
@@ -2431,7 +2495,7 @@
       a = []; C.CHAPTERS.forEach(function (c, i) { if (CITE[c.id].indexOf(id) >= 0 && S.chProg[i] > 0) a.push(c.n); });
       return a.length ? '写进了第 ' + a.join('、') + ' 章' : '';
     }
-    if ((m = /^c(\d)$/.exec(id))) {
+    if ((m = /^c(\d+)$/.exec(id))) {
       ci = +m[1] - 1; if (!(S.chProg[ci] > 0)) return '';
       a = CITE[id].map(function (sid) { return C.SRC[sid] ? C.SRC[sid].short : sid === 'r1' ? '测算结果' : ''; }).filter(Boolean);
       return a.length ? '来自 ' + a.join('、') : '';
@@ -2503,7 +2567,7 @@
       C.CHAPTERS.forEach(function (c, i) { if (CITE[c.id].indexOf(id) >= 0 && ok(c.id) && S.chProg[i] > 0) path('core', c.id, c.id); });
     } else if (/^u\d+$/.test(id) || id === 'f1') {
       path(id, 'core', null, { c: 2, nodot: true }); keep['D:' + TIPD[id]] = 1;      /* 没用上的：一条灰线，没有光点在走 */
-    } else if ((m = /^c(\d)$/.exec(id))) {
+    } else if ((m = /^c(\d+)$/.exec(id))) {
       ci = +m[1] - 1;
       if (S.chProg[ci] > 0) CITE[id].forEach(function (sid) { if (ok(sid)) path(sid, id, C.SRC[sid] ? sid : null); });
       if (!mk.length) path('core', id, null, { nodot: true });
@@ -2578,7 +2642,7 @@
   function activate(id) {      /* 点一个点：直接点中它，或者点在它附近（见下面“无限画布”那一段的就近吸附） */
     if (id === 'in') return flashInput('i:need');
     if (/^s\d+$/.test(id)) return setSel({ kind: 'src', id: id });
-    if (/^c\d$/.test(id)) return setSel({ kind: 'ch', id: id });
+    if (/^c\d+$/.test(id)) return setSel({ kind: 'ch', id: id });
     if (id === 'rep') return setSel({ kind: 'rep', id: 'rep' });
     if (id === 'x') return setSel({ kind: 'x', id: 'x' });
     if (/^w:/.test(id) && ISSUE[id]) return setSel({ kind: 'ch', id: ISSUE[id].ch });      /* 点待核查的记号：点开它所在的那一章 */
@@ -2814,7 +2878,7 @@
 
   /* ===== 开始 ===== */
   buildFin();
-  var SPEC = buildNodes();
+  var SPEC;
   /* 右边的卡片：对话 / 可用材料两个页签；可以收起成右上角的小胶囊，收起后网络占满 */
   function setTab(tab) {
     if (sideEl.getAttribute('data-tab') === tab) return;
@@ -2895,13 +2959,18 @@
   $('sideFold').addEventListener('click', function () { setFold(true); });
   $('sideOpen').addEventListener('click', function () { setFold(false); });
   buildMat();
+  var initialOutline = OLX.snapshot().current;
   if (saved) {
+    OLX.restore(saved.outline);
+    syncOutlineGraph(saved.outline.confirmed ? OLX._state() : initialOutline);
     var restored = restoreTimeline(saved);
     tl = restored.timeline;
     T = C.clamp(restored.time, 0, tl.end);
-    OLX.restore(saved.outline);
-  } else if (launch?.agentVisualization === 'outline-example') {
-    OLX.gate('ask'); OLX.gate('confirm'); jumpTo('outline', .68);
+  } else {
+    syncOutlineGraph(initialOutline);
+    if (launch?.agentVisualization === 'outline-example') {
+      OLX.gate('ask'); OLX.gate('confirm'); jumpTo('outline', .68);
+    }
   }
   buildDock();
   buildSide();
