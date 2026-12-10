@@ -97,3 +97,8 @@
 .qa-example-quote {margin-top:7px;padding:6px 8px;background:#f5f7fb;border:1px solid #e5eaf1;border-radius:6px;font-size:12px}
 .qa-example-quote blockquote {margin:3px 0 0;overflow-wrap:anywhere}
 .qa-example-quote mark {background:#dbe7ff;color:#1a44bc}
+
+.qa-report-title,.qa-source-version {overflow-wrap:anywhere}
+.qa-report-title {font-weight:600}
+.qa-revision-side {margin-top:7px;padding-top:7px;border-top:1px solid var(--qa-line)}
+.qa-revision-side .q2-muted {margin-top:3px}
