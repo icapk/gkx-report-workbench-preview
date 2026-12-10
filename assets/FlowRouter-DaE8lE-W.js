@@ -8,7 +8,7 @@ import {createComposerAddMenu} from "./composer-add-menu.js?v=50ae0cbd7ffe";
 import {createResearchControls, composerAttachmentMeta, researchTokens, removeResearchToken, knowledgeSelection, togglePickerReference} from "./research-controls.js?v=d4a07741a16f";
 import {focusDomainOptions, readFocusDomains, researchFrom, researchAttachments, resolveSelectedLibraries} from "./research-review.js?v=2d7d02850e33";
 import {renderVersionPicker} from "../preview-versions.js?v=2f23ec3ca66f";
-import {createGeneration, createSessionPane} from "./session-pane.js?v=d6d08987f74a";
+import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=f8bb1f108427";
 import {createOutlineReview} from "./outline-review.js?v=cde9984e8855";
 import {createMetricLibrary} from "./metric-library.js?v=535a70ea2f34";
 import {createKnowledgeLibrary} from "./knowledge-library.js?v=aa104a6d4ff7";
@@ -2756,7 +2756,7 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
         icon:h.jsx("span",{className:"research-icon composer-domain-symbol","data-domain-icon":kind,children:h.jsx(FocusDomainIcon,{kind})}),
         onRemove:()=>changeFocusDomain(name,false)},"domain:"+name);
     }),hasReferences:references.length>0,referenceStrip:h.jsx(ComposerReferenceStrip,{tokens:references,onOpen:openPicker,
-      onRemove:token=>setResearch(previous=>removeResearchToken(previous,token))}),workflowActive:r,sessionHeader,outlineActive:r && c.reports.some(report=>report.id===n?.sessionId && report.session?.state?.phase==="outline-review"),libraryPage,onAction:Vn,prompt:v,setPrompt:editPrompt,model:C || (modelSelection.options.length ? "请重新选择模型" : "暂无可用模型"),modelRequired:!C,project:A,category:M,library:"技能广场",projectMode:_,collapsed:I,closedGroups:me,selectedReport:X,generating:be,mobile:U,projectTree:h.jsx(s$,{workspace:c,closedGroups:me,selectedReport:libraryPage ? null : activeReportId,currentFolderId:libraryPage ? null : activeFolderId,projectMode:_,onAction:Vn,onMore:ga,onMove:Oa}),renderDropdown:(te,pe)=>te==="skills" ? h.jsx(ComposerSkillPicker,{trigger:pe,taskSkills,onChange:setTaskSkill})
+      onRemove:token=>setResearch(previous=>removeResearchToken(previous,token))}),workflowActive:r,sessionHeader,outlineActive:r && !n?.agentVisualization && c.reports.some(report=>report.id===n?.sessionId && report.session?.state?.phase==="outline-review"),libraryPage,onAction:Vn,prompt:v,setPrompt:editPrompt,model:C || (modelSelection.options.length ? "请重新选择模型" : "暂无可用模型"),modelRequired:!C,project:A,category:M,library:"技能广场",projectMode:_,collapsed:I,closedGroups:me,selectedReport:X,generating:be,mobile:U,projectTree:h.jsx(s$,{workspace:c,closedGroups:me,selectedReport:libraryPage ? null : activeReportId,currentFolderId:libraryPage ? null : activeFolderId,projectMode:_,onAction:Vn,onMore:ga,onMove:Oa}),renderDropdown:(te,pe)=>te==="skills" ? h.jsx(ComposerSkillPicker,{trigger:pe,taskSkills,onChange:setTaskSkill})
   :te==="model" ? h.jsx(WorkbenchModelPicker,{trigger:pe,selection:modelSelection})
   :h.jsx(r$,{kind:te,trigger:pe,options:d,value:A,onChange:_e=>An(te,_e),onCreateProject:ma}),renderComposer:te=>h.jsx(I9,{disabled:r,children:te}),background:h.jsx("div",{className:"galaxy-backdrop","aria-hidden":"true",children:h.jsx(lO,{density:1.1,glowIntensity:.42,flareIntensity:1.7,starSpeed:0,mouseRepulsion:!0,clickWarp:!0,starColors:[],hueShift:140,saturation:1,starSize:.55,twinkleIntensity:.3,speed:1,rotationSpeed:.1,layers:3,direction:"forward",repulsionStrength:2,mouseInteraction:!0,intro:!0,lightMode:!0})}),resourceFeedback:h.jsx(f$,{category:M,taskSkills,onChangeSkill:setTaskSkill,onApplySkill:applyComposerSkill,onUseExample:useSkillExample}),
     composerAddMenu:h.jsx(ComposerAddMenu,{
@@ -4590,6 +4590,7 @@ function YL({
 }
 const SessionPane=createSessionPane(y,ml);
 const Generation=createGeneration(y);
+const AgentVisualizationPane=createAgentVisualizationPane(y,ml);
 function tP({initialPreview=false}) {
   const sessions=window.sessionReports;
   function lookup(id) {
@@ -4606,9 +4607,9 @@ function tP({initialPreview=false}) {
     if (hash.startsWith("#template-share=")) return {hash:"",kind:"home",launch:null};
     let path=sessions.readRoute(hash);
     if(!path && hash === "#/clarification"){
-      if(new URLSearchParams(location.search).get("demo")==="clarification")return {hash,kind:"clarification",launch:null};
+      if(new URLSearchParams(location.search).get("demo")==="clarification")return {hash,kind:"visualization-example",launch:null};
       const saved=$L();
-      if(!saved?.sessionId || !sessions.generationFor(saved.sessionId)) return {hash,kind:"clarification",launch:saved?.sessionId?null:saved};
+      if(!saved?.sessionId || !sessions.generationFor(saved.sessionId)) return {hash,kind:initialPreview?"visualization-example":"clarification",launch:initialPreview||saved?.sessionId?null:saved};
       path={kind:"clarification",id:saved.sessionId};
     }
     if(!path) return {hash,kind:"home",launch:null};
@@ -4617,6 +4618,7 @@ function tP({initialPreview=false}) {
     const launch=lookup(id);
     if(!launch) return {hash,id,kind:"missing",launch:null};
     const actual=sessions.sessionView(id);
+    if (kind === "clarification" && launch.agentVisualization) return {hash,id,kind:"clarification",launch};
     const next=kind==="compose" && actual!=="report" && actual!=="generating" ? "compose" : actual || "clarification";
     return {hash:sessions.hashFor(next,id),id,kind:next,launch};
   }
@@ -4647,6 +4649,7 @@ function tP({initialPreview=false}) {
     function updated(){
       const path=sessions.readRoute(location.hash);
       if(!path || path.kind==="project") return;
+      if(path.kind==="clarification" && sessions.launchFor(path.id)?.agentVisualization) return;
       const actual=sessions.sessionView(path.id);
       if(path.kind==="compose" && actual!=="generating" && actual!=="report") return;
       if(path.kind!==actual) sync(location.hash);
@@ -4662,7 +4665,7 @@ function tP({initialPreview=false}) {
   y.useEffect(()=>{
     if(new URLSearchParams(location.search).get("example")==="outline" && window.workbenchExample){
       const workspace=gd();
-      const saved=workspace.reports.find(report=>report.outlineExample && report.session?.state?.phase==="outline-review");
+      const saved=workspace.reports.find(report=>report.outlineExample && report.session?.agentVisualization === "outline-example" && ["processing","outline-review"].includes(report.session?.state?.phase));
       const url=new URL(location.href);url.searchParams.delete("example");
       window.history.replaceState(null,"",url.href);
       if(saved){activateSession(sessions.launchFor(saved.id),true);return;}
@@ -4671,9 +4674,8 @@ function tP({initialPreview=false}) {
       if(!localStorage.getItem(Wd) || !workspace.folders.some(item=>item.id===source.folderId)){
         localStorage.setItem(Wd,JSON.stringify({...workspace,folders:exampleWorkspace.folders}));
       }
-      const input={prompt:source.prompt,folderId:source.folderId,type:source.type,template:"不使用模板",model:source.model,attachments:[],outlineExample:true};
-      const review=Ht({...source.session.state,phase:"final-review"},{type:"CONFIRM_FINAL",launch:input});
-      activateSession(sessions.begin(input,review),true);
+      const input={prompt:"帮我分析中国新能源汽车行业未来三年的发展趋势，重点看竞争格局和区域差异，给企业管理层做业务规划参考。",folderId:source.folderId,type:source.type,template:"不使用模板",model:source.model,attachments:[],outlineExample:true,agentVisualization:"outline-example"};
+      activateSession(sessions.begin(input),true);
       return;
     }
     if(new URLSearchParams(location.search).get("example")==="logistics" && window.workbenchExample) {
@@ -4696,7 +4698,7 @@ function tP({initialPreview=false}) {
     sync(hash);
   }
   function start(input) {
-    try {activateSession(sessions.begin(input));return true;} catch {return false;}
+    try {activateSession(sessions.begin({...input,agentVisualization:"session"}));return true;} catch {return false;}
   }
   function confirmUnbound(previous,state) {
     try {
@@ -4720,9 +4722,10 @@ function tP({initialPreview=false}) {
   }
   function showDemoComposer(seed){location.hash="";sync("");setComposerSeed(seed);}
   const paneTitle=kind==="generating" ? "报告生成" : ["report","missing"].includes(kind) ? "报告详情" : null;
-  const workflow=Boolean(paneTitle) || kind==="clarification";
+  const visualization=kind==="visualization-example" || (kind==="clarification" && launch?.agentVisualization);
+  const workflow=Boolean(paneTitle) || kind==="clarification" || visualization;
   const libraryPage=kind==="settings" ? "models" : kind==="library" ? id : null;
-  const headerTitle=libraryTitles[libraryPage] || paneTitle;
+  const headerTitle=libraryTitles[libraryPage] || paneTitle || (visualization ? "写作会话" : null);
   const sessionHeader=headerTitle && h.jsxs("div",{className:"workbench-pane-path",children:[
     launch?.project && h.jsx("span",{title:launch.project,children:launch.project}),
     launch?.project && h.jsx("i",{"aria-hidden":true,children:"/"}),
@@ -4732,7 +4735,7 @@ function tP({initialPreview=false}) {
     h.jsx(h$, {initialLaunch:launch,returningToDraft:view.returningToDraft,composerSeed,onStartClarification:start,
       projectId:kind==="project"?id:null,workflowActive:workflow,sessionHeader,onResetClarification:reset,
       libraryPage,onShowComposer:()=>{location.hash="";sync("");}},composerKey),
-    libraryPage ? null : kind === "generating" ? h.jsx(ReportCreationPage, {
+    libraryPage ? null : visualization ? h.jsx(AgentVisualizationPane,{launch},launch?.runId || "example") : kind === "generating" ? h.jsx(ReportCreationPage, {
       className:"outline-stage generation-stage",
       children:h.jsx(Generation, {launch}, id)
     }) : paneTitle ? h.jsx(SessionPane,{
