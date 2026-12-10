@@ -33,6 +33,9 @@
     const studio = get('judgement-host'), reviewSlot = get('judgement-review-slot'), mobileSlot = get('judgement-mobile');
     const process = get('process-content'), nav = get('judgement-mode'), reader = get('reader');
     const surface = get('detail'), panel = get('review-panel'), opener = get('open-review-panel');
+    const quality = get('quality-review-slot'), qualityOpener = get('open-quality-review');
+    const qualityTab = nav.querySelector('[data-judgement-view="quality"]');
+    let qualityReady = false;
     const mobile = matchMedia('(max-width:680px)'), reduceMotion = matchMedia('(prefers-reduced-motion:reduce)');
     const trace = window.GkxTraceWorkspace.init({report,entries,editor,attachments,locateRange,showTrace:() => setPanelOpen(true,'trace')});
     const baseText = visibleText(report.html);
@@ -66,6 +69,8 @@
       reviewSlot.hidden = preferred !== 'review';
       process.hidden = preferred !== 'process';
       get('trace-summary').hidden = preferred !== 'trace';
+      if (quality) quality.hidden = preferred !== 'quality';
+      surface.classList.toggle('quality-review-open', preferred === 'quality' && !panel.hidden);
       nav.querySelectorAll('[data-judgement-view]').forEach(b => {
         b.setAttribute('aria-pressed',String(b.dataset.judgementView === preferred));
       });
@@ -77,6 +82,10 @@
       panel.hidden = !open;
       opener.hidden = open;
       opener.setAttribute('aria-expanded',String(open));
+      if (qualityOpener) {
+        qualityOpener.hidden = open || !qualityReady;
+        qualityOpener.setAttribute('aria-expanded',String(open && preferred === 'quality'));
+      }
       sync();
       const parent = window.parent;
       parent.dispatchEvent(new parent.CustomEvent('gkx-review-panel-change',{detail:{sessionId,open}}));
@@ -87,6 +96,12 @@
       if (mobile.matches) panel.scrollIntoView({block:'start'});
     }
     opener.addEventListener('click',openReview);
+    qualityOpener?.addEventListener('click',() => {
+      if (!qualityReady) return;
+      setPanelOpen(true,'quality');
+      qualityTab.focus({preventScroll:true});
+      if (mobile.matches) panel.scrollIntoView({block:'start'});
+    });
     window.addEventListener('gkx-open-review-panel',openReview);
     get('close-review-panel').addEventListener('click',() => {
       setPanelOpen(false);
@@ -94,7 +109,7 @@
     });
     nav.addEventListener('click', e => {
       const button = e.target.closest('[data-judgement-view]');
-      if (!button) return;
+      if (!button || button.hidden) return;
       if (preferred !== button.dataset.judgementView) panel.scrollTop = 0;
       preferred = button.dataset.judgementView;
       sync();
@@ -139,6 +154,16 @@
     mobile.addEventListener('change', () => sync());
     update();
     sync();
+    if (quality && qualityTab && qualityOpener && window.GkxQualityReview?.init) {
+      try {
+        window.GkxQualityReview.init(quality);
+        qualityReady = true;
+        qualityTab.hidden = false;
+      } catch (error) {
+        quality.replaceChildren();
+        console.warn('质量审查示例初始化失败。',error);
+      }
+    }
     return trace;
   }
   window.GkxJudgementWorkspace = { init };
