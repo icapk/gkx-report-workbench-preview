@@ -352,6 +352,83 @@ var Core = (function () {
   ];
   var ASK = { q: '这份报告主要想解决什么问题？', opts: ['判断发展趋势，支撑业务规划', '评估进入新市场的机会', '对标主要竞争对手', '填写其他答案'], pick: 0, at: .6 };
   var EV = {}; EVENTS.forEach(function (e) { EV[e.id] = e; });
+  var WRITE_IDS = ['write12', 'write3', 'write456'];
+  var SAMPLE_CHAPTERS = CHAPTERS.slice();
+  var SAMPLE_WRITES = WRITE_IDS.map(function (id) { return Object.assign({}, EV[id]); });
+  var reportTitle = TITLE;
+
+  function activeChapter(progress, duration) {
+    return Math.min(CHAPTERS.length, Math.max(1, Math.ceil(progress / duration * CHAPTERS.length)));
+  }
+
+  function setOutline(chapters, title, sample) {
+    CHAPTERS.splice(0, CHAPTERS.length, ...chapters);
+    reportTitle = title;
+    var total = chapters.length;
+    var first = Math.min(2, Math.max(1, total - 2));
+    var second = first + 1;
+    var groups = [chapters.slice(0, first), chapters.slice(first, second), chapters.slice(second)];
+    var original = sample && chapters.length === SAMPLE_CHAPTERS.length && chapters.every(function (chapter, i) {
+      return chapter.sourceId === SAMPLE_CHAPTERS[i].id && chapter.name === SAMPLE_CHAPTERS[i].name;
+    }) && chapters[2].sections.join('　') === SECS3.join('　');
+
+    CH_MAP = [];
+    WRITE_IDS.forEach(function (id, i) {
+      var group = groups[i], count = group.length;
+      var label = group.map(function (chapter) { return chapter.n; }).join('、');
+      function current(p) { return group[Math.min(count - 1, Math.floor(p * count))]; }
+      var ev = EV[id];
+      Object.assign(ev, SAMPLE_WRITES[i]);
+      if (!original) {
+        delete ev.obj;
+        delete ev.sec;
+        Object.assign(ev, {
+          title: count ? '撰写第 ' + label + ' 章' : '检查章节衔接',
+          outs: group.map(function (chapter, index) { return [chapter.id, index / count, (index + 1) / count]; }),
+          sum: function (p) { return count ? '已写完 ' + Math.floor(p * count) + ' / ' + count + ' 章' : '检查大纲与内容顺序'; },
+          det: function (p) { var chapter = current(p); return chapter ? '正在写第 ' + chapter.n + ' 章：' + chapter.name : '正在检查章节衔接'; },
+          stop: function (p) { var chapter = current(p); return chapter ? '写到第 ' + chapter.n + ' 章，已停止' : '已停止'; },
+          short: function (p) { var chapter = current(p); return chapter ? (p < 1 ? '第 ' + chapter.n + ' 章' : chapter.n + ' / ' + total + ' 章') : ''; },
+          l4: function (p, status) {
+            return group.map(function (chapter, index) {
+              var state = p >= (index + 1) / count - 1e-9 ? '已写完' : p >= index / count ? (status === 'run' ? '正在写' : '写到一半') : '未开始';
+              return rowItem(chapter.n + '　' + chapter.name, state, chapter.id);
+            }).join('');
+          }
+        });
+      }
+      ev.outs.forEach(function (out) { CH_MAP.push([id, out[1], out[2]]); });
+      ev.w = ev.outs.length * 60 / total;
+    });
+
+    EV.plan.outs = chapters.map(function (chapter, i) { return [chapter.id, i / total * .85, (i + 1) / total * .85]; });
+    EV.plan.sum = function (p) {
+      var questions = original ? Math.max(1, Math.ceil(p * 5)) + ' 个研究问题，' : '';
+      return questions + activeChapter(p, 1) + ' 章';
+    };
+    EV.plan.det = function (p) { var n = activeChapter(p, .85); return '正在排第 ' + n + ' 章：' + chapters[n - 1].name; };
+    EV.plan.stop = function (p) { return '排到第 ' + activeChapter(p, .85) + ' 章，已停止'; };
+    EV.plan.short = function (p) { return activeChapter(p, .85) + ' 章'; };
+
+    var comparison = chapters.find(function (chapter) { return chapter.sourceId === 'c3'; });
+    EV.insight.outs = comparison ? [[comparison.id, .6, 1]] : [];
+    EV.table.outs = comparison ? [[comparison.id, .3, 1]] : [];
+    EV.verify.outs = chapters.map(function (chapter, i) { return [chapter.id, i / total, (i + 1) / total]; });
+    EV.verify.hits = function (p) { return chapters.filter(function (chapter) { return chapter.issue && p >= chapter.n / total; }).length; };
+    EV.verify.sum = function (p) { return p < 1 ? '已核验 ' + Math.floor(p * total) + ' / ' + total + ' 章' : this.hits(p) + ' 处待核查'; };
+    EV.verify.det = function (p) { return '正在核对第 ' + Math.min(total, Math.floor(p * total) + 1) + ' 章的引用和口径'; };
+    EV.verify.stop = function (p) { return '核验到第 ' + Math.min(total, Math.floor(p * total) + 1) + ' 章，已停止'; };
+    EV.verify.l4 = function (p) {
+      return chapters.filter(function (chapter) { return chapter.issue && p >= chapter.n / total; }).map(function (chapter) {
+        return '<p class="l4-item" data-node="' + chapter.issue.id + '"><span class="ico warn" data-i="alert" data-s="14"></span>' +
+          '<span class="st">第 ' + chapter.n + ' 章' + escapeText(chapter.issue.text) + '</span><span class="sm">' + escapeText(chapter.issue.kind) + '</span></p>';
+      }).join('') || '<p class="why">还没有发现需要核查的地方。</p>';
+    };
+
+    EV.report.sum = function (p) { return p < 1 ? 'Markdown' : 'Markdown，' + total + ' 章'; };
+    EV.report.det = function () { return '正在汇总 ' + total + ' 章，生成 Markdown 文件'; };
+    EV.report.l4 = function () { return '<p>' + escapeText(reportTitle) + '.md' + (original ? ' · 1.2 万字' : '') + '</p>'; };
+  }
 
   /* ===== 时间轴：一段一段的事件；停下时截断，再次发送时接上 ===== */
   var WIND = 1.2;   /* 点停止后，手上这一步最多再做这么久 */
@@ -488,8 +565,9 @@ var Core = (function () {
     }
     var chProg = CH_MAP.map(function (m) { return sub(prog(m[0]), m[1], m[2]); });
     var planP = prog('plan'), vp = prog('verify'), olP = prog('outline');
-    var chPlanned = CHAPTERS.map(function (c, i) { return olP >= (i + .35) / 6 * .6 || planP >= (i + .5) / 6 * .85; });      /* 章节在大纲那一步就排出来了 */
-    var chWarn = CHAPTERS.map(function (c, i) { return (i === 1 && vp >= 2 / 6) || (i === 2 && vp >= 3 / 6) || (i === 3 && vp >= 4 / 6); });
+    var total = CHAPTERS.length;
+    var chPlanned = CHAPTERS.map(function (c, i) { return olP >= (i + .35) / total * .6 || planP >= (i + .5) / total * .85; });
+    var chWarn = CHAPTERS.map(function (c) { return !!c.issue && vp >= c.n / total; });
     var pct = 0;
     EVENTS.forEach(function (ev) { pct += ev.w * prog(ev.id); });
     pct = mode === 'done' ? 100 : Math.min(99, Math.floor(pct + 1e-6));
@@ -499,7 +577,7 @@ var Core = (function () {
     started.forEach(function (e) { typesUsed[e.ev.type] = 1; });
     var stat = {
       found: EV.search.found(ps), adopted: Math.round(sub(ps, .82, 1) * 12), data: Math.round(prog('read') * 36),
-      cites: Math.round(prog('write12') * 14) + Math.round(prog('write3') * 9) + Math.round(prog('write456') * 17),
+      cites: Math.round(CHAPTERS.reduce(function (count, chapter, i) { return count + (chapter.citations || 0) * chProg[i]; }, 0)),
       warns: EV.verify.hits(prog('verify')), types: Object.keys(typesUsed).length
     };
     return {
@@ -511,7 +589,7 @@ var Core = (function () {
 
   function chDet(S, i) {
     if (S.mode === 'stopping') return '写完这一段就停';
-    if (S.ev.id === 'write3') { var k = S.ev.sec(S.p); return '正在写 3.' + k + ' ' + SECS3[k - 1]; }
+    if (S.ev.sec) { var k = S.ev.sec(S.p); return '正在写 3.' + k + ' ' + SECS3[k - 1]; }
     return '正在写 ' + Math.round(S.chProg[i] * 100) + '%';
   }
 
@@ -603,7 +681,7 @@ var Core = (function () {
     });
     var done = S.mode === 'done';
     N.rep = { vis: 1, state: done ? 'final' : (cur && cur.toReport) ? 'feed' : S.mode === 'stopped' ? 'stopped' : S.pct > 0 ? 'ready' : 'pending', ring: S.pct / 100, icon: 'file-text', label: true,
-      b: done ? '报告初稿' : '报告', small: done ? '6 章 · 12 个来源' : S.pct + '%' };
+      b: done ? '报告初稿' : '报告', small: done ? CHAPTERS.length + ' 章 · ' + S.stat.adopted + ' 个来源' : S.pct + '%' };
     if (done) focus = 'rep';
     return { nodes: N, level: L, hl: hl, hlNodes: hlNodes, focus: focus };
   }
@@ -700,12 +778,12 @@ var Core = (function () {
     var done = S.mode === 'done';
     var cState = done ? 'final' : (on && focus === 'g:C') ? 'active' : S.mode === 'stopped' ? 'stopped' : 'done';
     N['g:C'] = { vis: 1, state: cState, ring: S.pct / 100, icon: P('report') >= .6 ? 'file-text' : 'message', label: true,
-      b: cState === 'active' ? S.ev.title : done ? '报告初稿' : '研究需求', small: cState === 'active' ? S.det : done ? '6 章 · 12 个来源' : '' };
+      b: cState === 'active' ? S.ev.title : done ? '报告初稿' : '研究需求', small: cState === 'active' ? S.det : done ? CHAPTERS.length + ' 章 · ' + S.stat.adopted + ' 个来源' : '' };
 
     /* 章节：制定计划时长出来，撰写时填满 */
-    var vk = A('verify') ? Math.min(5, Math.floor(S.p * 6)) : -1;
+    var total = CHAPTERS.length, vk = A('verify') ? Math.min(total - 1, Math.floor(S.p * total)) : -1;
     CHAPTERS.forEach(function (c, i) {
-      var id = 'g:' + c.id, age = S.since('plan', (i + .5) / 6 * .85), q = S.chProg[i], work = on && focus === id;
+      var id = 'g:' + c.id, age = S.since('plan', (i + .5) / total * .85), q = S.chProg[i], work = on && focus === id;
       N[id] = { vis: pop(age), state: work ? 'active' : q >= 1 ? 'done' : q > 0 ? 'stopped' : 'ready', ring: q, warn: S.chWarn[i], num: c.n, label: true,
         b: c.name, small: work ? chDet(S, i) : '' };
       var lv = 'plain', dir = 1;
@@ -742,7 +820,7 @@ var Core = (function () {
 
     /* 引用：写到哪一章，哪些资料连过去 */
     CHAPTERS.forEach(function (c, i) {
-      var list = CITE[c.id], m = CH_MAP[i], work = on && focus === 'g:' + c.id;
+      var list = CITE[c.sourceId ?? c.id] || [], m = CH_MAP[i], work = on && focus === 'g:' + c.id;
       list.forEach(function (sid, j) {
         var qb = (j + .5) / list.length * .8;
         edge('g:' + sid, 'g:' + c.id, grow(S.since(m[0], m[1] + qb * (m[2] - m[1]))), work ? 'active' : 'used', 1);
@@ -800,7 +878,7 @@ var Core = (function () {
 
   return {
     makeAdjust: makeAdjust, TITLE: TITLE, SUMMARY: SUMMARY, NEED: NEED, TABLE: TABLE, AGENT: AGENT, tableAt: tableAt, lineOf: lineOf, PRE_T: PRE_T, REQS: REQS, ASK: ASK, CHAPTERS: CHAPTERS, TYPES: TYPES, TYPE: TYPE, INPUTS: INPUTS, SOURCES: SOURCES, SRC: SRC, EVENTS: EVENTS, EV: EV, G: G,
-    clamp: clamp, easeOut: easeOut, sub: sub,
+    clamp: clamp, easeOut: easeOut, sub: sub, setOutline: setOutline, activeChapter: activeChapter,
     build: build, stop: stop, resend: resend, absorb: absorb, snap: snap, progAt: progAt, timeOf: timeOf,
     layoutLayered: layoutLayered, layeredModel: layeredModel, layoutGrowth: layoutGrowth, growthModel: growthModel
   };
