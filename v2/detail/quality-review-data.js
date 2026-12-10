@@ -1,77 +1,99 @@
-/* 固态电池质审原型的模拟样本。通过场景固定每轮观察结果，统计由界面状态计算。 */
+/* 规则和可复现的受控注记。原句、位置与来源索引由当前报告快照提供。 */
 (() => {
-  const sourceClaim = '据某研究院预测，到 2030 年固态电池在新能源汽车中的装车渗透率将达到 15% [6]。';
-  const sourceParagraph = sourceClaim + '若渗透率兑现，动力场景将成为全固态电池的主要增量市场。';
-  const companyStats = '截至 2025 年底，深圳固态电池相关企业约 40 家，其中电芯环节约 12 家、电解质及关键材料环节约 15 家、装备与其他配套环节约 13 家。';
-  const badTotal = companyStats.replace('约 40 家，其中', '合计约 44 家，其中');
+  const rules = [
+    ['R1', '委托完成', '按任务与大纲核对必答问题和必交内容。有实质回答或说明判断边界才通过，必交内容遗漏判缺项。'],
+    ['R2', '引用可回查', '核对条目并定位原文。条目错误判引用错误，原文取不到标待核验。'],
+    ['R3', '事实与数据准确', '对照原文的时间、单位、对象和统计口径，不符判确认错误。'],
+    ['R4', '关键计算正确', '程序复算合计、占比、单位换算。结果不一致判计算错误。'],
+    ['R5', '证据支撑结论和建议', '检查证据能否支持结论的范围和强度，支撑不足判证据不足。'],
+    ['R6', '全文口径一致', '比对摘要、正文、图表和建议，用同一统计口径，发生冲突判不一致。'],
+  ];
 
-  window.GkxQR2Data = {
-    title: '深圳固态电池产业发展战略研究（质审示例）',
-    rules: [
-      ['R1', '委托完成', '按任务与大纲核对必答问题和必交内容。有实质回答或说明判断边界才通过，必交内容遗漏判缺项。'],
-      ['R2', '引用可回查', '核对条目并定位原文。条目错误判引用错误，原文取不到标待核验。'],
-      ['R3', '事实与数据准确', '对照原文的时间、单位、对象和统计口径，不符判确认错误。'],
-      ['R4', '关键计算正确', '程序复算合计、占比、单位换算。结果不一致判计算错误。'],
-      ['R5', '证据支撑结论和建议', '检查证据能否支持结论的范围和强度，支撑不足判证据不足。'],
-      ['R6', '全文口径一致', '比对摘要、正文、图表和建议，用同一统计口径，发生冲突判不一致。'],
-    ],
-    issues: {
-      'ISS-01': {
-        rule: 'R3', level: '重大缺陷', decision: '确认错误',
-        title: '把在建中试线写成已建成', location: '三、深圳产业基础评估',
-        quote: '已建成全固态中试线一条', fixed: '在建全固态中试线一条',
-        evidence: '示例建设台账：项目处于建设阶段，实际投产尚未核实。',
-        impact: '可能高估本地全固态电池产业化进度。',
-        suggestion: '恢复在建口径，关联段落引用同一建设状态。',
-      },
-      'ISS-02': {
-        rule: 'R2', level: '待核验', decision: '待核验',
-        title: '装车渗透率预测的原文未取得', location: '二、产业趋势与技术路线',
-        quote: sourceClaim, fixed: '动力场景的渗透率仍待后续行业统计核实。',
-        evidence: '有引用标记 [6]，参考文献中无对应条目，预测原文及统计口径均未取得。',
-        impact: '定量值不宜直接作为需求规模或投入测算的依据。',
-        suggestion: '补具名来源、原文页码与统计口径，无法补齐时删掉 15% 或改为定性表述。',
-      },
-      'ISS-03': {
-        rule: 'R6', level: '一般问题', decision: '不一致',
-        title: '相关企业数量前后不一致', location: '一、研究目标与范围；三、深圳产业基础评估',
-        quote: '全市固态电池相关企业 38 家', fixed: '全市固态电池相关企业约 40 家',
-        evidence: '第一章写 38 家，第三章及对标表按同一统计口径均为约 40 家。',
-        impact: '读者无法判断产业基础统计所用的版本。',
-        suggestion: '统一为约 40 家并保留同一统计时点。',
-      },
-      'ISS-04': {
-        rule: 'R4', level: '一般问题', decision: '计算错误',
-        title: '修订时新增企业数合计错误', location: '三、深圳产业基础评估',
-        quote: '合计约 44 家', fixed: '相关企业约 40 家',
-        evidence: '分项复算为 12 + 15 + 13 = 40。',
-        impact: '新合计可能传入范围说明和城市比较。',
-        suggestion: '将合计恢复为约 40 家并同步其他引用位置。',
-      },
+  const scenarios = {
+    revised: {label: '首次复查通过', rounds: [{notes: ['ISS-01', 'ISS-03']}, {notes: []}]},
+    first: {label: '初审通过', rounds: [{notes: []}]},
+    legacy: {
+      label: '三轮后仍未通过',
+      rounds: [
+        {notes: ['ISS-01', 'ISS-02', 'ISS-03']},
+        {notes: ['ISS-02', 'ISS-04']},
+        {notes: ['ISS-02']},
+      ],
     },
-    scenarios: {
-      first: {label: '初审通过', rounds: [{open: []}]},
-      revised: {label: '首次复查通过', rounds: [{open: ['ISS-01', 'ISS-03']}, {open: []}]},
-      legacy: {
-        label: '三轮后仍未通过',
-        rounds: [
-          {open: ['ISS-01', 'ISS-02', 'ISS-03']},
-          {open: ['ISS-02', 'ISS-04']},
-          {open: ['ISS-02']},
-        ],
-      },
-      timeout: {
-        label: '复查超时后重试',
-        rounds: [{open: ['ISS-01', 'ISS-03']}, {open: [], timeout: true}],
-      },
+    timeout: {
+      label: '复查超时后重试',
+      rounds: [{notes: ['ISS-01', 'ISS-03']}, {notes: [], timeout: true}],
     },
-    sourceParagraph, companyStats, badTotal,
-    sample: [
-      ['摘要', '本例比较固态电池产业化进度、深圳产业基础和支持措施。建议优先建设检测与验证平台。'],
-      ['一、研究目标与范围', '产业基础分析覆盖全市固态电池相关企业 38 家。'],
-      ['二、产业趋势与技术路线', sourceParagraph],
-      ['三、深圳产业基础评估', companyStats, '本地在建全固态中试线一条。'],
-      ['四、建议', '跟踪中试项目和装车数据，再据此评估扩产需求。'],
-    ],
   };
+
+  const anchorSelector = 'h1,h2,h3,h4,p,li,blockquote,tr';
+
+  function capture(editor, entries = []) {
+    const html = window.reportActions.safeHTML(editor.innerHTML);
+    const content = document.createElement('div');
+    content.innerHTML = html;
+    const excerpts = [];
+    let section = '正文';
+    for (const [blockIndex, element] of [...content.querySelectorAll(anchorSelector)].entries()) {
+      const text = element.textContent.trim().replace(/\s+/g, ' ');
+      if (!text) continue;
+      if (element.matches('h1,h2,h3,h4')) section = text;
+      else if (text.length >= 10 && !element.querySelector('p,li,tr')) excerpts.push({location: section, quote: text, blockIndex});
+    }
+    if (!excerpts.length) {
+      const quote = content.textContent.trim().replace(/\s+/g, ' ');
+      if (!quote) return null;
+      excerpts.push({location: section, quote, blockIndex: -1});
+    }
+    const anchors = excerpts.slice(0, 4).map(excerpt => ({
+      location: excerpt.location,
+      blockIndex: excerpt.blockIndex,
+      quote: excerpt.quote.length > 140 ? excerpt.quote.slice(0, 140) + '…' : excerpt.quote,
+    }));
+    const sources = [...new Set(entries.map(entry => typeof entry === 'string' ? entry : entry?.title || entry?.name).filter(Boolean))];
+    return {html, anchors, sources};
+  }
+
+  function issueRecords({anchors, sources}) {
+    const sourceHint = sources.length ? '当前稿件列有 ' + sources.length + ' 条来源，可从来源索引回查。' : '当前稿件来源索引为空。';
+    const reviewedCount = Math.min(2, anchors.length);
+    const items = [
+      {
+        rule: 'R2', kind: '引用错误', title: '演示引用标记缺少条目',
+        note: '【演示注记】附加引用「模拟来源 A」，未登记对应条目。',
+        evidence: '副本中注入的「模拟来源 A」无条目。' + sourceHint,
+        impact: '该演示引用无法回查。',
+        suggestion: '撤掉模拟引用标记。如果实际业务需引用，补具名来源和原文位置。',
+        patch: '移除模拟引用标记，保留报告原句。',
+      },
+      {
+        rule: 'R5', kind: '待核验', title: '演示证据尚未补齐',
+        note: '【演示注记】此段的模拟证据任务尚未取得原始材料。',
+        evidence: '受控情形中，模拟证据任务未取得可比对的原文。' + sourceHint,
+        impact: '该模拟证据项仍需补证。',
+        suggestion: '从报告来源索引或任务资料核对所引论述，补齐原文及页段位置。',
+      },
+      {
+        rule: 'R6', kind: '不一致', title: '演示口径标记前后不一',
+        note: '【演示注记】同一原句旁附了两条互斥的模拟口径标签。',
+        evidence: '副本注记同时带有互斥的模拟口径；所引原句未改。',
+        impact: '该演示注记无法给出唯一口径。',
+        suggestion: '合并或移除互斥标签，复查对应位置。',
+        patch: '移除两条模拟口径标签，复查原句保持一致。',
+      },
+      {
+        rule: 'R4', kind: '计算错误', title: '修订时引入演示计数错误',
+        note: '【演示注记】选段 ' + reviewedCount + ' 段，模拟合计误记为 ' + (reviewedCount + 1) + ' 段。',
+        evidence: '按本次选取的原句段落重新清点，共 ' + reviewedCount + ' 段。',
+        impact: '该模拟合计与实际选段数不符。',
+        suggestion: '按选段数复算后更新演示合计。',
+        patch: '复算选段合计并清除错误的模拟注记。',
+      },
+    ];
+    return Object.fromEntries(items.map((item, index) => [
+      'ISS-0' + (index + 1), {...item, ...anchors[index % anchors.length]},
+    ]));
+  }
+
+  window.GkxQR2Data = {rules, scenarios, anchorSelector, capture, issueRecords};
 })();

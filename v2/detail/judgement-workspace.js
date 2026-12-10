@@ -28,7 +28,7 @@
     return range;
   }
 
-  function init({report,sessionId,editor,entries,attachments,onReviewChange}) {
+  function init({report,sessionId,revision,editor,entries,attachments,onReviewChange}) {
     const get = id => document.getElementById(id);
     const studio = get('judgement-host'), reviewSlot = get('judgement-review-slot'), mobileSlot = get('judgement-mobile');
     const process = get('process-content'), nav = get('judgement-mode'), reader = get('reader');
@@ -156,12 +156,12 @@
     sync();
     if (quality && qualityTab && qualityOpener && window.GkxQualityReview?.init) {
       try {
-        window.GkxQualityReview.init(quality);
+        window.GkxQualityReview.init(quality,{report,sessionId,revision,editor,entries});
         qualityReady = true;
         qualityTab.hidden = false;
       } catch (error) {
         quality.replaceChildren();
-        console.warn('质量审查示例初始化失败。',error);
+        console.warn('质量审查初始化失败。',error);
       }
     }
     return trace;

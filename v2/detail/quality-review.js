@@ -1,4 +1,4 @@
-/* 内置固态电池质审演示。演示状态和报告快照独立于当前报告。 */
+/* 当前报告质审模拟。检查和修订只操作送审快照。 */
 (() => {
   'use strict';
   const data = window.GkxQR2Data;
@@ -23,11 +23,12 @@
     return element;
   };
 
-  function init(host) {
+  function init(host, {report, sessionId, revision, editor, entries}) {
     const ledger = new Map();
-    let snapshot;
+    const title = report.title;
+    let snapshot, captured, issues;
     const state = {
-      scenario: 'legacy', phase: 'delivered', round: -1, view: 'summary',
+      scenario: 'revised', phase: 'idle', round: -1, view: 'summary',
       selected: null, statusFilter: '', ruleFilter: '', rulesExpanded: false,
       timer: null, retried: false, history: [],
     };
@@ -42,7 +43,7 @@
     ];
 
     function reviewRecord(index) {
-      const open = scenario().rounds[index].open;
+      const open = snapshot.notes;
       const newIds = open.filter(id => !ledger.has(id));
       const resolved = [...ledger].filter(([id, item]) => !item.resolved && !open.includes(id)).map(([id]) => id);
       for (const item of ledger.values()) item.resolved = true;
@@ -51,33 +52,50 @@
     }
 
     function renderDraft(index) {
-      const issue = data.issues;
-      const active = new Set(scenario().rounds[index].open);
-      const replacements = [
-        active.has('ISS-01') && [issue['ISS-01'].fixed, issue['ISS-01'].quote],
-        !active.has('ISS-02') && [data.sourceParagraph, issue['ISS-02'].fixed],
-        !active.has('ISS-03') && [issue['ISS-03'].quote, issue['ISS-03'].fixed],
-        active.has('ISS-04') && [data.companyStats, data.badTotal],
-      ].filter(Boolean);
-      const sections = data.sample.map(([heading, ...paragraphs]) => [
-        heading,
-        ...paragraphs.map(paragraph => replacements.reduce((text, [before, after]) => text.replace(before, after), paragraph)),
-      ]);
-      snapshot = {version: reportVersion(index), sections};
+      const draft = document.createElement('div');
+      draft.innerHTML = captured.html;
+      const blocks = [...draft.querySelectorAll(data.anchorSelector)];
+      const inserted = scenario().rounds[index].notes.map(id => {
+        const issue = issues[id];
+        const paragraph = el('p', '', issue.note);
+        const block = blocks[issue.blockIndex];
+        // 块级注记位于原句之后，表格和列表中的原句则放在对应结构之后。
+        const anchor = block?.closest('table,ol,ul,blockquote') || block;
+        if (anchor) anchor.after(paragraph);
+        else draft.append(paragraph);
+        return {id, paragraph};
+      });
+      snapshot = {
+        ...captured,
+        html: draft.innerHTML,
+        version: reportVersion(index),
+        notes: inserted.filter(({paragraph}) => draft.contains(paragraph)).map(({id}) => id),
+      };
     }
+
+    const snapshotId = () => snapshot.runId + ' · ' + snapshot.version;
+    const filePrefix = () => title.replace(/[\\/:*?"<>|]/g, ' ').trim() + ' · 质审模拟 · ' + snapshotId();
+    const artifactMetadata = () => [
+      '报告：' + title,
+      '报告标识：' + sessionId,
+      '送审来源版本：' + snapshot.sourceVersion,
+      '质审快照：' + snapshotId(),
+      '模拟质审结果，供流程演示使用。',
+    ];
 
     function downloadReport() {
       const deliveryName = countOpen() ? '成稿（质审未通过）' : '成稿';
       const content = document.createElement('div');
-      content.append(
-        el('h1', '', data.title),
-        el('p', '', deliveryName + ' · ' + snapshot.version),
-        el('p', '', '模拟质审 · 固态电池示例。示例数据仅用于演示。'),
-      );
-      for (const [heading, ...paragraphs] of snapshot.sections) {
-        content.append(el('h2', '', heading), ...paragraphs.map(paragraph => el('p', '', paragraph)));
-      }
-      window.reportActions.downloadQualityExample(content.innerHTML, filePrefix() + ' · ' + deliveryName);
+      content.innerHTML = snapshot.html;
+      const metadata = el('p', '', deliveryName + ' · 质审模拟 · ' + snapshotId());
+      const heading = content.querySelector('h1');
+      if (heading) heading.after(metadata);
+      else content.prepend(el('h1', '', title), metadata);
+      metadata.after(...artifactMetadata().map(text => el('p', '', text)));
+      const missingSources = snapshot.sources.filter(source => !content.textContent.includes(source));
+      if (missingSources.length) content.append(el('h2', '', '送审稿来源索引'),
+        el('ol', '', ...missingSources.map(name => el('li', '', name))));
+      window.reportActions.downloadQualitySnapshot(content.innerHTML, filePrefix() + ' · ' + deliveryName);
     }
 
     function finish() {
@@ -113,10 +131,23 @@
     function start(selected) {
       clearTimeout(state.timer);
       ledger.clear();
+      snapshot = null;
+      const current = data.capture(editor, entries);
       Object.assign(state, {
         scenario: selected, round: 0, view: 'summary', selected: null, retried: false, history: [],
         statusFilter: '', ruleFilter: '',
       });
+      if (!current) {
+        state.phase = 'empty';
+        render();
+        return;
+      }
+      captured = {
+        ...current,
+        sourceVersion: (revision || '初始版本') + ' / ' + window.reportActions.currentVersionName() + '（界面稿）',
+        runId: crypto.randomUUID().slice(0, 8),
+      };
+      issues = data.issueRecords(captured);
       renderDraft(0);
       audit();
     }
@@ -140,32 +171,32 @@
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     }
 
-    const filePrefix = () => data.title + ' · ' + snapshot.version;
     function overviewText() {
-      if (!countOpen()) return ledger.size ? '本次闭环发现的问题均已确认解决。' : '本次审查未发现问题。';
-      return '达到三轮审查上限。' + leftovers().map(([id]) => data.issues[id].title + '，' + data.issues[id].impact).join('');
+      if (!countOpen()) return ledger.size ? '模拟注记已按复查结果全部解决。' : '模拟初审通过，报告原句保持原样。';
+      return '模拟已达到三轮上限。' + leftovers().map(([id]) => issues[id].title + '，' + issues[id].impact).join('');
     }
     function downloadSummary() {
       const rows = statLabels.map((label, index) => '- ' + label + ' ' + statValues()[index]).join('\n');
       downloadText(filePrefix() + ' · 质量审查结论.md', [
-        '# 质量审查结论', filePrefix(), '审查判定：' + verdict(),
+        '# 质量审查结论', ...artifactMetadata(), '模拟判定：' + verdict(),
         overviewText(), rows, countOpen() ? '处理建议详见同版本《遗留项清单》。' : '无遗留项。',
       ].join('\n\n'));
     }
     function downloadLeftovers() {
       const rows = leftovers().map(([id]) => {
-        const issue = data.issues[id];
+        const issue = issues[id];
         return [
           '## ' + id + ' ' + issue.title,
-          '- 规则与判定 ' + issue.rule + ' · ' + issue.decision,
+          '- 规则与判定 ' + issue.rule + ' · ' + issue.kind,
           '- 位置 ' + issue.location,
           '- 原句 ' + issue.quote,
+          '- 模拟注记 ' + issue.note,
           '- 依据或缺口 ' + issue.evidence,
           '- 影响 ' + issue.impact,
           '- 处理建议 ' + issue.suggestion,
         ].join('\n');
       });
-      downloadText(filePrefix() + ' · 遗留项清单.md', ['# 遗留项清单', filePrefix(), ...rows].join('\n\n'));
+      downloadText(filePrefix() + ' · 遗留项清单.md', ['# 遗留项清单', ...artifactMetadata(), ...rows].join('\n\n'));
     }
 
     function controls() {
@@ -180,7 +211,7 @@
         select.append(option);
       }
       select.value = state.scenario;
-      const run = button('模拟合稿', () => start(select.value), 'q2-btn qa-start');
+      const run = button('开始模拟审查', () => start(select.value), 'q2-btn qa-primary');
       group.append(label, select, run);
       return group;
     }
@@ -219,6 +250,11 @@
 
     function summary() {
       const box = el('div', 'qa-stack');
+      if (state.phase === 'idle' || state.phase === 'empty') {
+        const message = state.phase === 'empty' ? '当前报告暂无可送审的正文。' : '开始后会读取当前报告及已载入的草稿，生成独立的模拟审查稿。';
+        box.append(el('section', 'qa-card', el('h3', '', '待审查'), el('p', 'q2-muted', message)), ruleSummary());
+        return box;
+      }
       if (!complete()) box.append(progress());
       const metrics = el('dl', 'qa-metrics');
       statValues().forEach((value, index) => {
@@ -230,7 +266,7 @@
       const overview = el('section', 'qa-card');
       const head = el('div', 'qa-section-line', el('h3', '', '质量审查结论'));
       if (complete()) head.append(chip(verdict(), countOpen() ? 'warn' : 'ok', 'q2-verdict'));
-      overview.append(head, el('p', 'q2-muted', complete() ? '示例成稿版本 ' + snapshot.version : '已完成轮次统计'), metrics);
+      overview.append(head, el('p', 'q2-muted', complete() ? '模拟成稿快照 ' + snapshotId() : '模拟稿版本 ' + snapshot.version), metrics);
       if (complete()) {
         overview.append(el('p', 'qa-decision-note', overviewText()));
         overview.append(countOpen()
@@ -246,7 +282,7 @@
 
     function delivery() {
       const box = el('section', 'qa-card');
-      box.append(el('div', 'qa-section-line', el('h3', '', '示例交付'), chip('已交付', 'ok')));
+      box.append(el('div', 'qa-section-line', el('h3', '', '模拟交付'), chip('已生成', 'ok')));
       const reportStatus = countOpen() ? '成稿（质审未通过）' : '成稿';
       const files = [
         [reportStatus, 'Word · ' + snapshot.version, downloadReport],
@@ -266,10 +302,11 @@
       if (state.phase === 'reviewing') return ['审查中', 'idle'];
       if (state.phase === 'revising') return ['待复查', 'idle'];
       if (state.phase === 'incomplete') return ['本轮未完成', 'warn'];
-      const current = state.history.at(-1).open.map(issueId => data.issues[issueId]);
+      if (!state.history.length) return ['待审查', 'idle'];
+      const current = state.history.at(-1).open.map(issueId => issues[issueId]);
       const pending = current.filter(issue => issue.rule === id);
       if (!pending.length) return ['通过', 'ok'];
-      return pending.some(issue => issue.level === '待核验') ? ['待核验', 'warn'] : ['有问题', 'warn'];
+      return pending.some(issue => issue.kind === '待核验') ? ['待核验', 'warn'] : ['有问题', 'warn'];
     }
 
     function ruleSummary() {
@@ -294,7 +331,7 @@
     function issueStatus(id, record) {
       if (record.resolved) return '已解决';
       if (complete()) return '遗留项';
-      return data.issues[id].level === '待核验' ? '待核验' : '待修改';
+      return issues[id].kind === '待核验' ? '待核验' : '待修改';
     }
 
     function filterSelect(id, label, options, key) {
@@ -326,7 +363,7 @@
         filterSelect('qa-rule-filter', '规则', ruleOptions, 'ruleFilter')));
       const visible = [...ledger]
         .filter(([id, record]) => (!state.statusFilter || issueStatus(id, record) === state.statusFilter) &&
-          (!state.ruleFilter || data.issues[id].rule === state.ruleFilter))
+          (!state.ruleFilter || issues[id].rule === state.ruleFilter))
         .sort(([, first], [, second]) => Number(first.resolved) - Number(second.resolved));
       if (!visible.length) {
         const message = ledger.size ? '没有符合条件的问题' : state.history.length ? '未发现问题' : '暂无审查记录';
@@ -334,7 +371,7 @@
         return wrap;
       }
       for (const [id, record] of visible) {
-        const issue = data.issues[id];
+        const issue = issues[id];
         const status = issueStatus(id, record);
         const card = el('details', 'qa-card qa-issue');
         card.open = id === state.selected || (state.selected === null && !record.resolved);
@@ -343,21 +380,23 @@
           chip(status, record.resolved ? 'ok' : 'warn'));
         const quoteView = el('div', 'qa-example-quote');
         quoteView.hidden = true;
-        const locateButton = button('查看示例原句', () => {
-          const excerpt = snapshot.sections.flatMap(section => section.slice(1)).find(text => text.includes(issue.quote));
-          const match = excerpt?.indexOf(issue.quote) ?? -1;
-          const text = match < 0
-            ? ['本版示例已修订，以下为审查时记录。 ', el('mark', '', issue.quote)]
-            : [excerpt.slice(0, match), el('mark', '', issue.quote), excerpt.slice(match + issue.quote.length)];
-          quoteView.replaceChildren(el('p', 'q2-muted', '固态电池示例 · ' + snapshot.version), el('blockquote', '', ...text));
+        const locateButton = button('查看原句和修订', () => {
+          const before = el('div', 'qa-revision-side', el('b', '', '修改前'),
+            el('blockquote', '', el('mark', '', issue.quote)), el('p', 'q2-muted', issue.note));
+          const after = el('div', 'qa-revision-side', el('b', '', '当前模拟稿'),
+            el('blockquote', '', el('mark', '', issue.quote)),
+            el('p', 'q2-muted', record.resolved ? issue.patch : issue.note));
+          quoteView.replaceChildren(el('p', 'q2-muted', title + ' · ' + issue.location), before, after);
           quoteView.hidden = false;
         });
         const actions = el('div', 'qa-issue-tools', locateButton);
         const details = el('dl', 'qa-issue-details');
         for (const [label, text] of [
-          ['位置', issue.location], ['原句', issue.quote], ['判定', issue.decision],
+          ['位置', issue.location], ['注入前原句', issue.quote], ['修改前', issue.note], ['模拟判定', issue.kind],
           ['依据或缺口', issue.evidence], ['影响', issue.impact], ['处理建议', issue.suggestion],
         ]) details.append(el('dt', '', label), el('dd', '', text));
+        if (record.resolved) details.append(el('dt', '', '修改后'), el('dd', '', issue.patch));
+        else if (complete()) details.append(el('dt', '', '末轮复查'), el('dd', '', '模拟注记仍待核验，保留原稿内容并列入遗留项。'));
         card.append(heading, details, actions, quoteView);
         heading.addEventListener('click', () => { state.selected = id; });
         wrap.append(card);
@@ -388,17 +427,15 @@
 
     function render() {
       const body = el('div', 'q2-body', state.view === 'issues' ? issueList() : state.view === 'history' ? history() : summary());
-      const panel = el('div', 'qr2', el('p', 'qa-example-label', '模拟质审 · 固态电池示例'),
+      const panel = el('div', 'qr2', el('p', 'qa-example-label', '模拟质审 · 当前报告'),
+        el('p', 'qa-report-title', title),
+        el('p', 'q2-muted qa-source-version', snapshot
+          ? '送审来源版本 ' + snapshot.sourceVersion : '待送审版本 ' + (revision || '初始版本')),
         controls(), navigation(), body);
       panel.dataset.phase = state.phase;
       host.replaceChildren(panel);
     }
 
-    // 默认展示三轮后完成交付的场景；选择情形并模拟合稿可从初审重新走完整流程。
-    scenario().rounds.forEach((_, index) => reviewRecord(index));
-    state.round = scenario().rounds.length - 1;
-    renderDraft(state.round);
-    finish();
     render();
   }
   window.GkxQualityReview = {init};

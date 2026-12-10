@@ -454,9 +454,9 @@
   async function makeWord(html = editor.innerHTML, documentTitle = title, includeReportSources = true) {
     const blob=await wordBlob(html,documentTitle,includeReportSources); download(blob,documentTitle+'.docx'); notify('已生成 Word 文档');
   }
-  async function downloadQualityExample(html, documentTitle) {
+  async function downloadQualitySnapshot(html, documentTitle) {
     try { await makeWord(html,documentTitle,false); }
-    catch(error) { notify(error.message || '示例成稿下载未完成，请重试。'); }
+    catch(error) { notify(error.message || '质审成稿下载未完成，请重试。'); }
   }
   async function capturePages() {
     const raster=await loadLibrary('html-to-image.js','htmlToImage'), paper=exportRoot(editor.innerHTML);
@@ -604,5 +604,5 @@
     document.addEventListener('scroll',e=>{if(!selectionBar?.contains(e.target))hideSelection();if(menu)removeMenu();},true);
     window.addEventListener('resize',()=>{removeMenu();hideSelection();});
   }
-  window.reportActions={init,run,notify,downloadQualityExample,safeHTML:sanitiseHTML,currentVersionName,feedbackStamp,feedbackResult,feedbackOrigin,saveFeedbackRevision};
+  window.reportActions={init,run,notify,downloadQualitySnapshot,safeHTML:sanitiseHTML,currentVersionName,feedbackStamp,feedbackResult,feedbackOrigin,saveFeedbackRevision};
 })();
