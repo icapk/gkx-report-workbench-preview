@@ -129,6 +129,26 @@ export function createGeneration(React) {
   };
 }
 
+export function createAgentVisualizationPane(React, ReactDOM) {
+  const el = React.createElement;
+  return function AgentVisualizationPane({launch}) {
+    const [slot, setSlot] = React.useState(null);
+    React.useLayoutEffect(() => setSlot(document.getElementById('home-workflow-slot')), []);
+    if (!slot) return null;
+
+    const url = new URL('../agent-visualization/index.html?v=eda5511d1734', import.meta.url);
+    if (launch) {
+      url.searchParams.set('session', launch.sessionId);
+      url.searchParams.set('run', launch.runId);
+    }
+    return ReactDOM.createPortal(el('iframe', {
+      className: 'workbench-agent-visualization',
+      title: 'Agent 可视化与报告创作',
+      src: url.href,
+    }), slot);
+  };
+}
+
 export function createSessionPane(React, ReactDOM) {
   const el = React.createElement;
   const ResearchReview = createResearchReview(React);

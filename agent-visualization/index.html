@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>Agent 可视化</title>
+  <link rel="stylesheet" href="view.css?v=902c2de642e1">
+  <script defer src="engine.js?v=f81a523044c7"></script>
+  <script defer src="view.js?v=f488ac15278e"></script>
+</head>
+<body>
+<div class="app" id="app">
+<div class="task" id="task">
+  <main class="stage" id="stage" data-mode="running">
+    <canvas class="layer" id="cv" aria-hidden="true"></canvas>
+    <div class="nodes" id="nodes"></div>
+
+    <dl class="stats" id="stats" aria-label="依据" hidden>
+      <div title="采用的资料 / 找到的资料"><dt>资料</dt><dd class="num"><b id="stSrc">0</b><span id="stFound">/0</span></dd></div>
+      <div title="从资料里提取的数据"><dt>数据</dt><dd class="num"><b id="stData">0</b></dd></div>
+      <div title="报告里的引用"><dt>引用</dt><dd class="num"><b id="stCite">0</b></dd></div>
+      <div title="需要人工核查的地方"><dt>待核查</dt><dd class="num"><b id="stWarn">0</b></dd></div>
+    </dl>
+
+    <button type="button" class="cambtn" id="camBtn"></button>
+    <p class="hint" aria-hidden="true">拖动平移 · 滚轮缩放</p>
+
+    <section class="now" id="now" data-mode="running" aria-label="当前在做什么">
+      <div class="crew" id="crew" role="group" aria-label="参与的智能体" data-off></div>
+      <div class="now-head"><h1 class="now-title" id="nowHead" aria-live="polite" aria-atomic="true"><span id="nowTitle"></span><span class="now-obj" id="nowObj"></span></h1><button type="button" class="now-go" id="nowGo" hidden></button></div>
+      <div class="now-stack"><p class="now-det" id="nowDet" aria-hidden="true"></p><div class="fin" id="fin" aria-label="核心结论" hidden></div></div>
+      <div class="fin-nav" id="finNav" role="group" aria-label="核心结论，一共四条" hidden></div>
+      <div class="now-meter" id="nowMeter" hidden>
+        <span class="bar" aria-hidden="true"><i id="nowBar"></i></span>
+        <b class="num" id="nowPct">0%</b>
+        <span>用时 <b class="num" id="nowTime">00:00</b></span>
+      </div>
+    </section>
+
+    <div class="outs" id="outs" role="group" aria-label="生成的内容"></div>
+    <div class="talk" id="talk" role="dialog" aria-label="圆桌对话"></div>
+
+    <div class="tip" id="tip" role="tooltip"></div>
+  </main>
+
+  <aside class="side" id="side" data-mode="running" data-tab="chat" aria-label="对话和可用材料">
+    <div class="side-head">
+      <div class="side-tabs" role="tablist" aria-label="卡片内容">
+        <button type="button" class="stab" id="tabChat" role="tab" aria-selected="true">对话</button>
+        <button type="button" class="stab" id="tabMat" role="tab" aria-selected="false">可用材料<b class="num" id="matN" hidden>0</b></button>
+      </div>
+      <button type="button" class="side-fold" id="sideFold" title="收起" aria-label="收起卡片"></button>
+    </div>
+    <div class="side-scroll" id="sideScroll" role="tabpanel" aria-label="对话"><div class="hist" id="hist"></div></div>
+    <div class="mat-scroll" id="matScroll" role="tabpanel" tabindex="0" aria-label="可用材料清单">
+      <p class="mat-flow" id="matFlow" hidden aria-label="材料到报告的过程"><b class="num" id="mfSrc">0</b> 份材料<i>→</i><b class="num" id="mfData">0</b> 条数据<i>→</i><b class="num" id="mfCite">0</b> 处引用<i>→</i><b class="num" id="mfCh">0</b> 章</p>
+      <p class="mat-empty" id="matEmpty">图谱里收集到的材料，会归集到这里</p>
+      <ol class="mat-list" id="matList"></ol>
+    </div>
+    <button type="button" class="tobottom" id="toBottom" title="回到底部" aria-label="回到底部" hidden></button>
+    <div class="side-foot" id="foot">
+      <div class="composer" id="composer">
+        <textarea id="ta" rows="1" placeholder="可以先写下新要求，停止后发送" aria-label="输入研究需求"></textarea>
+        <button type="button" class="send" id="send" title="停止" aria-label="停止"><span class="send-tip" id="sendTip" hidden>发送</span><span id="sendIco"></span></button>
+      </div>
+      <p class="status" id="dockStatus" hidden>正在识别研究需求…</p>
+      <div class="qpanel" id="dockAsk" hidden></div>
+      <div class="qpanel" id="dockConfirm" hidden></div>
+    </div>
+  </aside>
+  <button type="button" class="side-open" id="sideOpen" title="展开" aria-label="展开对话卡片"></button>
+</div>
+  <p class="load-error" id="loadError" role="status" hidden></p>
+</div>
+</body>
+</html>
