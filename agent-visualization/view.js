@@ -961,6 +961,8 @@
     function closePop() { if (EL && !EL.pop.hidden) { EL.pop.hidden = true; ST.pop = null; dirty = true; } }
     function openVerPop() {
       ST.pop = { kind: 'ver' };
+      EL.pop.removeAttribute('data-kind');
+      EL.pop.style.maxHeight = '';
       EL.pop.innerHTML = '<p class="olx-pop-h">版本</p>' + ST.vers.map(function (v, i) {
         return '<button type="button" class="olx-pop-i olx-pop-v' + (i === ST.cur ? ' on' : '') + '" data-ver="' + i + '"><span>' + esc(v.name) + '</span>' + (i === ST.cur ? ico('check', 14) : '') + '</button>';
       }).join('');
@@ -968,17 +970,36 @@
       EL.pop.style.left = '14px'; EL.pop.style.right = 'auto'; EL.pop.style.top = '40px';
       EL.pop.hidden = false; dirty = true;
     }
-    function openSkillPop(key, q, j) {
+    function openSkillPop(key, j) {
       var ch = chOf(key); if (!ch) return;
       if (ch === ST.concl || j == null || !(j >= 0 && j < ch.subs.length)) j = null;
-      ST.pop = { kind: 'skill', key: key, q: q || '', j: j };
+      ST.pop = { kind: 'skill', key: key, q: '', j: j };
+      EL.pop.setAttribute('data-kind', 'skill');
+      EL.pop.innerHTML = '<input class="olx-pop-s" type="text" placeholder="搜索 Skill" aria-label="搜索 Skill" data-popq>' +
+        '<div class="olx-pop-results"></div>';
+      EL.pop.style.width = '';
+      EL.pop.style.left = '';
+      EL.pop.style.right = '';
+      EL.pop.hidden = false;
+      renderSkillResults();
+      var row = EL.card.querySelector('[data-k="' + key + '"]');
+      var cardTop = EL.card.getBoundingClientRect().top + EL.card.clientTop;
+      var viewport = sideScroll.getBoundingClientRect();
+      EL.pop.style.maxHeight = Math.min(380, viewport.height - 16) + 'px';
+      var preferredTop = row ? row.getBoundingClientRect().top + 34 : cardTop + 80;
+      EL.pop.style.top = (C.clamp(preferredTop, viewport.top + 8, viewport.bottom - 8 - EL.pop.offsetHeight) - cardTop) + 'px';
+      EL.pop.querySelector('[data-popq]').focus({ preventScroll: true });
+      dirty = true;
+    }
+    function renderSkillResults() {
+      var ch = chOf(ST.pop.key), j = ST.pop.j;
       var cur = ch === ST.concl ? ch.sk : skTarget(ch, j);
       function skItem(s) {
         var on = cur.indexOf(s[0]) >= 0;
-        return '<button type="button" class="olx-pop-i' + (on ? ' on' : '') + '" data-sk="' + esc(s[0]) + '"><span class="nm"><span>' + esc(s[0]) + '</span>' + (on ? ico('check', 14) : '') + '</span><small>' + esc(s[1]) + '</small></button>';
+        return '<button type="button" class="olx-pop-i" data-sk="' + esc(s[0]) + '" aria-pressed="' + on + '"><span class="nm">' + esc(s[0]) + '</span><small>' + esc(s[1]) + '</small></button>';
       }
       function skDef(name) { for (var i2 = 0; i2 < SKDEF.length; i2++) if (SKDEF[i2][0] === name) return SKDEF[i2]; return null; }
-      var html = '<input class="olx-pop-s" type="text" placeholder="搜索 Skill" value="' + esc(ST.pop.q) + '" data-popq>';      /* 标题行去掉（12-10 他定的）：点哪一行配的，位置本身就说明了 */
+      var html = '';
       if (ST.pop.q) {
         var list = SKDEF.filter(function (s) { return s[0].indexOf(ST.pop.q) >= 0 || s[1].indexOf(ST.pop.q) >= 0; });
         html += list.length ? list.map(skItem).join('') : '<p class="olx-pop-h">没有对得上的 Skill</p>';
@@ -988,15 +1009,7 @@
           html += '<p class="olx-pop-g">' + g[0] + '</p>' + g[1].map(function (n2) { return skItem(skDef(n2)); }).join('');
         });
       }
-      EL.pop.innerHTML = html;
-      var row = EL.list.querySelector('[data-k="' + key + '"]') || EL.conclBox.querySelector('[data-k="' + key + '"]');
-      var top = 80;
-      try { if (row) top = row.getBoundingClientRect().top - EL.card.getBoundingClientRect().top + 34; } catch (e) { /* 测试环境 */ }
-      EL.pop.style.width = '300px';
-      EL.pop.style.left = 'auto'; EL.pop.style.right = '12px';
-      EL.pop.style.top = Math.max(36, top) + 'px';
-      EL.pop.hidden = false;
-      var q2 = EL.pop.querySelector('[data-popq]'); if (q2) { q2.value = ST.pop.q; try { q2.focus({ preventScroll: true }); } catch (e) { /* */ } }
+      EL.pop.querySelector('.olx-pop-results').innerHTML = html;
       dirty = true;
     }
     function switchVer(i) {
@@ -1021,7 +1034,7 @@
       ch = chOf(b.getAttribute('data-k')); i = idxOf(b.getAttribute('data-k'));
       if (a === 'subs' && ch) { ST.openSubs[ch.key] = !ST.openSubs[ch.key]; render(null); return; }
       if (a === 'cfg' && ch) { ST.cfg = ST.cfg === ch.key ? '' : ch.key; render(null); return; }
-      if (a === 'skill' && ch) { var sj = b.getAttribute('data-j'); openSkillPop(ch.key, '', sj == null ? null : +sj); return; }
+      if (a === 'skill' && ch) { var sj = b.getAttribute('data-j'); openSkillPop(ch.key, sj == null ? null : +sj); return; }
       if (a === 'del' && ch && i >= 0) {
         ST.chs.splice(i, 1);
         if (ST.chs.length) render('c-' + Math.min(i, ST.chs.length - 1));
@@ -1039,7 +1052,14 @@
     function onInput(e) {
       var el = e.target, k, f, ch, j;
       if (!el || !el.getAttribute) return;
-      if (el.hasAttribute('data-popq')) { if (ST.pop && ST.pop.kind === 'skill') openSkillPop(ST.pop.key, el.value || '', ST.pop.j); return; }
+      if (el.hasAttribute('data-popq')) {
+        if (ST.pop && ST.pop.kind === 'skill') {
+          ST.pop.q = el.value;
+          renderSkillResults();
+          EL.pop.querySelector('.olx-pop-results').scrollTop = 0;
+        }
+        return;
+      }
       if (el === EL.title) { ST.title = el.value || ''; check(); dirty = true; return; }
       k = el.getAttribute('data-k'); f = el.getAttribute('data-f');
       if (!k || !f) return;
@@ -1217,8 +1237,10 @@
             var at = tgt.indexOf(s);
             tgt.length = 0;
             if (at < 0) tgt.push(s);      /* 一章 / 一个子节点只挂一个 Skill（12-09 他定的）：选新的替换旧的，点已选的取消 */
-            var pp = { key: ST.pop.key, q: ST.pop.q, j: ST.pop.j };
-            render(null); openSkillPop(pp.key, pp.q, pp.j);
+            render(null);
+            EL.pop.querySelectorAll('[data-sk]').forEach(function (item) {
+              item.setAttribute('aria-pressed', String(tgt.includes(item.dataset.sk)));
+            });
           }
           return;
         }
