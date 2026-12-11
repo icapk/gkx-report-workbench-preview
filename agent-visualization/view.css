@@ -677,7 +677,6 @@ ol,ul{padding:0;list-style:none}
 .olx-pop{width:300px;max-height:380px}
 .olx-pop-i{flex-direction:column;align-items:stretch;gap:0;min-height:0;padding:5px 8px;line-height:20px}
 .olx-pop-i .nm{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;line-height:20px;color:var(--t1)}
-.olx-pop-i.on .nm{color:var(--pri)}
 .olx-pop-i small{display:block;overflow:hidden;font-size:12px;line-height:18px;color:var(--t3);white-space:nowrap;text-overflow:ellipsis}
 .olx[data-view] .olx-lnk{display:none}
 .olx-lnk:focus-visible{outline:2px solid var(--pri);outline-offset:-2px}
@@ -865,11 +864,28 @@ ol,ul{padding:0;list-style:none}
 /* 12-10：Skill 弹层排版——名字为主、说明退灰、组名更轻；行距呼吸 */
 .olx-pop{padding:6px 8px 8px}
 .olx-pop-s{height:30px;font-size:13px}
+.olx-pop[data-kind="skill"]{
+  right:12px;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr);
+  gap:6px;
+  width:min(300px,calc(100% - 24px));
+  overflow:clip;
+}
+.olx-pop[data-kind="skill"] .olx-pop-s{margin:0;min-width:0}
+.olx-pop-results{overflow-y:auto;overscroll-behavior:contain}
+.olx-pop-results>.olx-pop-g:first-child{margin-top:4px}
 .olx-pop-g{margin:10px 0 2px;font-size:12px;color:var(--t4)}
 .olx-pop-i{padding:6px 8px}
 .olx-pop-i .nm{font-size:13px;line-height:20px;font-weight:500;color:var(--t1)}
 .olx-pop-i small{margin-top:1px;font-size:12px;line-height:18px;color:var(--t3)}
-.olx-pop-i.on .nm{color:var(--pri)}
+.olx-pop-results .olx-pop-i{border:1px solid transparent;padding:5px 7px}
+.olx-pop-results .olx-pop-i[aria-pressed="true"]{background:#EFEFEF}
+.olx-pop-results .olx-pop-i[aria-pressed="true"] .nm{font-weight:600}
+.olx-pop-results .olx-pop-i[aria-pressed="true"] small{color:var(--t2)}
+@media (forced-colors:active){
+  .olx-pop-results .olx-pop-i[aria-pressed="true"]{border-color:Highlight}
+}
 
 /* 12-10：换个思路视角卡——不套外框；栅格列 minmax(0,1fr) + 卡片 min-width:0（原来 nowrap 的骨架把卡片撑出了对话列）；骨架两行截断 */
 .olx-think .olx-vps{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}
@@ -894,7 +910,7 @@ ol,ul{padding:0;list-style:none}
 .smr-ol li[data-on]::before{background:#1D2129;color:#fff}
 .mat[data-sel],.mat[data-sel]:hover,.tk[data-pick],.tk[data-pick]:hover{background:var(--fill)}
 .now-go{color:var(--t1)}
-.olx-pop-i.on .nm,.olx-pop-v.on,.olx-pop-v svg{color:var(--t1)}
+.olx-pop-v.on,.olx-pop-v svg{color:var(--t1)}
 .olx-lnk:hover,.olx-lnk:hover .chev{color:var(--t1)}
 .olx-skt:hover{color:var(--t1);box-shadow:inset 0 0 0 1px var(--t4)}
 .olx-skt:hover .ico{color:var(--t1)}
