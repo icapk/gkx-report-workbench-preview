@@ -1,5 +1,5 @@
-import {buildResearchFlow} from '../assets/research-flow-model.js?v=902df019ecdf';
-import {mountResearchFlow} from '../assets/research-flow-view.js?v=8ef3e6eeed42';
+import {buildResearchFlow} from '../assets/research-flow-model.js?v=meeting-20261211';
+import {mountResearchFlow} from '../assets/research-flow-view.js?v=meeting-20261211';
 
 (() => {
   'use strict';
@@ -128,17 +128,35 @@ import {mountResearchFlow} from '../assets/research-flow-view.js?v=8ef3e6eeed42'
   const generation = api.generationFor(sessionId);
   const flow = document.createElement('div');
   flow.className = 'history-flow';
-  let graph;
+  if (launch?.agentVisualization) {
+    const replay = document.createElement('button');
+    replay.type = 'button';
+    replay.className = 'workbench-writing-replay';
+    replay.textContent = '回看 Agent 写作过程';
+    replay.addEventListener('click',()=>api.openWritingSession(sessionId));
+    flow.append(replay);
+  }
+  let graph, review, traceModel, qualityStatus;
+  function refreshFlow() {
+    if (launch?.agentVisualization) return;
+    const model = buildResearchFlow({
+      title:report.title, report, definition:state?.definition, progress:100,
+      complete:true, review, trace:traceModel, qualityStatus
+    });
+    if (graph) graph.update(model);
+    else graph = mountResearchFlow(flow, model);
+  }
+  document.addEventListener('gkx-quality-phase-change',event=>{
+    qualityStatus = event.detail;
+    refreshFlow();
+  });
   const trace = window.GkxJudgementWorkspace.init({
     report, sessionId, revision, editor, entries,
     attachments:[...(state?.definition?.attachments ?? launch?.attachments ?? []), ...(state?.definition?.outlineSettings?.files ?? [])],
-    onReviewChange(review, traceModel) {
-      const model = buildResearchFlow({
-        title:report.title, report, definition:state?.definition, progress:100,
-        complete:true, review, trace:traceModel
-      });
-      if (graph) graph.update(model);
-      else graph = mountResearchFlow(flow, model);
+    onReviewChange(currentReview, currentTrace) {
+      review = currentReview;
+      traceModel = currentTrace;
+      refreshFlow();
     }
   });
   renderToc();

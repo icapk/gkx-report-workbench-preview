@@ -102,3 +102,20 @@
 .qa-report-title {font-weight:600}
 .qa-revision-side {margin-top:7px;padding-top:7px;border-top:1px solid var(--qa-line)}
 .qa-revision-side .q2-muted {margin-top:3px}
+
+.qa-panel-label, .qa-apply-row {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:7px;
+}
+.qa-pending {
+  display:grid; gap:7px; border-color:#cbd9fa; background:#f6f8ff;
+}
+.qa-pending > button { justify-self:start; }
+.qa-adopt {
+  display:flex; align-items:center; gap:6px; width:fit-content;
+  margin:7px 0; color:#315296; font-size:12px; cursor:pointer;
+}
+.qa-adopt input { accent-color:#315ee7; }
+.qa-issue-flags {
+  display:flex; justify-content:flex-end; flex-wrap:wrap; gap:4px;
+}
+.qr2 .q2-chip[data-tone="critical"] { background:#fbecee; color:#a53b4c; }

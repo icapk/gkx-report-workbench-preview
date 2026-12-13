@@ -3,6 +3,9 @@
   'use strict';
   const data = window.GkxQR2Data;
   const reviewNames = ['初审', '首次复查', '第二次复查'];
+  const reviewDelay = 900;
+  const revisionDelay = 1150;
+  const revisionLimit = reviewNames.length - 1;
   const reportVersion = index => 'v1.' + index;
   const statLabels = ['审查轮次', '发现问题', '已解决', '遗留项'];
   const el = (tag, className, ...children) => {
@@ -26,20 +29,25 @@
   function init(host, {report, sessionId, revision, editor, entries}) {
     const ledger = new Map();
     const title = report.title;
-    let snapshot, captured, issues;
+    const goal = window.GkxWritingGoal.normalize(report.writingReview?.goal);
+    const storageKey = 'gkx-v2:meeting-review:' + JSON.stringify([sessionId,revision]);
+    let snapshot, captured, issues, timer, phaseSignature;
     const state = {
       scenario: 'revised', phase: 'idle', round: -1, view: 'summary',
-      selected: null, statusFilter: '', ruleFilter: '', rulesExpanded: false,
-      timer: null, retried: false, history: [],
+      selected: null, statusFilter: '', ruleFilter: '', levelFilter:'', rulesExpanded: false,
+      retried: false, history: [], chosen:[], fixed:[], dueAt:null,
     };
     const countOpen = () => [...ledger.values()].filter(issue => !issue.resolved).length;
     const leftovers = () => [...ledger].filter(([, issue]) => !issue.resolved);
+    const required = () => leftovers().filter(([id]) => issues[id].level === 'required');
     const scenario = () => data.scenarios[state.scenario];
-    const complete = () => state.phase === 'delivered';
+    const complete = () => ['delivered','blocked'].includes(state.phase);
+    const canChoose = () => !goal.enabled && state.round < revisionLimit &&
+      ['decision','delivered'].includes(state.phase) && countOpen() > 0;
     const version = () => reportVersion(Math.max(0, state.round));
-    const verdict = () => countOpen() ? '质审未通过' : '质审通过';
+    const verdict = () => required().length ? '质审未通过' : '质审通过';
     const statValues = () => [
-      state.history.length, ledger.size, ledger.size - countOpen(), complete() ? countOpen() : '—',
+      state.history.length, ledger.size, ledger.size - countOpen(), complete() ? required().length : '—',
     ];
 
     function reviewRecord(index) {
@@ -51,26 +59,49 @@
       state.history.push({index, open: [...open], newIds, resolved});
     }
 
-    function renderDraft(index) {
+    function renderDraft(index, noteIds) {
       const draft = document.createElement('div');
       draft.innerHTML = captured.html;
       const blocks = [...draft.querySelectorAll(data.anchorSelector)];
-      const inserted = scenario().rounds[index].notes.map(id => {
-        const issue = issues[id];
-        const paragraph = el('p', '', issue.note);
-        const block = blocks[issue.blockIndex];
-        // 块级注记位于原句之后，表格和列表中的原句则放在对应结构之后。
+      const insert = (id, value) => {
+        const block = blocks[issues[id].blockIndex];
         const anchor = block?.closest('table,ol,ul,blockquote') || block;
+        const paragraph = el('p', '', value);
         if (anchor) anchor.after(paragraph);
         else draft.append(paragraph);
-        return {id, paragraph};
-      });
-      snapshot = {
-        ...captured,
-        html: draft.innerHTML,
-        version: reportVersion(index),
-        notes: inserted.filter(({paragraph}) => draft.contains(paragraph)).map(({id}) => id),
       };
+      // 插入本轮仍存在的演示问题和已采纳的演示修订。
+      for (const id of noteIds) insert(id,issues[id].note);
+      for (const id of state.fixed) {
+        if (issues[id].replacement) insert(id,issues[id].replacement);
+      }
+      snapshot = {...captured, html:draft.innerHTML, version:reportVersion(index), notes:noteIds};
+    }
+
+    function persist() {
+      if (!snapshot) return;
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify({
+          state, captured, notes:snapshot.notes, ledger:[...ledger]
+        }));
+      } catch {}
+    }
+
+    function restore() {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(storageKey));
+        if (!saved?.captured?.anchors?.length || !Object.hasOwn(data.scenarios,saved.state?.scenario) ||
+            !Array.isArray(saved.notes) || !Array.isArray(saved.ledger) || !Array.isArray(saved.state.history)) return false;
+        captured = saved.captured;
+        issues = data.issueRecords(captured);
+        Object.assign(state,saved.state);
+        for (const [id,result] of saved.ledger) if (issues[id]) ledger.set(id,result);
+        renderDraft(state.round,saved.notes);
+        return true;
+      } catch {
+        ledger.clear();
+        return false;
+      }
     }
 
     const snapshotId = () => snapshot.runId + ' · ' + snapshot.version;
@@ -84,7 +115,7 @@
     ];
 
     function downloadReport() {
-      const deliveryName = countOpen() ? '成稿（质审未通过）' : '成稿';
+      const deliveryName = required().length ? '阶段稿（待补证或修订）' : '成稿';
       const content = document.createElement('div');
       content.innerHTML = snapshot.html;
       const metadata = el('p', '', deliveryName + ' · 质审模拟 · ' + snapshotId());
@@ -98,47 +129,73 @@
       window.reportActions.downloadQualitySnapshot(content.innerHTML, filePrefix() + ' · ' + deliveryName);
     }
 
-    function finish() {
-      state.phase = 'delivered';
+    function schedule(phase, delay, from = Date.now()) {
+      state.phase = phase;
+      state.dueAt = from + delay;
     }
 
-    function audit() {
-      state.phase = 'reviewing';
+    function applyRevision(at) {
+      state.round += 1;
+      const nextNotes = scenario().rounds[state.round]?.notes || [];
+      const retained = snapshot.notes.filter(id => !state.chosen.includes(id) || nextNotes.includes(id));
+      const added = nextNotes.filter(id => !ledger.has(id));
+      state.fixed.push(...snapshot.notes.filter(id => !retained.includes(id)));
+      renderDraft(state.round,[...retained,...added]);
+      schedule('reviewing',reviewDelay,at);
+    }
+
+    function inspect(at) {
+      if (scenario().rounds[state.round]?.timeout && !state.retried) {
+        state.phase = 'incomplete';
+        return;
+      }
+      reviewRecord(state.round);
+      const blocking = required();
+      if (!blocking.length) {
+        state.phase = 'delivered';
+        state.chosen = [];
+        return;
+      }
+      if (state.round >= revisionLimit) {
+        state.phase = 'blocked';
+        return;
+      }
+      state.chosen = blocking.map(([id]) => id);
+      if (!goal.enabled) {
+        state.phase = 'decision';
+        state.view = 'issues';
+        state.selected = blocking[0][0];
+        return;
+      }
+      state.chosen.push(...leftovers().filter(([id]) => issues[id].level === 'suggested').map(([id]) => id));
+      schedule('revising',revisionDelay,at);
+    }
+
+    function advance() {
+      clearTimeout(timer);
+      while (state.dueAt !== null && state.dueAt <= Date.now()) {
+        const at = state.dueAt;
+        state.dueAt = null;
+        if (state.phase === 'reviewing') inspect(at);
+        else if (state.phase === 'revising') applyRevision(at);
+      }
+      persist();
       render();
-      state.timer = setTimeout(() => {
-        const item = scenario().rounds[state.round];
-        if (item.timeout && !state.retried) {
-          state.phase = 'incomplete';
-          render();
-          return;
-        }
-        reviewRecord(state.round);
-        if (!countOpen() || state.round === reviewNames.length - 1) {
-          finish();
-          render();
-          return;
-        }
-        state.phase = 'revising';
-        render();
-        state.timer = setTimeout(() => {
-          state.round += 1;
-          renderDraft(state.round);
-          audit();
-        }, 650);
-      }, 650);
+      if (state.dueAt !== null) timer = setTimeout(advance,Math.max(0,state.dueAt - Date.now()));
     }
 
-    function start(selected) {
-      clearTimeout(state.timer);
+    function start(selected, at = Date.now()) {
+      clearTimeout(timer);
       ledger.clear();
       snapshot = null;
       const current = data.capture(editor, entries);
       Object.assign(state, {
-        scenario: selected, round: 0, view: 'summary', selected: null, retried: false, history: [],
-        statusFilter: '', ruleFilter: '',
+        scenario:selected, round:0, view:'summary', selected:null, retried:false, history:[],
+        statusFilter:'', ruleFilter:'', levelFilter:'', chosen:[], fixed:[], dueAt:null,
       });
       if (!current) {
         state.phase = 'empty';
+        try { sessionStorage.removeItem(storageKey); } catch {}
         render();
         return;
       }
@@ -148,15 +205,18 @@
         runId: crypto.randomUUID().slice(0, 8),
       };
       issues = data.issueRecords(captured);
-      renderDraft(0);
-      audit();
+      renderDraft(0,scenario().rounds[0].notes);
+      schedule('reviewing',reviewDelay,at);
+      advance();
     }
 
     function showView(view, statusFilter = '') {
       state.view = view;
       state.statusFilter = statusFilter;
       state.ruleFilter = '';
+      state.levelFilter = '';
       state.selected = null;
+      persist();
       render();
     }
 
@@ -172,18 +232,20 @@
     }
 
     function overviewText() {
-      if (!countOpen()) return ledger.size ? '模拟注记已按复查结果全部解决。' : '模拟初审通过，报告原句保持原样。';
-      return '模拟已达到三轮上限。' + leftovers().map(([id]) => issues[id].title + '，' + issues[id].impact).join('');
+      if (required().length) return '已完成两次模拟修订。以下意见仍需补证或修订，当前可查看阶段稿。';
+      if (!ledger.size) return '初审通过，六项验收标准均达到演示要求。';
+      if (countOpen()) return '验收通过。剩余 '+countOpen()+' 条优化意见可按需处理。';
+      return '复查通过，六项验收标准均达到演示要求。';
     }
     function downloadSummary() {
       const rows = statLabels.map((label, index) => '- ' + label + ' ' + statValues()[index]).join('\n');
       downloadText(filePrefix() + ' · 质量审查结论.md', [
         '# 质量审查结论', ...artifactMetadata(), '模拟判定：' + verdict(),
-        overviewText(), rows, countOpen() ? '处理建议详见同版本《遗留项清单》。' : '无遗留项。',
+        overviewText(), rows, required().length ? '处理建议详见同版本《遗留项清单》。' : '没有阻断验收的遗留项。',
       ].join('\n\n'));
     }
     function downloadLeftovers() {
-      const rows = leftovers().map(([id]) => {
+      const rows = required().map(([id]) => {
         const issue = issues[id];
         return [
           '## ' + id + ' ' + issue.title,
@@ -212,6 +274,7 @@
       }
       select.value = state.scenario;
       const run = button('开始模拟审查', () => start(select.value), 'q2-btn qa-primary');
+      select.disabled = run.disabled = ['reviewing','revising'].includes(state.phase);
       group.append(label, select, run);
       return group;
     }
@@ -240,7 +303,8 @@
         box.append(el('p', 'qa-warning', '本轮超时，尚未生成判定。重试仍使用这一版稿件。'));
         box.append(button('重试本轮', () => {
           state.retried = true;
-          audit();
+          schedule('reviewing',reviewDelay);
+          advance();
         }, 'q2-btn qa-primary'));
       } else {
         box.append(el('div', 'qa-progress-track'));
@@ -255,7 +319,11 @@
         box.append(el('section', 'qa-card', el('h3', '', '待审查'), el('p', 'q2-muted', message)), ruleSummary());
         return box;
       }
-      if (!complete()) box.append(progress());
+      if (state.phase === 'decision') {
+        box.append(el('section','qa-card qa-pending',el('h3','','待确认修改'),
+          el('p','q2-muted','初审已完成。选择要采纳的意见后，将按所选项修订并复查。'),
+          button('查看并选择意见',()=>showView('issues'),'q2-btn qa-primary')));
+      } else if (!complete()) box.append(progress());
       const metrics = el('dl', 'qa-metrics');
       statValues().forEach((value, index) => {
         const item = el('div', 'qa-metric', el('dt', '', statLabels[index]), el('dd', '', String(value)));
@@ -265,12 +333,12 @@
 
       const overview = el('section', 'qa-card');
       const head = el('div', 'qa-section-line', el('h3', '', '质量审查结论'));
-      if (complete()) head.append(chip(verdict(), countOpen() ? 'warn' : 'ok', 'q2-verdict'));
-      overview.append(head, el('p', 'q2-muted', complete() ? '模拟成稿快照 ' + snapshotId() : '模拟稿版本 ' + snapshot.version), metrics);
+      if (complete()) head.append(chip(verdict(), required().length ? 'warn' : 'ok', 'q2-verdict'));
+      overview.append(head, el('p', 'q2-muted', complete() ? '模拟交付快照 ' + snapshotId() : '模拟稿版本 ' + snapshot.version), metrics);
       if (complete()) {
         overview.append(el('p', 'qa-decision-note', overviewText()));
-        overview.append(countOpen()
-          ? button('查看遗留项', () => showView('issues', '遗留项'), 'qa-link') : el('p', 'qa-no-leftovers', '无遗留项'));
+        if (required().length) overview.append(button('查看遗留项',()=>showView('issues','遗留项'),'qa-link'));
+        else if (countOpen()) overview.append(button('查看剩余意见',()=>showView('issues'),'qa-link'));
       } else {
         overview.append(el('p', 'q2-muted qa-decision-note', '本次审查结束后生成最终结论。'));
       }
@@ -282,13 +350,14 @@
 
     function delivery() {
       const box = el('section', 'qa-card');
-      box.append(el('div', 'qa-section-line', el('h3', '', '模拟交付'), chip('已生成', 'ok')));
-      const reportStatus = countOpen() ? '成稿（质审未通过）' : '成稿';
+      const blocked = required().length > 0;
+      box.append(el('div', 'qa-section-line', el('h3', '', '模拟交付'), chip(blocked ? '待补证或修订' : '已达标', blocked ? 'warn' : 'ok')));
+      const reportStatus = blocked ? '阶段稿' : '成稿';
       const files = [
         [reportStatus, 'Word · ' + snapshot.version, downloadReport],
         ['质量审查结论', 'Markdown · ' + snapshot.version, downloadSummary],
       ];
-      if (countOpen()) files.push(['遗留项清单', leftovers().length + ' 项 · ' + snapshot.version, downloadLeftovers]);
+      if (blocked) files.push(['遗留项清单', required().length + ' 项 · ' + snapshot.version, downloadLeftovers]);
       for (const [name, detail, download] of files) {
         const row = el('div', 'qa-file',
           el('div', 'qa-file-name', el('b', '', name), el('small', '', detail)),
@@ -304,13 +373,13 @@
       if (state.phase === 'incomplete') return ['本轮未完成', 'warn'];
       if (!state.history.length) return ['待审查', 'idle'];
       const current = state.history.at(-1).open.map(issueId => issues[issueId]);
-      const pending = current.filter(issue => issue.rule === id);
+      const pending = current.filter(issue => issue.rule === id && issue.level === 'required');
       if (!pending.length) return ['通过', 'ok'];
       return pending.some(issue => issue.kind === '待核验') ? ['待核验', 'warn'] : ['有问题', 'warn'];
     }
 
     function ruleSummary() {
-      const box = el('details', 'qa-card qa-rules', el('summary', '', '六项审查规则'));
+      const box = el('details', 'qa-card qa-rules', el('summary', '', '六项验收标准'));
       box.open = state.rulesExpanded;
       box.addEventListener('toggle', () => {
         if (box.isConnected) state.rulesExpanded = box.open;
@@ -318,11 +387,11 @@
       const scope = el('p', 'q2-muted qa-rule-scope', '覆盖范围：摘要、核心结论、建议和相应依据。');
       const round = el('p', 'q2-muted', complete() ? '末轮判定 · ' + reviewNames[state.round] + ' · ' + version() : '当前审查状态');
       const list = el('dl');
-      for (const [id, name, detail] of data.rules) {
+      for (const [id, name] of data.rules) {
         const [status, tone] = ruleStatus(id);
         const line = el('dt', 'qa-rule-state', id + ' ' + name, chip(status, tone));
         line.dataset.rule = id;
-        list.append(line, el('dd', '', detail));
+        list.append(line, el('dd', '', goal.criteria[id]));
       }
       box.append(scope, round, list);
       return box;
@@ -330,8 +399,10 @@
 
     function issueStatus(id, record) {
       if (record.resolved) return '已解决';
-      if (complete()) return '遗留项';
-      return issues[id].kind === '待核验' ? '待核验' : '待修改';
+      const issue = issues[id];
+      if (complete() && issue.level === 'required') return '遗留项';
+      if (issue.level !== 'required') return state.phase === 'decision' ? '待选择' : '未采纳';
+      return issue.kind === '待核验' ? '待核验' : '待修改';
     }
 
     function filterSelect(id, label, options, key) {
@@ -347,6 +418,7 @@
       select.addEventListener('change', () => {
         state[key] = select.value;
         state.selected = null;
+        persist();
         render();
         document.getElementById(id)?.focus();
       });
@@ -356,15 +428,40 @@
 
     function issueList() {
       const wrap = el('div', 'qa-stack');
-      const statusOptions = [['', '全部状态'], ...['已解决', '遗留项', '待修改', '待核验'].map(value => [value, value])];
+      const choosing = canChoose();
+      const selectionCount = el('span','q2-muted');
+      const apply = button('按所选意见修改并复查',() => {
+        if (!canChoose() || !state.chosen.length) return;
+        state.view = 'summary';
+        schedule('revising',revisionDelay);
+        advance();
+      },'q2-btn qa-primary');
+      function showSelectionCount() {
+        selectionCount.textContent = '已选 '+state.chosen.length+' 项';
+        apply.disabled = !state.chosen.length;
+      }
+      if (choosing) {
+        showSelectionCount();
+        selectionCount.setAttribute('aria-live','polite');
+        const title = required().length ? '待确认修改' : '可继续优化';
+        const hint = required().length ? '选择要采纳的意见。必须修改项解决后，工作稿方可达标。' : '已通过验收，可按需采纳其余意见。';
+        wrap.append(el('section','qa-card qa-pending',el('h3','',title),el('p','q2-muted',hint),
+          el('div','qa-apply-row',selectionCount,apply)));
+      }
+      const statusOptions = [['', '全部状态'], ...['已解决','遗留项','待修改','待核验','待选择','未采纳'].map(value => [value, value])];
       const ruleOptions = [['', '全部规则'], ...data.rules.map(([id, name]) => [id, id + ' ' + name])];
+      const levelOptions = [['', '全部级别'], ...Object.entries(data.levels).map(([id,value])=>[id,value.label])];
       wrap.append(el('div', 'qa-filters',
+        filterSelect('qa-level-filter','级别',levelOptions,'levelFilter'),
         filterSelect('qa-status-filter', '状态', statusOptions, 'statusFilter'),
         filterSelect('qa-rule-filter', '规则', ruleOptions, 'ruleFilter')));
+      const orderedLevels = Object.keys(data.levels);
       const visible = [...ledger]
         .filter(([id, record]) => (!state.statusFilter || issueStatus(id, record) === state.statusFilter) &&
-          (!state.ruleFilter || issues[id].rule === state.ruleFilter))
-        .sort(([, first], [, second]) => Number(first.resolved) - Number(second.resolved));
+          (!state.ruleFilter || issues[id].rule === state.ruleFilter) &&
+          (!state.levelFilter || issues[id].level === state.levelFilter))
+        .sort(([a, first], [b, second]) => Number(first.resolved) - Number(second.resolved) ||
+          orderedLevels.indexOf(issues[a].level) - orderedLevels.indexOf(issues[b].level));
       if (!visible.length) {
         const message = ledger.size ? '没有符合条件的问题' : state.history.length ? '未发现问题' : '暂无审查记录';
         wrap.append(el('section', 'qa-card', el('h3', '', message)));
@@ -374,10 +471,11 @@
         const issue = issues[id];
         const status = issueStatus(id, record);
         const card = el('details', 'qa-card qa-issue');
-        card.open = id === state.selected || (state.selected === null && !record.resolved);
+        card.open = id === state.selected || (state.selected === null && id === visible[0][0]);
         const heading = el('summary', 'qa-issue-title',
           el('span', '', el('small', '', id + ' · ' + issue.rule), el('b', '', issue.title)),
-          chip(status, record.resolved ? 'ok' : 'warn'));
+          el('span','qa-issue-flags',chip(data.levels[issue.level].label,data.levels[issue.level].tone),
+            chip(status,record.resolved ? 'ok' : 'idle')));
         const quoteView = el('div', 'qa-example-quote');
         quoteView.hidden = true;
         const locateButton = button('查看原句和修订', () => {
@@ -385,7 +483,7 @@
             el('blockquote', '', el('mark', '', issue.quote)), el('p', 'q2-muted', issue.note));
           const after = el('div', 'qa-revision-side', el('b', '', '当前模拟稿'),
             el('blockquote', '', el('mark', '', issue.quote)),
-            el('p', 'q2-muted', record.resolved ? issue.patch : issue.note));
+            el('p', 'q2-muted', record.resolved ? (issue.replacement || issue.patch) : issue.note));
           quoteView.replaceChildren(el('p', 'q2-muted', title + ' · ' + issue.location), before, after);
           quoteView.hidden = false;
         });
@@ -395,9 +493,24 @@
           ['位置', issue.location], ['注入前原句', issue.quote], ['修改前', issue.note], ['模拟判定', issue.kind],
           ['依据或缺口', issue.evidence], ['影响', issue.impact], ['处理建议', issue.suggestion],
         ]) details.append(el('dt', '', label), el('dd', '', text));
-        if (record.resolved) details.append(el('dt', '', '修改后'), el('dd', '', issue.patch));
-        else if (complete()) details.append(el('dt', '', '末轮复查'), el('dd', '', '模拟注记仍待核验，保留原稿内容并列入遗留项。'));
-        card.append(heading, details, actions, quoteView);
+        if (record.resolved) details.append(el('dt', '', '修改后'), el('dd', '', issue.replacement || issue.patch));
+        else if (state.phase === 'blocked' && issue.level === 'required') {
+          details.append(el('dt','','末轮复查'),el('dd','','该条仍需补证或修订，已列入阶段稿的遗留项。'));
+        }
+        card.append(heading);
+        if (choosing && !record.resolved) {
+          const check = el('input');
+          check.type = 'checkbox';
+          check.checked = state.chosen.includes(id);
+          check.setAttribute('aria-label','采纳「'+issue.title+'」');
+          check.addEventListener('change',() => {
+            state.chosen = check.checked ? [...state.chosen,id] : state.chosen.filter(chosen=>chosen!==id);
+            showSelectionCount();
+            persist();
+          });
+          card.append(el('label','qa-adopt',check,'采纳并修改'));
+        }
+        card.append(details, actions, quoteView);
         heading.addEventListener('click', () => { state.selected = id; });
         wrap.append(card);
       }
@@ -412,10 +525,11 @@
       }
       const rows = el('ol', 'qa-rounds');
       for (const item of state.history) {
-        const heading = el('div', 'qa-section-line',
-          el('b', '', reviewNames[item.index] + ' · ' + reportVersion(item.index)),
-          chip(item.open.length ? '仍有问题' : '通过', item.open.length ? 'warn' : 'ok'));
-        const desc = '新增 ' + item.newIds.length + ' · 本轮确认解决 ' + item.resolved.length + ' · 当轮未解决 ' + item.open.length;
+        const blocking = item.open.filter(id=>issues[id].level==='required').length;
+        const heading = el('div','qa-section-line',
+          el('b','',reviewNames[item.index]+' · '+reportVersion(item.index)),
+          chip(blocking ? '待解决必须项' : '验收通过',blocking ? 'warn' : 'ok'));
+        const desc = '新增 '+item.newIds.length+' · 确认解决 '+item.resolved.length+' · 待处理 '+item.open.length;
         const ids = [...item.newIds.map(id => id + ' 新增'), ...item.resolved.map(id => id + ' 已解决')];
         const card = el('li', '', heading, el('p', 'q2-muted', desc));
         if (ids.length) card.append(el('p', 'qa-round-ids', ids.join('　')));
@@ -427,16 +541,25 @@
 
     function render() {
       const body = el('div', 'q2-body', state.view === 'issues' ? issueList() : state.view === 'history' ? history() : summary());
-      const panel = el('div', 'qr2', el('p', 'qa-example-label', '模拟质审 · 当前报告'),
+      const panel = el('div', 'qr2',
+        el('div','qa-panel-label',el('p','qa-example-label','本地模拟质审'),
+          chip(goal.enabled ? '目标托管' : '确认后修订',goal.enabled ? 'ok' : 'idle')),
         el('p', 'qa-report-title', title),
         el('p', 'q2-muted qa-source-version', snapshot
           ? '送审来源版本 ' + snapshot.sourceVersion : '待送审版本 ' + (revision || '初始版本')),
         controls(), navigation(), body);
       panel.dataset.phase = state.phase;
       host.replaceChildren(panel);
+      const signature = state.phase + ':' + state.round;
+      if (phaseSignature !== signature) {
+        phaseSignature = signature;
+        document.dispatchEvent(new CustomEvent('gkx-quality-phase-change',{detail:{phase:state.phase,round:state.round}}));
+      }
     }
 
-    render();
+    if (restore()) advance();
+    else if (Number.isFinite(report.writingReview?.startedAt)) start('revised',report.writingReview.startedAt);
+    else render();
   }
   window.GkxQualityReview = {init};
 })();

@@ -42,3 +42,10 @@
 .ph-file-info time,.ph-type { color: #627084; font-size: 11px; }
 .ph-download { flex: none; font-size: 12px; color: #405575; border: 0; border-radius: 4px; padding: 5px 7px; background: transparent; }
 .ph-download:hover { background: #e6edfb; color: #345bd5; }
+
+.workbench-writing-replay {
+  padding:7px 10px; border:1px solid #d4e0f6; border-radius:7px;
+  color:#294fbf; background:#f3f7ff; font:inherit; cursor:pointer;
+}
+.workbench-writing-replay:hover { background:#eaf0ff; }
+.workbench-writing-replay:focus-visible { outline:2px solid #315ee7; outline-offset:2px; }
