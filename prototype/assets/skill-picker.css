@@ -81,9 +81,3 @@
 @media (any-pointer: coarse) {
   .skill-domain-disclosure { width: 40px; height: 44px; }
 }
-.skill-picker-menu .skill-gallery-link {
-  flex:none; display:flex; justify-content:center; align-items:center; gap:6px;
-  margin-top:4px; padding:9px 8px; border-top:1px solid #e5e9f0;
-  color:var(--color-primary,#165dff); font-size:14px; cursor:pointer;
-}
-.skill-picker-menu .skill-gallery-link:is(:hover,[data-highlighted],:focus-visible) { background:#eff5ff; }
