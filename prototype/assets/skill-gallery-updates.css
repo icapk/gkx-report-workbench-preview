@@ -490,3 +490,16 @@ dialog.expert-dialog {
   .expert-gallery .skill-gallery-toolbar { flex-direction:column; align-items:stretch; }
   .skill-gallery-filters .skill-gallery-search { flex-basis:100%; }
 }
+.expert-card .expert-count {display:flex;align-items:center;gap:4px;margin-top:10px;font-size:13px;line-height:20px;color:#7e899c}
+.expert-tag-section {margin-top:22px}
+.expert-body .expert-tag-section h3 {margin:0 0 13px;padding:0;border:0;gap:7px;color:#101827;font-size:17px;line-height:24px}
+.expert-tag-section h3::before {content:"";width:3px;height:18px;border-radius:3px;background:#ffa53e}
+.expert-tag-section h3 span {font-size:13px;font-weight:400;color:#758195}
+.expert-tag-section ul {display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.expert-tag-section li {display:inline-flex;align-items:center;gap:6px;padding:7px 13px;max-width:100%;background:#f8f9fb;border:1px solid #e9ecf0;border-radius:12px;color:#343c4c;font-size:15px;line-height:21px}
+.expert-tag-section svg {flex:none}
+
+.expert-body .skill-detail-scenarios, .expert-body .skill-detail-scenarios > div { display:grid; margin:0; }
+.expert-body .skill-detail-scenarios dd { margin:0; }
+
+.expert-tag-section h3 span { display:inline-flex; align-items:center; gap:4px; }

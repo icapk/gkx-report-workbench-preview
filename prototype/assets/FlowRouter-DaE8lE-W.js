@@ -388,26 +388,48 @@ const writingExperts = [
 // Prototype popularity and tie-break order.
 const expertOrders = {综合:[0,1,2,3],最新:[3,2,1,0],最热:[2,0,3,1]};
 const expertTasks={
-  industry:{examples:[
+  industry:{skillIds:["industry","technology","deep-research","evidence","writer"],
+    scenarios:[["产业招商","编制区域产业链图谱，识别招商缺口"],["市场进入","评估新产品进入目标市场的潜力"],["产业规划","为产业规划筛选重点发展方向"]],
+    examples:[
     "梳理[产业]的上下游环节，列出每个环节的代表企业和关键瓶颈。",
     "估算[地区]近三年[产品]的市场规模，注明数据来源和计算方法。",
     "分析未来三年[行业]的需求变化，列出值得跟踪的三个指标。"]},
-  policy:{examples:[
+  policy:{skillIds:["policy","evidence","argument","writer"],
+    scenarios:[["政策解读","解读新出台的产业扶持政策"],["区域选址","比较不同地区的补贴和落地条件"],["项目申报","核对企业申报资格与材料要求"]],
+    examples:[
     "解读这份政策，列出适用对象、支持标准和申报期限。",
     "比较[城市甲]和[城市乙]对[产业]的扶持政策，标注条款出处。",
     "根据[企业情况]核对申报条件，并整理还需准备的材料。"]},
-  argument:{examples:[
+  argument:{skillIds:["evidence","argument","technology","strategy"],
+    scenarios:[["项目立项","项目立项前评估技术可行性"],["供应链应急","核心供应商变动时评估断供影响"],["业务扩张","业务扩张前梳理合规风险"]],
+    examples:[
     "评估[项目]的市场、技术和合规风险，按可能性和影响程度分级。",
     "如果核心供应商停供三个月，[项目]会受到哪些影响？请提出备选方案。",
     "为[业务]制定风险监测清单，列出预警信号和对应措施。"]},
-  strategy:{examples:[
+  strategy:{skillIds:["strategy","industry","deep-research"],
+    scenarios:[["新品上市","新品上市前对比竞品定位"],["战略制定","制定年度战略时研判市场格局"],["需求挖掘","寻找竞争对手尚未覆盖的客户需求"]],
+    examples:[
     "对比[公司甲]和[公司乙]的核心产品、定价与客户群体。",
     "整理[行业]主要企业的市场份额，注明统计时间和口径。",
     "结合[产品]的目标用户，找出竞争对手尚未满足的需求。"]}
 };
+function expertSkills(expert){
+  return expertTasks[expert.icon].skillIds.map(id=>M1.find(skill=>skill.id===id)).filter(Boolean);
+}
+function ExpertBolt(){
+  return h.jsx("svg",{width:16,height:16,viewBox:"0 0 24 24",stroke:"currentColor",strokeWidth:1.7,strokeLinejoin:"round",fill:"none","aria-hidden":true,
+    children:h.jsx("path",{d:"M13.5 2.5a.7.7 0 0 0-1.2-.5L3.7 12.4a1 1 0 0 0 .8 1.6h6v7.5a.7.7 0 0 0 1.2.5l8.6-10.4a1 1 0 0 0-.8-1.6h-6Z"})});
+}
+function ExpertTags({title,items,showCount}){
+  return h.jsxs("section",{className:"expert-tag-section",children:[
+    h.jsxs("h3",{children:[title,showCount && h.jsxs("span",{children:[h.jsx(ExpertBolt,{}),items.length+"个技能"]})]}),
+    h.jsx("ul",{children:items.map(item=>h.jsxs("li",{children:[h.jsx(ExpertBolt,{}),item]},item))})
+  ]});
+}
 function ExpertDialog({expert,onDismiss,onSummon}) {
   const ref=y.useRef(null), id=y.useId();
-  const {examples}=expertTasks[expert.icon];
+  const {examples,scenarios}=expertTasks[expert.icon];
+  const skills=expertSkills(expert);
   y.useLayoutEffect(()=>{
     const dialog=ref.current;
     dialog.showModal();
@@ -429,6 +451,7 @@ function ExpertDialog({expert,onDismiss,onSummon}) {
         ]})
       ]}),
       h.jsx("p",{children:expert.description}),
+      h.jsx(ExpertTags,{title:"包含技能",items:skills.map(skill=>skill.name),showCount:true}),
       h.jsxs("h3",{children:[
         h.jsx("svg",{width:20,height:20,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.7,strokeLinecap:"round","aria-hidden":true,children:h.jsx("path",{d:"M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9H9m1 3h4m-3 2h2"})}),
         "专家帮你做"
@@ -436,6 +459,9 @@ function ExpertDialog({expert,onDismiss,onSummon}) {
       ...examples.map(text=>h.jsxs("button",{type:"button",className:"expert-example",onClick:()=>useExpert(text),children:[
         h.jsx("span",{children:"“"+text+"”"}),h.jsx("span",{"aria-hidden":true,children:"↗"})
       ]},text)),
+      h.jsx("h3",{children:"适用场景"}),
+      h.jsx("dl",{className:"skill-detail-scenarios",children:scenarios.map(([name,description])=>
+        h.jsxs("div",{children:[h.jsx("dt",{children:name}),h.jsx("dd",{children:description})]},name))}),
       h.jsx("footer",{children:h.jsx("button",{type:"button",className:"expert-summon",onClick:()=>useExpert(""),children:"召唤"})})
     ]})
   }),document.body);
@@ -471,7 +497,7 @@ function ExpertGallery({onSummon,category,setCategory,sort,setSort}) {
   const term=query.trim().toLocaleLowerCase();
   const experts=expertOrders[sort].map(i=>writingExperts[i]).filter(e=>
     (category==="全部" || e.category===category) &&
-    [e.name,e.category,e.description,...expertTasks[e.icon].examples].join(" ").toLocaleLowerCase().includes(term));
+    [e.name,e.category,e.description,...expertTasks[e.icon].scenarios.flat(),...expertTasks[e.icon].examples,...expertSkills(e).map(skill=>skill.name)].join(" ").toLocaleLowerCase().includes(term));
   if(sort==="最新") experts.sort((a,b)=>b.updated.localeCompare(a.updated));
   function choice(label,current,change) {
     return h.jsx("button",{type:"button","aria-pressed":current===label,onClick:()=>change(label),children:label},label);
@@ -502,15 +528,17 @@ function ExpertGallery({onSummon,category,setCategory,sort,setSort}) {
           ]}),
           h.jsx(c$,{children:h.jsx("button",{type:"button",className:"expert-summon","aria-label":"召唤"+expert.name,onClick:()=>onSummon(expert),children:"召唤"})})
         ]}),
-        h.jsx(Zs,{children:h.jsx(rl,{children:expert.description})})
+        h.jsxs(Zs,{children:[h.jsx(rl,{children:expert.description}),h.jsxs("span",{className:"expert-count",children:[h.jsx(ExpertBolt,{}),expertSkills(expert).length+"个技能"]})]})
       ]},expert.name)
     )}),
     selected && h.jsx(ExpertDialog,{expert:selected,onDismiss:()=>select(null),onSummon})
   ]});
 }
-function summonExpertDraft(previous,expert) {
+function summonExpertDraft(previous,lastExample,nextExample) {
   const body=previous.replace(/^请以（(?:产业研究|政策研究|风险评估|竞争格局分析)专家）的身份，/,"");
-  return "请以（"+expert.name+"）的身份，"+body;
+  if(lastExample && body.includes(lastExample)) return body.replace(lastExample,()=>nextExample);
+  if(body.includes(nextExample)) return body;
+  return body ? body+"\n"+nextExample : nextExample;
 }
 function SkillCategoryStrip({strip, children, label="技能分类"}) {
   y.useLayoutEffect(()=>{
@@ -2707,7 +2735,8 @@ function toggleTemplateMode(enabled) {
   if (!enabled && previous.tpl) templateToast("已关闭运用模板，并移除「"+previous.templateName+"」",true);
 }
 const [activeExpert,setActiveExpert]=y.useState(null);
-y.useEffect(()=>{setActiveExpert(null)},[uploadContext]);
+const lastExpertExample=y.useRef("");
+y.useEffect(()=>{setActiveExpert(null);lastExpertExample.current=""},[uploadContext]);
 const [expertCategory,setExpertCategory]=y.useState("全部");
 const [expertSort,setExpertSort]=y.useState("综合");
 function applyTemplate(item, origin) {
@@ -2986,12 +3015,11 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
       onRemove:token=>setResearch(previous=>removeResearchToken(previous,token))}),workflowActive:r,sessionHeader,outlineActive:r && !n?.agentVisualization && c.reports.some(report=>report.id===n?.sessionId && report.session?.state?.phase==="outline-review"),libraryPage,onAction:Vn,prompt:v,setPrompt:editPrompt,model:C || (modelSelection.options.length ? "请重新选择模型" : "暂无可用模型"),modelRequired:!C,project:A,projectMode:_,collapsed:I,closedGroups:me,selectedReport:X,generating:be,mobile:U,projectTree:h.jsx(s$,{workspace:c,closedGroups:me,selectedReport:libraryPage ? null : activeReportId,currentFolderId:libraryPage ? null : activeFolderId,projectMode:_,onAction:Vn,onMore:ga,onMove:Oa}),renderDropdown:(te,pe)=>te==="skills" ? h.jsx(ComposerSkillPicker,{trigger:pe,taskSkills,onChange:setTaskSkill,onGallery:()=>openLibrary("skills")})
   :te==="model" ? h.jsx(WorkbenchModelPicker,{trigger:pe,selection:modelSelection})
   :h.jsx(r$,{kind:te,trigger:pe,options:d,value:A,onChange:_e=>An(te,_e),onCreateProject:ma}),renderComposer:te=>h.jsx(I9,{disabled:r,children:te}),background:h.jsx("div",{className:"galaxy-backdrop","aria-hidden":"true",children:h.jsx(lO,{density:1.1,glowIntensity:.42,flareIntensity:1.7,starSpeed:0,mouseRepulsion:!0,clickWarp:!0,starColors:[],hueShift:140,saturation:1,starSize:.55,twinkleIntensity:.3,speed:1,rotationSpeed:.1,layers:3,direction:"forward",repulsionStrength:2,mouseInteraction:!0,intro:!0,lightMode:!0})}),expertGallery:h.jsx(ExpertGallery,{category:expertCategory,setCategory:setExpertCategory,sort:expertSort,setSort:setExpertSort,onSummon:(expert,example)=>{
+    const nextExample=example || expertTasks[expert.icon].examples[0];
+    const lastExample=lastExpertExample.current;
+    lastExpertExample.current=nextExample;
     setActiveExpert(expert);
-    b(previous=>{
-      const draft=summonExpertDraft(previous,expert);
-      if(!example || draft.includes(example)) return draft;
-      return draft+(draft.endsWith("，")?"":"\n")+example;
-    });
+    b(previous=>summonExpertDraft(previous,lastExample,nextExample));
     showComposer();
   }}),skillGallery:h.jsx(SkillGallery,{taskSkills,onChangeSkill:setTaskSkill,onApplySkill:applyComposerSkill,onUseExample:useSkillExample}),
     composerAddMenu:h.jsx(ComposerAddMenu,{
