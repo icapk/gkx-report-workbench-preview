@@ -223,7 +223,7 @@ export function createResearchControls(React, createPortal) {
   }
 
   return function ResearchControls({value,onChange,onOpenKnowledge,onBusyChange,openRequest,onRequestHandled,
-    localUploadRef,hideTrigger=false,returnFocusRef,onComposerUploadsChange}) {
+    localUploadRef,externalDropRef,onDropAttached,hideTrigger=false,returnFocusRef,onComposerUploadsChange}) {
     const data = normalizeResearch(value);
     const current = useRef(data), received = useRef(value), changed = useRef(onChange);
     if (received.current !== value) {
@@ -248,7 +248,7 @@ export function createResearchControls(React, createPortal) {
     const wrapper = useRef(null), fileInput = useRef(null), processing = useRef(false);
     const uploads = useRef(new Map()), uploadCallbacks = useRef(null);
     const [uploadRows,setUploadRows] = useState([]);
-    uploadCallbacks.current = {onBusyChange,onComposerUploadsChange};
+    uploadCallbacks.current = {onBusyChange,onComposerUploadsChange,onDropAttached};
     const dialogOpener = useRef(null);
     const live = useRef(true);
     const [dropSurface,setDropSurface] = useState(null), [composerDrag,setComposerDrag] = useState(false);
@@ -386,7 +386,8 @@ export function createResearchControls(React, createPortal) {
         } else {
           updateResearch(previous=>({...previous,attachments:[...previous.attachments,item]}));
           uploads.current.delete(item.id);
-          if (task.direct) setComposerFeedback({text:"已添加「"+item.name+"」",complete:true});
+          if (task.fromDrop && uploadCallbacks.current.onDropAttached) uploadCallbacks.current.onDropAttached(item);
+          else if (task.direct) setComposerFeedback({text:"已添加「"+item.name+"」",complete:true});
         }
       } catch(error) {
         if (controller.signal.aborted || !live.current) return;
@@ -399,13 +400,13 @@ export function createResearchControls(React, createPortal) {
       publishUploads();
     }
 
-    function addFiles(files,direct=false) {
+    function addFiles(files,direct=false,fromDrop=false) {
       if (!files.length) return;
       const reserved=reservedAttachments(), accepted=[], errors=[];
       setFeedback("");setComposerFeedback(null);
       for(const file of files) {
         const message=fileProblem(file,reserved);
-        const task={direct,file:message?null:file,controller:null};
+        const task={direct,fromDrop,file:message?null:file,controller:null};
         task.row={id:crypto.randomUUID(),name:file.name,size:file.size,type:extension(file.name),
           state:message?"failed":"pending",message:message||undefined,remove:()=>removeUpload(task)};
         uploads.current.set(task.row.id,task);
@@ -419,6 +420,14 @@ export function createResearchControls(React, createPortal) {
     }
     const upload = useRef(addFiles);
     upload.current = addFiles;
+
+    React.useImperativeHandle(externalDropRef,()=> (files,transfer) => {
+      if (transfer && containsDirectory(transfer)) {
+        setComposerFeedback({text:folderUploadIssue,error:true,complete:true});
+        return;
+      }
+      upload.current(files,true,true);
+    },[]);
 
     function chooseFiles(event, direct=false) {
       const input = event.currentTarget;
@@ -468,7 +477,7 @@ export function createResearchControls(React, createPortal) {
         if (event.type === "dragover") event.dataTransfer.dropEffect="none";
         reset();
       }
-      const listeners = {dragenter:enter, dragleave:leave, dragover:over, drop};
+      const listeners = externalDropRef ? {} : {dragenter:enter, dragleave:leave, dragover:over, drop};
       for (const [name,handler] of Object.entries(listeners)) surface.addEventListener(name,handler);
       window.addEventListener("dragover",avoidNavigation);
       window.addEventListener("drop",avoidNavigation);

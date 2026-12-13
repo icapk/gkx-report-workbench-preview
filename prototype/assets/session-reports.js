@@ -43,6 +43,67 @@
   function writingLocked(report) {
     return finishedWriting(report) || report?.session?.state?.phase === 'executing';
   }
+  // Both sidebar views render the saved run. A previous draft or an unread
+  // notification by itself says nothing about what the current run needs.
+  function sidebarStatus(report, now = Date.now()) {
+    const session = report.session;
+    const state = session?.state;
+    const phase = state?.phase;
+    const snapshot = session?.visualizationSnapshot;
+    const progress = state?.executionProgress ?? report.progress;
+    function status(kind, detail) {
+      // A percentage update is not a new notification. A different run, round
+      // or action (e.g. outline preparation -> review) is.
+      const key = JSON.stringify([session?.runId ?? report.publishedReport?.revision, phase, state?.round, kind]);
+      const dot = kind === 'complete' ? Boolean(report.notified) : report.seenStatus !== key;
+      return {kind, detail, key, dot};
+    }
+    if (phase === 'cancelled') return status('cancelled', '已取消');
+    if (finishedWriting(report)) return status('complete', '已完成');
+
+    if (phase === 'executing' || (!session && Number.isFinite(progress) && progress < 100 && (progress > 0 || report.generated))) {
+      const percent = Number.isFinite(progress) ? Math.min(99, Math.max(0, Math.floor(progress))) : null;
+      const detail = percent == null ? '' : ' · ' + percent + '%';
+      if (snapshot?.timeline?.tail) {
+        return snapshot.time >= snapshot.timeline.end - 1e-9
+          ? status('stopped', '已停止' + detail)
+          : status('stopping', '正在停止' + detail);
+      }
+      if (session?.executionPausedAt != null) return status('paused', '生成已暂停' + detail);
+      return {...status('running', '报告生成中' + detail), progress:percent};
+    }
+    switch (phase) {
+      case 'processing':
+        return status('running', '正在分析研究需求');
+      case 'questions':
+        return status('input', '待补充研究需求');
+      case 'round-review':
+        return status('review', '待确认本轮澄清结果');
+      case 'final-review':
+      case 'final-edit':
+        return status('review', '待确认研究需求');
+      case 'outline-review': {
+        // The interactive flow stores timeline time, the classic flow a wall-clock deadline.
+        const outline = snapshot?.timeline?.segs?.find(segment => segment.ev === 'outline');
+        const preparing = outline && snapshot.time < outline.t0 + (outline.t1 - outline.t0) * .6;
+        if (state.definition?.outlineConfirmed) return status('running', '正在启动报告生成');
+        if (preparing || state.outlineReadyAt > now) return status('running', '正在生成报告大纲');
+        return status('review', '待确认报告大纲');
+      }
+      default:
+        return null;
+    }
+  }
+  function markStatusRead(id, key) {
+    if (!key) return;
+    const workspace = load(), report = row(workspace, id);
+    const status = report && sidebarStatus(report);
+    if (!status?.dot || status.key !== key) return;
+    report.seenStatus = key;
+    report.notified = false;
+    // Opening a report must not change its position in "最近报告".
+    try { write(workspace); } catch { /* Leave the reminder intact if storage is full. */ }
+  }
   function sameRequest(input,report,workspace) {
     const fileKeys = files => files.map(file=>[file.id || '',file.name || '',file.text || '',file.source || '']);
     const previous = makeLaunch(workspace,report);
@@ -68,7 +129,8 @@
       template: report.template || report.draft?.template || '不使用模板', templateSpec: report.templateSpec,
       template_id: report.template_id, template_version: report.template_version,
       ...window.WorkbenchSkills.taskSkillFields(report.skills, report.skillSnapshots),
-      sourceTaskId: report.id, sessionId: report.id, runId: report.session?.runId
+      sourceTaskId: report.id, sessionId: report.id, runId: report.session?.runId,
+      agentVisualization: report.session?.agentVisualization
     };
   }
   function answerText(answer) {
@@ -114,7 +176,7 @@
     const files = input.attachments || [];
     const report = {
       ...previous, ...input, id, type:input.type || source?.type || '战略分析报告', title:previous?.title || caption.slice(0,40),
-      folderId:project.id, progress:0, updatedAt:ts,
+      folderId:project.id, progress:0, notified:false, updatedAt:ts,
       attachments:files.filter(file=>file.source!=='knowledge'),
       knowledgeFiles:files.filter(file=>file.source==='knowledge'),
       session:{runId:crypto.randomUUID(), startedAt:ts, edits:[], historyBefore:previous ? timeline(previous,previous.session?.state) : []}
@@ -122,6 +184,9 @@
     delete report.sourceTaskId;
     delete report.sessionId;
     delete report.runId;
+    delete report.agentVisualization;
+    delete report.seenStatus;
+    if (input.agentVisualization) report.session.agentVisualization = input.agentVisualization;
     if (confirmedState) {
       if (confirmedState.phase !== 'outline-review' || !confirmedState.definition?.consent) throw new Error('研究需求尚未确认');
       report.session.state = pack(confirmedState);
@@ -164,7 +229,11 @@
     return {...content,sessionId:id,projectId:report.folderId,projectTitle,type:report.type,
       date:report.updatedAt || null,revision:'original',history:timeline(report,null)};
   }
-  function save(launch,state) {
+  function visualizationSnapshot(launch) {
+    const session = row(load(), launch.sessionId)?.session;
+    return session?.runId === launch.runId ? session.visualizationSnapshot : null;
+  }
+  function save(launch,state,visualizationSnapshot) {
     if (!launch?.sessionId || !launch.runId) return true;
     const workspace = load(), report = row(workspace,launch.sessionId);
     if (!report || report.session?.runId !== launch.runId) return false;
@@ -172,7 +241,13 @@
     const before = session.state;
     if (finishedWriting(report)) return state.phase === 'complete';
     if (before?.phase === 'cancelled') return false;
-    if (before?.phase === 'executing') {
+    if (visualizationSnapshot && session.agentVisualization) {
+      if (['executing','complete'].includes(state.phase) && !state.definition?.outlineConfirmed) return false;
+      if (before?.phase === 'executing' && !['executing','complete'].includes(state.phase)) return false;
+      session.visualizationSnapshot = visualizationSnapshot;
+      if (state.phase === 'complete') session.executionDurationMs = visualizationSnapshot.executionDurationMs;
+      if (state.phase === 'executing' && !session.executionStartedAt) session.executionStartedAt = Date.now();
+    } else if (before?.phase === 'executing') {
       if (!['executing','complete'].includes(state.phase) || !isGenerating(report)) return false;
       const clock = runningClock(report, Date.now());
       if (clock.progress <= (before.executionProgress || 0) && clock.progress < 100) return true;
@@ -189,14 +264,14 @@
       state = {...state, executionProgress:0};
     } else if (state.phase === 'complete') return false;
     const next = pack(state);
-    if (JSON.stringify(before) === JSON.stringify(next)) return true;
+    if (!visualizationSnapshot && JSON.stringify(before) === JSON.stringify(next)) return true;
     if (before?.phase === 'outline-review' && !['outline-review','executing'].includes(state.phase)) return false;
     if (before?.phase === 'final-edit' && state.phase === 'processing' && state.processReason === 'edit') {
       const label = before.fields.find(f=>f.id===before.editId)?.name || '任务信息';
       report.session.edits.push(label+'：'+before.editText);
     }
     report.session.state = next;
-    report.updatedAt = state.phase === 'complete'
+    report.updatedAt = state.phase === 'complete' && !session.agentVisualization
       ? session.executionStartedAt + (session.executionDurationMs || oldGenerationDuration) : Date.now();
     report.progress = state.executionProgress || 0;
     if (state.definition?.consent && (before?.phase !== 'executing' || state.phase === 'complete')) {
@@ -213,11 +288,13 @@
         report.publishedReport = {...content,revision:launch.runId,date:report.updatedAt,type:report.type,
           history:timeline(report,state),sourceDetails:[...filesFor(report), ...(definition.outlineSettings?.files || [])].map(file=>({title:file.name,text:file.text || ''}))};
         report.generated = true;
+        report.notified = true;
       }
     }
+    if (report.seenStatus && report.seenStatus !== sidebarStatus(report)?.key) delete report.seenStatus;
     try { write(workspace); }
     catch { return false; }
-    if (state.phase === 'executing') scheduleClock();
+    if (state.phase === 'executing' && !session.agentVisualization) scheduleClock();
     // Background progress on a seeded example must not replace the user's last task.
     if (!session.historyExample && state.definition?.consent && (before?.phase !== 'executing' || state.phase === 'complete')) {
       try {
@@ -231,6 +308,7 @@
     const workspace = load(), report = row(workspace,launch?.sessionId);
     if (!report || report.session?.runId !== launch.runId || report.session.state?.phase !== 'outline-review') return false;
     report.session.state = {...report.session.state, phase:'cancelled'};
+    delete report.seenStatus;
     report.updatedAt = Date.now();
     try { write(workspace); return true; }
     catch { return false; }
@@ -238,7 +316,7 @@
   function isGenerating(report) {
     const session = report.session;
     const state = session?.state;
-    return !finishedWriting(report) && state?.phase === 'executing' && state.definition?.consent === true &&
+    return !session?.agentVisualization && !finishedWriting(report) && state?.phase === 'executing' && state.definition?.consent === true &&
       (state.definition.outlineConfirmed === true ||
        (session.executionDurationMs == null && state.definition.outlineConfirmed == null));
   }
@@ -287,6 +365,7 @@
         delete session.executionPausedAt;
       }
       report.progress = session.state.executionProgress = clock.progress;
+      delete report.seenStatus;
       report.updatedAt = now;
       write(workspace);
       if (!paused) scheduleClock();
@@ -315,6 +394,11 @@
     await updateClocks();
     scheduleClock();
   }
+  // The status reference renders fixed examples and never loads the user's workspace.
+  if (document.currentScript.dataset?.statusPreview !== undefined) {
+    window.sessionReports = {sidebarStatus};
+    return;
+  }
   window.addEventListener('DOMContentLoaded',resumeClock,{once:true});
   window.addEventListener('pageshow',resumeClock);
   document.addEventListener('visibilitychange',() => { if (!document.hidden) resumeClock(); });
@@ -338,7 +422,7 @@
   function sessionView(id) {
     const generation=generationFor(id);
     if (!generation) return null;
-    if (generation.phase === 'executing') return 'generating';
+    if (generation.phase === 'executing') return row(load(), id)?.session?.agentVisualization ? 'clarification' : 'generating';
     if (generation.phase === 'complete') return 'report';
     if (generation.phase === 'cancelled') return 'compose';
     if (generation.phase === 'idle') return getReport(id) ? 'report' : null;
@@ -379,5 +463,5 @@
     sessionStorage.removeItem('gkx-writing-prototype:clarification-launch');
     return navigate('compose',id);
   }
-  window.sessionReports = {normalizeWorkspace,resumeGeneration:scheduleClock,setGenerationPaused,begin,save,cancelOutline,restore,getReport,generationFor,launchFor,openSession,returnToSession,showReport,again,openProject,embeddedUrl,readRoute,hashFor,sessionView,routeId,sessionHash,writingLocked,finishedWriting,sameRequest,historyFor:timeline};
+  window.sessionReports = {normalizeWorkspace,resumeGeneration:scheduleClock,setGenerationPaused,begin,save,cancelOutline,restore,visualizationSnapshot,getReport,generationFor,launchFor,openSession,returnToSession,showReport,again,openProject,embeddedUrl,readRoute,hashFor,sessionView,routeId,sessionHash,writingLocked,finishedWriting,sidebarStatus,markStatusRead,sameRequest,historyFor:timeline};
 })();
