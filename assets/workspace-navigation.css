@@ -16,9 +16,6 @@
 }
 .strategy-workspace .writing-scroll-content[data-session-pane] > .home-workflow-slot { min-height: 0; }
 .workspace-crumb-row { display: flex; align-items: center; min-width: 0; max-width: 100%; flex: none; }
-.workspace-crumb-row > [data-node-id="1:63"] { min-width: 0; color: #758194; }
-.workspace-crumb-row .workbench-pane-path { min-width: 0; }
-.workspace-crumb-row button, .workspace-crumb-row strong { white-space: nowrap; }
 .strategy-workspace [data-node-id="1:62"] { gap: 12px; }
 .workspace-project-toggle {
   display: inline-flex;
@@ -42,8 +39,8 @@
   background: #eaf1ff;
   font-weight: 500;
 }
-.workspace-back { color: var(--color-primary); cursor: pointer; }
-.workspace-back:hover { text-decoration: underline; }
+.workspace-back { color: inherit; font: inherit; cursor: pointer; }
+.workspace-back:is(:hover, :focus-visible) { color: var(--color-primary); }
 .workspace-back:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 1px;
@@ -52,9 +49,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+  color: #5d6d83;
   font-size: 12px;
+  font-weight: 400;
   line-height: 20px;
 }
+.workspace-crumb-project { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .strategy-crumb-divider { color: #96a3b6; }
 .strategy-workspace [data-node-id="1:62"] [aria-current="page"] { color: var(--color-text); font-weight: 500; }
 

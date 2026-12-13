@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'">
+  <title>报告状态预览｜战略报告创作</title>
+  <link rel="icon" href="./assets/portal-brand.png">
+  <link rel="stylesheet" href="./assets/FlowRouter-BiiN3n4-.css?v=f4c7de09b959">
+  <link rel="stylesheet" href="./assets/writing-projects.css?v=5cd15be2181e">
+  <script src="./assets/skill-catalog.js?v=63b1e1c83bf6"></script>
+  <script src="./assets/session-reports.js?v=3b6c861ebb49" data-status-preview></script>
+  <script type="module" src="./assets/report-status-preview.js?v=cc0ab8bf1c7c"></script>
+  <style>
+    body { background: #eef5ff; color: #1d293b; font: 14px/1.5 "Microsoft YaHei",sans-serif; overflow: auto; }
+    main { width: min(100% - 40px, 1000px); margin: 0 auto; padding: clamp(18px,4vh,44px) 0; }
+    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    h1 { font-size: 23px; font-weight: 600; letter-spacing: .4px; }
+    header a, .reset { color: #165dff; cursor: pointer; font-size: 13px; }
+    header a:hover, .reset:hover { text-decoration: underline; }
+    main > p { color: #566981; font-size: 13px; }
+    .key { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; margin: 20px 0 12px; color: #364a64; font-size: 13px; }
+    .key > span { display: inline-flex; align-items: center; gap: 2px; }
+    .reset { margin-left: auto; }
+    .sheet { border-radius: 14px; background: white; overflow: hidden; border: 1px solid #dce7f6; box-shadow: 0 6px 28px #19497807; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+    th, td { padding: 7px 20px; height: 42px; text-align: left; vertical-align: middle; }
+    thead th { background: #f8faff; font-size: 13px; font-weight: 500; color: #53657d; }
+    tr > :first-child { width: 236px; background: #f3f8fe; border-right: 1px solid #e5ecf5; }
+    tbody tr { border-top: 1px solid #eff3f9; }
+    tbody tr:hover > * { background: #eaf2ff; }
+    tbody th { width: 180px; font-weight: 500; }
+    tbody td:last-child { color: #4e5e73; }
+    tbody td:first-child { padding-block: 4px; }
+    .sample-row { cursor: pointer; width: 188px; min-height: 32px; display: flex; align-items: center; gap: 5px; justify-content: space-between; }
+    @media (hover: hover) {
+      .sample-row:hover .writing-report-state { display: none; }
+    }
+    @media (max-width: 720px) {
+      main { width: calc(100% - 20px); }
+      h1 { font-size: 20px; }
+      thead { display: none; }
+      tbody tr { display: grid; grid-template-columns: minmax(0,1fr) auto; }
+      tbody tr > :first-child { width: auto; background: none; border: 0; }
+      .sample-row { width: min(100%,188px); }
+      .sample-row > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      th, td { height: auto; padding: 10px 12px 4px; }
+      tbody th { width: auto; text-align: right; }
+      tbody td:last-child { grid-column: 1 / -1; padding: 2px 12px 10px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>报告状态预览</h1><a href="./">返回工作台 →</a></header>
+    <p>悬停左侧报告可暂时隐藏圆点，点击模拟已读。进入新阶段后会再次提醒。这里的操作不会改动你的报告。</p>
+    <div id="examples"></div>
+  </main>
+</body>
+</html>
