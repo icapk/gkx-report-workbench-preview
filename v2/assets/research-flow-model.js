@@ -153,6 +153,47 @@ function cityResearchFlow({title, reportId, records, discussions, chapters, prog
     : '模拟写作按顺序推进，选择环节可查看该步的任务和材料。'};
 }
 
+function writingRunView(model, definition, {qualityStatus,report,writingRun}) {
+  if (!writingRun && !report?.writingReview) return model;
+  const preflight = [];
+  if (definition.consent) preflight.push({
+    id:'clarification', title:'确认写作需求', state:'done',
+    summary:'已确认研究目标、范围和读者',
+    items:list(definition.fields).filter(field=>text(field?.value)).map(field=>field.name+' · '+field.value),
+  });
+  if (definition.outlineConfirmed) preflight.push({
+    id:'outline', title:'确认文章大纲', state:'done',
+    summary:'已确认 '+list(definition.outline).length+' 个章节',
+    items:titles(definition.outline),
+  });
+  const phases = {
+    reviewing:['active','审查中','按验收标准逐项核对工作稿。'],
+    revising:['active','修订中','写作智能体按已采纳的意见修订，随后复查。'],
+    decision:['active','待确认修改','初审意见已分级，等待确认要采纳的意见。'],
+    incomplete:['active','可重试','本轮审查尚未完成，可按当前稿重试。'],
+    delivered:['done','已通过','必须修改项已解决，可查看模拟交付结果。'],
+    blocked:['done','需补证或修订','两次修订后仍有遗留项，当前可查看阶段稿。'],
+  };
+  const phase = phases[qualityStatus?.phase] || (model.complete
+    ? ['active','待审查','工作稿已生成，准备进行质量审查。']
+    : ['pending','待开展','工作稿生成后进行质量审查。']);
+  const quality = {id:'acceptance',title:'质量审查',state:phase[0],statusLabel:phase[1],summary:phase[2]};
+  const delivered = qualityStatus?.phase === 'delivered';
+  const delivery = {
+    id:'delivery', title:'报告交付', state:delivered ? 'done' : 'pending',
+    statusLabel:delivered ? '已达标' : qualityStatus?.phase === 'blocked' ? '阶段稿' : '待开展',
+    summary:delivered ? '验收通过，已生成模拟交付稿。' : qualityStatus?.phase === 'blocked'
+      ? '阶段稿记录已完成的工作和待补证据。' : '通过质量审查后生成成稿。',
+  };
+  const stages = model.stages.map(stage => {
+    if (stage.id === 'quality') return {...stage,title:'案例复核'};
+    if (stage.id === 'final') return {...stage,title:'编排工作稿',
+      summary:model.complete ? '已按大纲生成工作稿。' : '汇总决策摘要、行动安排和官方资料。'};
+    return stage;
+  });
+  return {...model,stages:[...preflight,...stages,quality,delivery]};
+}
+
 export function buildResearchFlow(input = {}) {
   const report = input.report || {};
   const definition = input.definition || report.taskDefinition || report.draft?.taskDefinition || report.session?.state?.definition || {};
@@ -199,15 +240,19 @@ export function buildResearchFlow(input = {}) {
     const demo = window.cityLogisticsDemo || window.parent.cityLogisticsDemo;
     const records = definition.researchStages || demo?.researchStages;
     if (Array.isArray(records) && records.length) {
-      return cityResearchFlow({title, reportId:report.sessionId || report.id || input.sessionId || demoCaseId,
+      const model = cityResearchFlow({title, reportId:report.sessionId || report.id || input.sessionId || demoCaseId,
         records, discussions:demo?.discussions, chapters:outlineRows, progress, complete, review:input.review});
+      return writingRunView(model,definition,input);
     }
   }
   if (demoCaseId === 'sz-blood-network-2024') {
     // Detail renders inside the same-origin workbench frame. Both views use the shared case.
     const demo = window.bloodNetworkDemo || window.parent.bloodNetworkDemo;
-    if (demo) return bloodResearchFlow({demo,title,goal,chapterPlan,complete,position,progress,
-      review:input.review,reportId:report.sessionId || report.id || demoCaseId});
+    if (demo) {
+      const model = bloodResearchFlow({demo,title,goal,chapterPlan,complete,position,progress,
+        review:input.review,reportId:report.sessionId || report.id || input.sessionId || demoCaseId});
+      return writingRunView(model,definition,input);
+    }
   }
   const taskItems = [scope && '范围：'+scope, reader && '读者：'+reader].filter(Boolean);
   const outlineName = confirmed ? '已确认大纲' : '留存大纲';
@@ -280,5 +325,6 @@ export function buildResearchFlow(input = {}) {
   const progressNote = complete
     ? '按本报告留存的材料、审阅示例和成稿显示各环节状态。'
     : '研究环节随本次章节写作进度展示。';
-  return {title,stages,progress,complete,progressNote};
+  return writingRunView({title,stages,progress,complete,progressNote,
+    reportId:report.sessionId || report.id || input.sessionId},definition,input);
 }

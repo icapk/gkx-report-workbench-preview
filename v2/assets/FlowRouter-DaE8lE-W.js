@@ -1,5 +1,5 @@
 import {renderVersionPicker} from "../../preview-versions.js?v=2f23ec3ca66f";
-import {createGeneration, createSessionPane} from "./session-pane.js?v=94cc77b7089a";
+import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=s1-toolbar-20261211";
 import {createOutlineReview} from "./outline-review.js?v=05b5b433ee61";
 import {createKnowledgeLibrary} from "./knowledge-library.js?v=9ff6c6e29980";
 import {lookupTemplate} from "./template-library.js?v=88ba6a39fbc1";
@@ -273,7 +273,7 @@ function WorkbenchModelPane() {
   },[]);
   return h.jsx("section",{id:"model-management-view","aria-label":"模型管理",ref:host});
 }
-function tO({onAction:t,prompt:n,setPrompt:r,model:o,modelRequired,project:c,category:u,projectMode:m,collapsed:v,closedGroups:b,selectedReport:g,resourceFeedback:x,generatedReport:S,background:C,renderDropdown:z,renderComposer:E,projectTree:T,generating:A,mobile:R,sessionHeader,outlineActive,libraryPage,libraryContent,workflowActive:M=!1,renderTokens,quickEntryAvailable}){const _=w6();
+function tO({onAction:t,prompt:n,setPrompt:r,model:o,modelRequired,project:c,category:u,projectMode:m,collapsed:v,closedGroups:b,selectedReport:g,resourceFeedback:x,generatedReport:S,background:C,renderDropdown:z,renderComposer:E,projectTree:T,generating:A,mobile:R,sessionHeader,outlineActive,libraryPage,libraryContent,workflowActive:M=!1,renderTokens,quickEntryAvailable,goalControl}){const _=w6();
 const workflowOrLibrary = M || Boolean(libraryPage);
   const dockedClarification = M && !sessionHeader && !libraryPage;
 const projectsExpanded=R ? v : !v;
@@ -281,24 +281,10 @@ const toggleLabel=projectsExpanded ? "收起项目列表" : "展开项目列表"
 const tabsId=y.useId();
 const quickEntry = quickEntryAvailable && !workflowOrLibrary && window.cityLogisticsDemo;
 const promptInput = y.useRef(null);
-y.useEffect(() => {
-  if (!quickEntry || n || A) return;
-  function fillHoveredPrompt(event) {
-    if (event.key !== "Enter" || event.defaultPrevented || event.repeat || event.isComposing ||
-        event.keyCode === 229 || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
-    const input = promptInput.current;
-    const focus = document.activeElement;
-    if ((focus !== document.body && focus !== document.documentElement) ||
-        !input || input.value || !input.matches(":hover")) return;
-    const modal = document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]');
-    if (Array.from(modal).some(element => element.getClientRects().length > 0)) return;
-    event.preventDefault();
-    input.focus({preventScroll:true});
-    r(quickEntry.prompt);
-  }
-  document.addEventListener("keydown",fillHoveredPrompt);
-  return () => document.removeEventListener("keydown",fillHoveredPrompt);
-},[quickEntry,n,A,r]);
+function fillExample() {
+  r(quickEntry.prompt);
+  promptInput.current?.focus({preventScroll:true});
+}
 const sendDisabled = !n.trim() || A || modelRequired;
 function sendPrompt() {
   if (!sendDisabled) t("send", "");
@@ -307,12 +293,7 @@ function handlePromptKeyDown(event) {
   if (event.key !== "Enter" || event.shiftKey || event.altKey) return;
   if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
   event.preventDefault();
-  if (event.repeat) return;
-  if (!n && quickEntry && !event.ctrlKey && !event.metaKey) {
-    r(quickEntry.prompt);
-    return;
-  }
-  sendPrompt();
+  if (!event.repeat) sendPrompt();
 }
 function handleTabKey(event) {
   const next=event.key==="Home" ? "项目" : event.key==="End" ? "最近" :
@@ -329,7 +310,7 @@ return y.useEffect(()=>{
   if(panel && workflowOrLibrary){panel.scrollTop=0;panel.dataset.resourceSticky="false";}
 },[workflowOrLibrary,libraryPage]),h.jsxs("div",{className:"strategy-workspace bg-[#d8e7fc] relative size-full","data-workspace-view":libraryPage?"library":"report","data-node-id":"1:60","data-name":"高端智库","data-collapsed":v,"data-project-mode":m,children:[h.jsxs("main",{className:"absolute backdrop-blur-[8px] bg-[rgba(255,255,255,0.48)] border border-solid border-white content-stretch flex flex-col gap-[12px] h-[903px] items-start left-[200px] pb-[16px] pt-[12px] px-[16px] rounded-[8px] top-[61px] w-[1704px]","data-node-id":"1:61",children:[h.jsxs("nav",{"aria-label":"面包屑","data-node-id":"1:62",className:"workspace-crumb-row",children:[
  projectToggle, outlineActive ? h.jsx("div",{className:"outline-page-crumb",children:h.jsx(ReportCreationCrumbs,{})}) : h.jsxs("div",{"data-node-id":"1:63",children:[
-  (libraryPage || M) ? h.jsx("button",{type:"button",className:"workspace-back",onClick:()=>t("returnToComposer"),children:"报告创作"})
+  (libraryPage || M) ? h.jsx("button",{type:"button",className:"workspace-back",onClick:()=>t("returnToComposer"),children:"返回创作"})
      : h.jsx("span",{children:"战略报告创作"}),
   h.jsx("span",{className:"strategy-crumb-divider","aria-hidden":true,children:"/"}),
   libraryPage ? h.jsx("strong",{"aria-current":"page",children:libraryPage==="models" ? "模型管理" : "知识库"})
@@ -347,7 +328,10 @@ return y.useEffect(()=>{
       h.jsx("div", {id: "home-conversation-history", className: "home-conversation-history"}),
       h.jsx("div", {id: "white-clarification-dock", className: "white-clarification-dock"})
     ]
-  }),h.jsx("div",{id:"home-workflow-slot",className:"home-workflow-slot"}),C,h.jsxs("div",{className:"absolute content-stretch flex flex-col gap-[28px] items-start leading-[0] left-[780px] top-[228px] w-[800px]","data-node-id":"1:270",children:[h.jsx("div",{className:"grid-rows-[max-content] inline-grid place-items-start relative shrink-0 w-full","data-node-id":"1:76",children:h.jsxs("div",{className:"[word-break:break-word] col-1 content-stretch flex flex-col gap-[8px] items-center justify-center ml-0 mt-0 not-italic relative row-1 w-full whitespace-nowrap","data-node-id":"1:77",children:[h.jsxs("p",{className:"font-medium leading-[0] relative shrink-0 text-[#1d2129] text-[0px]","data-node-id":"1:78",children:[h.jsx("span",{className:"leading-[28px] text-[20px]",children:"让每一项战略判断，都有"}),h.jsx(y6,{})]}),h.jsx("p",{className:"font-normal leading-[22px] relative shrink-0 text-[#86909c] text-[14px]","data-node-id":"1:79",children:"整合权威数据、系统分析结论与专业方法，支持可追溯、可审阅的战略报告创作"})]})}),h.jsx("div",{className:"grid-cols-[max-content] grid-rows-[max-content] inline-grid place-items-start relative shrink-0","data-node-id":"1:269",children:h.jsxs("div",{className:"bg-[#f2f3f5] col-1 content-stretch flex flex-col gap-[6px] items-start ml-0 mt-0 pb-[4px] pt-[6px] px-[4px] relative rounded-[16px] row-1 w-[800px]","data-node-id":"7:26",children:[z("project",h.jsxs("button",{type:"button",className:"content-stretch flex gap-[8px] items-center px-[8px] py-[3px] relative rounded-[8px] shrink-0","data-node-id":"1:260",children:[h.jsx("div",{className:"relative shrink-0 size-[20px]","data-node-id":"1:261","data-name":"文件夹",children:h.jsx("img",{alt:"",className:"project-folder-image",src:Lw})}),h.jsx("div",{className:"[word-break:break-word] flex flex-col font-normal justify-center not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:267",children:h.jsx("p",{className:"leading-[22px]",children:c})})]})),h.jsx("div",{className:"grid-cols-[max-content] grid-rows-[max-content] inline-grid place-items-start relative shrink-0","data-node-id":"1:304",children:E(h.jsxs("div",{className:"bg-white border border-[#e5e6eb] border-solid col-1 content-stretch flex flex-col h-[128px] items-start justify-between ml-0 mt-0 p-[12px] relative rounded-[12px] row-1 w-[792px]","data-node-id":"7:25",children:[h.jsxs("div",{className:"composer-entry-line","data-node-id":"7:63",children:[renderTokens,h.jsx("textarea",{ref:promptInput,"data-node-id":"7:62","aria-label":"报告需求",value:n,onChange:L=>r(L.target.value),onKeyDown:handlePromptKeyDown,placeholder:quickEntry ? "示例："+(quickEntry.question || quickEntry.prompt.match(/^[^？。\n]+[？。]?/)?.[0] || quickEntry.title)+" 按 Enter 填入" : "示例：分析深圳低空经济产业链现状，识别未来三年值得重点布局的方向，并提出产业培育建议",rows:3,className:"prompt-input font-normal leading-[22px] text-[#1d2129] text-[14px]"})]}),h.jsxs("div",{className:"content-stretch flex items-center justify-between relative shrink-0 w-[768px]","data-node-id":"1:334",children:[h.jsxs("div",{className:"content-stretch flex gap-[16px] items-center relative shrink-0","data-node-id":"1:333",children:[z("skills",h.jsxs("button",{type:"button",className:"content-stretch flex gap-[4px] items-center px-[4px] py-[3px] relative rounded-[8px] shrink-0","data-node-id":"1:324",children:[h.jsx("div",{className:"relative shrink-0 size-[16px]","data-node-id":"4:26","data-name":"技能图标",children:h.jsx("div",{className:"absolute left-0 size-[16px] top-0","data-node-id":"6:26","data-name":"Skill · 拼图",children:h.jsx("div",{className:"absolute left-0 overflow-clip size-[16px] top-0","data-node-id":"6:100","data-name":"Frame",children:h.jsx("div",{className:"absolute inset-[13.75%]","data-node-id":"6:101","data-name":"skill-puzzle",children:h.jsx("div",{className:"absolute inset-[-5.17%]",children:h.jsx("img",{alt:"",className:"block max-w-none size-full",src:ZN})})})})})}),h.jsx("div",{className:"[word-break:break-word] flex flex-col font-normal justify-center leading-[0] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:320",children:h.jsx("p",{className:"leading-[22px]",children:"技能"})})]}))]}),h.jsxs("div",{className:"content-stretch flex gap-[16px] items-center relative shrink-0","data-node-id":"1:313",children:[z("model",h.jsxs("button",{type:"button","aria-label":"选择模型",className:"content-stretch flex gap-[8px] items-center px-[4px] py-[3px] relative rounded-[8px] shrink-0","data-node-id":"1:314",children:[h.jsx("div",{className:"[word-break:break-word] flex flex-col font-normal justify-center leading-[0] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:315",children:h.jsx("p",{className:"leading-[22px]",children:o})}),h.jsx(eO,{className:"relative shrink-0 size-[16px]"})]})),h.jsxs("button",{type:"button",onClick:sendPrompt,"aria-label":"发送报告需求",disabled:sendDisabled,className:"grid-cols-[max-content] grid-rows-[max-content] inline-grid leading-[0] place-items-start relative shrink-0","data-node-id":"7:43",children:[h.jsx("div",{className:"bg-[#2a2a2a] col-1 ml-0 mt-0 relative rounded-[8px] row-1 size-[28px]","data-node-id":"1:317"}),h.jsx("div",{className:"col-1 ml-[6px] mt-[6px] relative row-1 size-[16px]","data-node-id":"8:52","data-name":"发送 / 向上箭头",children:h.jsx("div",{className:"absolute left-0 overflow-clip size-[16px] top-0","data-node-id":"8:78","data-name":"Frame",children:h.jsx("div",{className:"absolute inset-[12.5%_18.75%]","data-node-id":"8:81","data-name":"upward-arrow",children:h.jsx("div",{className:"absolute inset-[-6.67%_-8%]",children:h.jsx("img",{alt:"",className:"block max-w-none size-full",src:JN})})})})})]})]})]}) ]}))})]})})]}),h.jsxs("div",{className:"col-1 content-stretch flex flex-col gap-[24px] items-start ml-[359px] mt-[458px] relative row-1 w-[1200px]","data-node-id":"7:100",children:[h.jsxs("div",{className:"resource-header",children:[h.jsx("div",{className:"font-medium leading-[24px] text-[16px]","data-node-id":"7:67",children:h.jsx("button",{
+  }),h.jsx("div",{id:"home-workflow-slot",className:"home-workflow-slot"}),C,h.jsxs("div",{className:"absolute content-stretch flex flex-col gap-[28px] items-start leading-[0] left-[780px] top-[228px] w-[800px]","data-node-id":"1:270",children:[h.jsx("div",{className:"grid-rows-[max-content] inline-grid place-items-start relative shrink-0 w-full","data-node-id":"1:76",children:h.jsxs("div",{className:"[word-break:break-word] col-1 content-stretch flex flex-col gap-[8px] items-center justify-center ml-0 mt-0 not-italic relative row-1 w-full whitespace-nowrap","data-node-id":"1:77",children:[h.jsxs("p",{className:"font-medium leading-[0] relative shrink-0 text-[#1d2129] text-[0px]","data-node-id":"1:78",children:[h.jsx("span",{className:"leading-[28px] text-[20px]",children:"让每一项战略判断，都有"}),h.jsx(y6,{})]}),h.jsx("p",{className:"font-normal leading-[22px] relative shrink-0 text-[#86909c] text-[14px]","data-node-id":"1:79",children:"整合权威数据、系统分析结论与专业方法，支持可追溯、可审阅的战略报告创作"})]})}),h.jsx("div",{className:"grid-cols-[max-content] grid-rows-[max-content] inline-grid place-items-start relative shrink-0","data-node-id":"1:269",children:h.jsxs("div",{className:"bg-[#f2f3f5] col-1 content-stretch flex flex-col gap-[6px] items-start ml-0 mt-0 pb-[4px] pt-[6px] px-[4px] relative rounded-[16px] row-1 w-[800px]","data-node-id":"7:26",children:[z("project",h.jsxs("button",{type:"button",className:"content-stretch flex gap-[8px] items-center px-[8px] py-[3px] relative rounded-[8px] shrink-0","data-node-id":"1:260",children:[h.jsx("div",{className:"relative shrink-0 size-[20px]","data-node-id":"1:261","data-name":"文件夹",children:h.jsx("img",{alt:"",className:"project-folder-image",src:Lw})}),h.jsx("div",{className:"[word-break:break-word] flex flex-col font-normal justify-center not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:267",children:h.jsx("p",{className:"leading-[22px]",children:c})})]})),h.jsx("div",{className:"grid-cols-[max-content] grid-rows-[max-content] inline-grid place-items-start relative shrink-0","data-node-id":"1:304",children:E(h.jsxs("div",{className:"bg-white border border-[#e5e6eb] border-solid col-1 content-stretch flex flex-col h-[128px] items-start justify-between ml-0 mt-0 p-[12px] relative rounded-[12px] row-1 w-[792px]","data-node-id":"7:25",children:[h.jsxs("div",{className:"composer-entry-line","data-node-id":"7:63",children:[renderTokens,h.jsx("textarea",{ref:promptInput,"data-node-id":"7:62","aria-label":"报告需求",value:n,onChange:L=>r(L.target.value),onKeyDown:handlePromptKeyDown,placeholder:"输入你的报告主题、需要回答的问题和使用场景",rows:3,className:"prompt-input font-normal leading-[22px] text-[#1d2129] text-[14px]"})]}),h.jsxs("div",{className:"content-stretch flex items-center justify-between relative shrink-0 w-[768px]","data-node-id":"1:334",children:[h.jsxs("div",{className:"content-stretch flex gap-[16px] items-center relative shrink-0","data-node-id":"1:333",children:[z("skills",h.jsxs("button",{type:"button",className:"content-stretch flex gap-[4px] items-center px-[4px] py-[3px] relative rounded-[8px] shrink-0","data-node-id":"1:324",children:[h.jsx("div",{className:"relative shrink-0 size-[16px]","data-node-id":"4:26","data-name":"技能图标",children:h.jsx("div",{className:"absolute left-0 size-[16px] top-0","data-node-id":"6:26","data-name":"Skill · 拼图",children:h.jsx("div",{className:"absolute left-0 overflow-clip size-[16px] top-0","data-node-id":"6:100","data-name":"Frame",children:h.jsx("div",{className:"absolute inset-[13.75%]","data-node-id":"6:101","data-name":"skill-puzzle",children:h.jsx("div",{className:"absolute inset-[-5.17%]",children:h.jsx("img",{alt:"",className:"block max-w-none size-full",src:ZN})})})})})}),h.jsx("div",{className:"[word-break:break-word] flex flex-col font-normal justify-center leading-[0] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:320",children:h.jsx("p",{className:"leading-[22px]",children:"技能"})})]})),goalControl,
+    quickEntry && !n.trim() && h.jsx("button",{
+      type:"button",className:"composer-example",onClick:fillExample,title:"填入深圳低空物流示例",children:"填入示例"
+    })]}),h.jsxs("div",{className:"content-stretch flex gap-[16px] items-center relative shrink-0","data-node-id":"1:313",children:[z("model",h.jsxs("button",{type:"button","aria-label":"选择模型",className:"content-stretch flex gap-[8px] items-center px-[4px] py-[3px] relative rounded-[8px] shrink-0","data-node-id":"1:314",children:[h.jsx("div",{className:"[word-break:break-word] flex flex-col font-normal justify-center leading-[0] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:315",children:h.jsx("p",{className:"leading-[22px]",children:o})}),h.jsx(eO,{className:"relative shrink-0 size-[16px]"})]})),h.jsxs("button",{type:"button",onClick:sendPrompt,"aria-label":"发送报告需求",disabled:sendDisabled,className:"grid-cols-[max-content] grid-rows-[max-content] inline-grid leading-[0] place-items-start relative shrink-0","data-node-id":"7:43",children:[h.jsx("div",{className:"bg-[#2a2a2a] col-1 ml-0 mt-0 relative rounded-[8px] row-1 size-[28px]","data-node-id":"1:317"}),h.jsx("div",{className:"col-1 ml-[6px] mt-[6px] relative row-1 size-[16px]","data-node-id":"8:52","data-name":"发送 / 向上箭头",children:h.jsx("div",{className:"absolute left-0 overflow-clip size-[16px] top-0","data-node-id":"8:78","data-name":"Frame",children:h.jsx("div",{className:"absolute inset-[12.5%_18.75%]","data-node-id":"8:81","data-name":"upward-arrow",children:h.jsx("div",{className:"absolute inset-[-6.67%_-8%]",children:h.jsx("img",{alt:"",className:"block max-w-none size-full",src:JN})})})})})]})]})]}) ]}))})]})})]}),h.jsxs("div",{className:"col-1 content-stretch flex flex-col gap-[24px] items-start ml-[359px] mt-[458px] relative row-1 w-[1200px]","data-node-id":"7:100",children:[h.jsxs("div",{className:"resource-header",children:[h.jsx("div",{className:"font-medium leading-[24px] text-[16px]","data-node-id":"7:67",children:h.jsx("button",{
   type:"button",onClick:()=>t("library","技能广场"),"aria-pressed":true,
   className:"relative shrink-0 text-[#1d2129]","data-node-id":"7:64",children:"技能广场"
 })}),h.jsx("div",{className:"content-stretch flex gap-[4px] items-center relative shrink-0 w-full","data-node-id":"7:75",children:h.jsxs(h.Fragment,{children:[h.jsx("button",{type:"button",onClick:()=>t("category","全部"),"aria-pressed":u==="全部",className:"bg-[#f2f3f5] content-stretch flex items-center justify-center px-[16px] py-[4px] relative rounded-[80px] shrink-0","data-node-id":"7:69",children:h.jsx("p",{className:"[word-break:break-word] font-medium leading-[24px] not-italic relative shrink-0 text-[#1d2129] text-[16px] whitespace-nowrap","data-node-id":"7:68",children:"全部"})}),h.jsx("button",{type:"button",onClick:()=>t("category","战略分析"),"aria-pressed":u==="战略分析",className:"content-stretch flex items-center justify-center px-[16px] py-[4px] relative rounded-[80px] shrink-0","data-node-id":"7:72",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[24px] not-italic relative shrink-0 text-[#1d2129] text-[16px] whitespace-nowrap","data-node-id":"7:73",children:"战略分析"})}),h.jsx("button",{type:"button",onClick:()=>t("category","产业研究"),"aria-pressed":u==="产业研究",className:"content-stretch flex items-center justify-center px-[16px] py-[4px] relative rounded-[80px] shrink-0","data-node-id":"7:82",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[24px] not-italic relative shrink-0 text-[#1d2129] text-[16px] whitespace-nowrap","data-node-id":"7:83",children:"产业研究"})}),h.jsx("button",{type:"button",onClick:()=>t("category","技术研判"),"aria-pressed":u==="技术研判",className:"content-stretch flex items-center justify-center px-[16px] py-[4px] relative rounded-[80px] shrink-0","data-node-id":"7:85",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[24px] not-italic relative shrink-0 text-[#1d2129] text-[16px] whitespace-nowrap","data-node-id":"7:86",children:"技术研判"})}),h.jsx("button",{type:"button",onClick:()=>t("category","政策分析"),"aria-pressed":u==="政策分析",className:"content-stretch flex items-center justify-center px-[16px] py-[4px] relative rounded-[80px] shrink-0","data-node-id":"7:88",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[24px] not-italic relative shrink-0 text-[#1d2129] text-[16px] whitespace-nowrap","data-node-id":"7:89",children:"政策分析"})}),h.jsx("button",{type:"button",onClick:()=>t("category","证据核验"),"aria-pressed":u==="证据核验",className:"content-stretch flex items-center justify-center px-[16px] py-[4px] relative rounded-[80px] shrink-0","data-node-id":"7:91",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[24px] not-italic relative shrink-0 text-[#1d2129] text-[16px] whitespace-nowrap","data-node-id":"7:92",children:"证据核验"})}),h.jsx("button",{type:"button",onClick:()=>t("category","观点论证"),"aria-pressed":u==="观点论证",className:"content-stretch flex items-center justify-center px-[16px] py-[4px] relative rounded-[80px] shrink-0","data-node-id":"7:94",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[24px] not-italic relative shrink-0 text-[#1d2129] text-[16px] whitespace-nowrap","data-node-id":"7:95",children:"观点论证"})}),h.jsx("button",{type:"button",onClick:()=>t("category","报告写作"),"aria-pressed":u==="报告写作",className:"content-stretch flex items-center justify-center px-[16px] py-[4px] relative rounded-[80px] shrink-0","data-node-id":"7:97",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[24px] not-italic relative shrink-0 text-[#1d2129] text-[16px] whitespace-nowrap","data-node-id":"7:98",children:"报告写作"})})]})})]}),x]})]})}),h.jsx("div",{id:"home-workflow-toolbar",className:"home-workflow-toolbar","data-visible":M}),h.jsxs("aside",{id:"writing-project-panel","aria-label":"写作项目",
@@ -2136,6 +2120,8 @@ function LinkedLibraryFiles({files}) {
 }
 const composerSkillDraftKey = "gkx-v2-writing-prototype:composer-skills";
 const {validTaskSkills, taskSkillFields} = window.WorkbenchSkills;
+const {normalize:normalizeWritingGoal,createControl:createWritingGoal} = window.GkxWritingGoal;
+const WritingGoal = createWritingGoal(y);
 function restoredComposer(workspace, launch) {
   try {
     const draft=JSON.parse(sessionStorage.getItem(composerSkillDraftKey));
@@ -2155,6 +2141,7 @@ function restoredComposer(workspace, launch) {
 }
 function h$({onStartClarification:t,initialLaunch:n,returningToDraft=false,workflowActive:r=!1,onResetClarification:o,composerSeed:l,projectId,sessionHeader,libraryPage,onShowComposer}){const[c,setWorkspace]=y.useState(gd),[composer]=y.useState(()=>restoredComposer(c,r ? null : n)),previousLaunch=y.useRef(n),d=c.folders.map(te=>te.name),[v,b]=y.useState((composer==null?void 0:composer.prompt)||""),modelSelection=useWritingModel(composer),C=modelSelection.selected?.name || "",[A,R]=y.useState((composer==null?void 0:composer.project)||d[0]||"选择写作项目"),[M,N]=y.useState("全部"),[_,L]=y.useState("项目"),[I,Y]=y.useState(!1),[U,de]=y.useState(()=>window.matchMedia("(max-width:760px)").matches),[me,ue]=y.useState([]),[X,le]=y.useState(""),
     [taskContextId,setTaskContextId]=y.useState(composer?.sourceTaskId || null),
+    [writingGoal,setWritingGoal]=y.useState(()=>normalizeWritingGoal(composer?.writingGoal)),
     composerFolderId=c.folders.find(folder=>folder.name===A)?.id,
     [taskSkills,setTaskSkills]=y.useState(()=>validTaskSkills(composer?.skills)),[O,Z]=y.useState(null),[J,re]=y.useState(""),[se,ve]=y.useState(null),[be,ye]=y.useState(!1),[Se,F]=y.useState(100),[ne,ze]=y.useState(null),[Ne,St]=y.useState(""),[Mt,Rt]=y.useState(""),ut=y.useRef(null),Vt=y.useRef(null);y.useEffect(() => {
     function refreshWorkspace() { setWorkspace(gd()); }
@@ -2165,7 +2152,7 @@ function h$({onStartClarification:t,initialLaunch:n,returningToDraft=false,workf
       window.removeEventListener("gkx-report-updated", refreshWorkspace);
       window.removeEventListener("storage", syncStorage);
     };
-  },[]),y.useEffect(()=>{if(!r && n!==previousLaunch.current){previousLaunch.current=n;if(n && !returningToDraft)b(n.prompt)}},[n,r,returningToDraft]),y.useEffect(()=>{l&&(b(l.prompt),setTaskSkills(validTaskSkills(l.skills)))},[l]),y.useEffect(()=>{const te=window.matchMedia("(max-width:760px)"),pe=()=>de(te.matches);return te.addEventListener("change",pe),()=>te.removeEventListener("change",pe)},[]),y.useEffect(()=>{var te,pe;O&&ut.current&&!ut.current.open&&(Vt.current=document.activeElement,ut.current.showModal()),!O&&((te=ut.current)!=null&&te.open)&&(ut.current.close(),(pe=Vt.current)==null||pe.focus())},[O]),y.useEffect(()=>{if(J){const te=window.setTimeout(()=>re(""),3200);return()=>window.clearTimeout(te)}},[J]),y.useEffect(()=>{if(!be)return;const te=window.setInterval(()=>F(pe=>Math.min(100,pe+20)),400);return()=>window.clearInterval(te)},[be]),y.useEffect(()=>{if(!(!be||Se<100||!se)){ye(!1);try{localStorage.setItem("gkx-v2-writing-prototype:last-draft",JSON.stringify(se))}catch{}Z(te=>(te==null?void 0:te.kind)==="generating"?{kind:"draft",title:"报告创作预览"}:te),re("报告草稿演示已完成")}},[Se,be,se]),y.useEffect(()=>{ne&&saveLibraryWorkspace(te=>({...te,reports:te.reports.map(pe=>pe.id===ne?{...pe,progress:Se}:pe)}))},[ne,Se]),y.useEffect(()=>{if(se&&!be)try{localStorage.setItem("gkx-v2-writing-prototype:last-draft",JSON.stringify(se))}catch{}},[se,be]);const Jt=()=>requestAnimationFrame(()=>{var te;return(te=document.querySelector('[data-node-id="7:62"]'))==null?void 0:te.focus()});
+  },[]),y.useEffect(()=>{if(!r && n!==previousLaunch.current){previousLaunch.current=n;if(n && !returningToDraft){b(n.prompt);setWritingGoal(normalizeWritingGoal(n.writingGoal));}}},[n,r,returningToDraft]),y.useEffect(()=>{l&&(b(l.prompt),setTaskSkills(validTaskSkills(l.skills)),setWritingGoal(normalizeWritingGoal(l.writingGoal)))},[l]),y.useEffect(()=>{const te=window.matchMedia("(max-width:760px)"),pe=()=>de(te.matches);return te.addEventListener("change",pe),()=>te.removeEventListener("change",pe)},[]),y.useEffect(()=>{var te,pe;O&&ut.current&&!ut.current.open&&(Vt.current=document.activeElement,ut.current.showModal()),!O&&((te=ut.current)!=null&&te.open)&&(ut.current.close(),(pe=Vt.current)==null||pe.focus())},[O]),y.useEffect(()=>{if(J){const te=window.setTimeout(()=>re(""),3200);return()=>window.clearTimeout(te)}},[J]),y.useEffect(()=>{if(!be)return;const te=window.setInterval(()=>F(pe=>Math.min(100,pe+20)),400);return()=>window.clearInterval(te)},[be]),y.useEffect(()=>{if(!(!be||Se<100||!se)){ye(!1);try{localStorage.setItem("gkx-v2-writing-prototype:last-draft",JSON.stringify(se))}catch{}Z(te=>(te==null?void 0:te.kind)==="generating"?{kind:"draft",title:"报告创作预览"}:te),re("报告草稿演示已完成")}},[Se,be,se]),y.useEffect(()=>{ne&&saveLibraryWorkspace(te=>({...te,reports:te.reports.map(pe=>pe.id===ne?{...pe,progress:Se}:pe)}))},[ne,Se]),y.useEffect(()=>{if(se&&!be)try{localStorage.setItem("gkx-v2-writing-prototype:last-draft",JSON.stringify(se))}catch{}},[se,be]);const Jt=()=>requestAnimationFrame(()=>{var te;return(te=document.querySelector('[data-node-id="7:62"]'))==null?void 0:te.focus()});
 function openLibrary(page) {
   if (page !== "knowledge") return;
   if (projectId) history.replaceState({...history.state,libraryReturnProject:projectId},"",location.href);
@@ -2173,7 +2160,7 @@ function openLibrary(page) {
   location.hash = "/library/" + page;
 }
 function showComposer() {
-  if (libraryPage) onShowComposer();
+  if (libraryPage || r) onShowComposer();
   requestAnimationFrame(()=>{
     document.querySelector('[data-node-id="1:270"]')?.scrollIntoView({block:"center"});
     document.querySelector('[data-node-id="7:62"]')?.focus({preventScroll:true});
@@ -2183,11 +2170,11 @@ y.useEffect(()=>{
   if (r || libraryPage) return;
   try {
     sessionStorage.setItem(composerSkillDraftKey,JSON.stringify({folderId:composerFolderId,sourceTaskId:taskContextId,
-      skills:taskSkills,prompt:v,model:C,modelId:modelSelection.id,modelMode:modelSelection.mode}));
+      skills:taskSkills,writingGoal,prompt:v,model:C,modelId:modelSelection.id,modelMode:modelSelection.mode}));
   } catch {
     try {sessionStorage.removeItem(composerSkillDraftKey);} catch {}
   }
-},[r,libraryPage,composerFolderId,taskContextId,taskSkills,v,C,modelSelection.id,modelSelection.mode]);
+},[r,libraryPage,composerFolderId,taskContextId,taskSkills,writingGoal,v,C,modelSelection.id,modelSelection.mode]);
 function applyComposerSkill(name) {
   if (!taskSkills.includes(name)) setTaskSkill(name,true);
   showComposer();
@@ -2233,6 +2220,7 @@ function enterProject(folderId) {
   ue(closed => closed.filter(name => name !== folder.name));
   setTaskContextId(null);
   setTaskSkills([]);
+  setWritingGoal(normalizeWritingGoal());
   modelSelection.reset();
   b(""); le("");
   showComposer();
@@ -2249,7 +2237,7 @@ function Vn(te,pe=""){var _e;switch(te){case"collapse":Y(!I);break;
 case "returnToComposer":
   if (U) Y(false);
   if (libraryPage==="models") window.dispatchEvent(new Event("workbench:close-model-settings"));
-  else onShowComposer();
+  else showComposer();
   break;
 case"projectMode":L(pe);break;case "openLibrary": openLibrary(pe); break;
 case "group":
@@ -2277,7 +2265,7 @@ case "projectSession": beginSession(pe); break;case "report": {
   break;
 }case"library":N("全部");break;case"category":N(pe);break;case"send":{if(be){Z({kind:"generating",title:"报告生成进度"});return}if(!v.trim()){re("请先填写报告需求"),Jt();return}const chosenModel=modelSelection.forSubmit();
 if(!chosenModel){re("请选择已上架的模型后再发送");return}
-const fe=c.folders.find(Ie=>Ie.name===A);if(!fe){ma(),re("请先新建写作项目");return}if(t({prompt:v.trim(),attachments:[],folderId:fe.id,project:A,model:chosenModel.name,modelId:chosenModel.id,modelName:chosenModel.model || chosenModel.name,sourceTaskId:taskContextId,...taskSkillFields(validTaskSkills(taskSkills))})===false)re("本机任务草稿空间不足，请检查可用空间后再提交。");break}case"navigation":pe==="战略咨询"?re("当前页面：战略咨询 · 智能创作报告"):Z({kind:"module",title:pe});break;case"utility":Z({kind:"utility",title:pe});break}}function An(te,pe){if(te==="skills"){setTaskSkill(pe,!taskSkills.includes(pe));return}te==="project"&&pe!==A&&(R(pe),setTaskContextId(null),setTaskSkills([])),re(`已选择：${pe}`)}function ma(){St(""),Rt(""),Z({kind:"new-project",title:"新建写作项目"})}function ga(te,pe,_e){
+const fe=c.folders.find(Ie=>Ie.name===A);if(!fe){ma(),re("请先新建写作项目");return}if(t({prompt:v.trim(),attachments:[],folderId:fe.id,project:A,model:chosenModel.name,modelId:chosenModel.id,modelName:chosenModel.model || chosenModel.name,sourceTaskId:taskContextId,writingGoal,...taskSkillFields(validTaskSkills(taskSkills))})===false)re("本机任务草稿空间不足，请检查可用空间后再提交。");break}case"navigation":pe==="战略咨询"?re("当前页面：战略咨询 · 智能创作报告"):Z({kind:"module",title:pe});break;case"utility":Z({kind:"utility",title:pe});break}}function An(te,pe){if(te==="skills"){setTaskSkill(pe,!taskSkills.includes(pe));return}te==="project"&&pe!==A&&(R(pe),setTaskContextId(null),setTaskSkills([])),re(`已选择：${pe}`)}function ma(){St(""),Rt(""),Z({kind:"new-project",title:"新建写作项目"})}function ga(te,pe,_e){
   if (te === "edit-report") { editLinkedReport(gd().reports.find(item => item.id === _e)); return; }
   const fe=pe==="folder"?c.folders.find(Ie=>Ie.id===_e):c.reports.find(Ie=>Ie.id===_e);fe&&(St("name"in fe?fe.name:fe.title),Rt(""),Z({kind:`${te}-${pe}`,title:`${te==="rename"?"重命名":"删除"}${pe==="folder"?"项目":"报告"}`,value:_e}))}function Za(te){if(te.preventDefault(),!O)return;const pe=Ne.trim();if(!pe){Rt("请输入名称");return}if((O.kind==="rename-folder"||O.kind==="new-project")&&c.folders.some(_e=>_e.name===pe&&_e.id!==O.value)){Rt("已有同名项目，请使用其他名称");return}if(O.kind==="new-project"){const _e="project-"+crypto.randomUUID();saveLibraryWorkspace(fe=>({...fe,folders:[...fe.folders,{id:_e,name:pe}]})),R(pe),setTaskContextId(null),setTaskSkills([])}if(O.kind==="rename-folder"){const _e=c.folders.find(fe=>fe.id===O.value);if(!_e)return;saveLibraryWorkspace(fe=>({...fe,folders:fe.folders.map(Ie=>Ie.id===_e.id?{...Ie,name:pe}:Ie)})),A===_e.name&&R(pe),ue(fe=>fe.map(Ie=>Ie===_e.name?pe:Ie)),ve(fe=>(fe==null?void 0:fe.project)===_e.name?{...fe,project:pe}:fe)}O.kind==="rename-report"&&(saveLibraryWorkspace(_e=>({..._e,reports:_e.reports.map(fe=>fe.id===O.value?{...fe,title:pe,customTitle:true,updatedAt:Date.now()}:fe)})),ne===O.value&&ve(_e=>_e&&{..._e,title:pe})),Z(null),re(O.kind==="new-project"?"已新建写作项目":"名称已更新")}function Zn(){var _e;if(!(O!=null&&O.value))return;const te=O.value,pe=c.reports.filter(fe=>O.kind==="delete-folder"?fe.folderId===te:fe.id===te);if(O.kind==="delete-folder"){const fe=c.folders.find(Ie=>Ie.id===te);saveLibraryWorkspace(Ie=>({...Ie,folders:Ie.folders.filter(Bn=>Bn.id!==te),reports:Ie.reports.filter(Bn=>Bn.folderId!==te)})),(fe==null?void 0:fe.name)===A&&R(((_e=c.folders.find(Ie=>Ie.id!==te))==null?void 0:_e.name)||"选择写作项目"),ue(Ie=>Ie.filter(Bn=>Bn!==(fe==null?void 0:fe.name)))}else saveLibraryWorkspace(fe=>({...fe,reports:fe.reports.filter(Ie=>Ie.id!==te)}));if((O.kind==="delete-folder" && te===composerFolderId) || pe.some(report=>report.id===taskContextId)){setTaskContextId(null);setTaskSkills([])}pe.some(fe=>fe.id===X)&&le(""),pe.some(fe=>fe.id===ne)&&(ye(!1),ze(null),ve(null));try{const fe=JSON.parse(localStorage.getItem("gkx-v2-writing-prototype:last-draft")||"null");pe.some(Ie=>Ie.id===(fe==null?void 0:fe.id))&&localStorage.removeItem("gkx-v2-writing-prototype:last-draft")}catch{}Z(null),re("已删除")}function Oa(te,pe){const _e=c.folders.find(fe=>fe.id===pe);_e&&(saveLibraryWorkspace(fe=>({...fe,reports:fe.reports.map(Ie=>Ie.id===te?{...Ie,folderId:pe,updatedAt:Date.now()}:Ie)})),ue(fe=>fe.filter(Ie=>Ie!==_e.name)),taskContextId===te&&R(_e.name),ne===te&&ve(fe=>fe&&{...fe,project:_e.name}),re(`已移动至${_e.name}`),requestAnimationFrame(()=>{var fe;return(fe=document.querySelector(`[data-node-id="${CSS.escape(te)}"]`))==null?void 0:fe.scrollIntoView({block:"nearest"})}))}function Qa(event){if(!se)return;const te=`# ${se.title}
 
@@ -2316,7 +2304,7 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
   },[reviewSessionId]);
   const activeReportId = r && currentRoute && currentRoute.kind !== "project" ? currentRoute.id : taskContextId || X;
   const activeFolderId = c.reports.find(report => report.id === activeReportId)?.folderId || composerFolderId;
-  const Oe=c.reports.find(te=>te.id===(O==null?void 0:O.value)),st=c.folders.find(te=>te.id===(Oe==null?void 0:Oe.folderId)),Xe=c.folders.find(te=>te.id===(O==null?void 0:O.value)),gt=c.reports.filter(te=>te.folderId===(O==null?void 0:O.value)).length;return h.jsxs(h.Fragment,{children:[h.jsx(tO,{quickEntryAvailable:!taskContextId && !taskSkills.length,renderTokens:taskSkills.map(name=>h.jsx(ComposerToken,{kind:"task-skill-chip",name,removeLabel:"从输入框移除技能「"+name+"」",onRemove:()=>setTaskSkill(name,false)},name)),workflowActive:r,sessionHeader,outlineActive:r && c.reports.some(report=>report.id===n?.sessionId && report.session?.state?.phase==="outline-review"),libraryPage,onAction:Vn,prompt:v,setPrompt:b,model:C || (modelSelection.options.length ? "请重新选择模型" : "暂无可用模型"),modelRequired:!C,project:A,category:M,library:"技能广场",projectMode:_,collapsed:I,closedGroups:me,selectedReport:X,generating:be,mobile:U,projectTree:h.jsx(s$,{workspace:c,closedGroups:me,selectedReport:libraryPage ? null : activeReportId,currentFolderId:libraryPage ? null : activeFolderId,closedReviewId,projectMode:_,onAction:Vn,onMore:ga,onMove:Oa}),renderDropdown:(te,pe)=>te==="skills" ? h.jsx(ComposerSkillPicker,{trigger:pe,taskSkills,onChange:setTaskSkill})
+  const Oe=c.reports.find(te=>te.id===(O==null?void 0:O.value)),st=c.folders.find(te=>te.id===(Oe==null?void 0:Oe.folderId)),Xe=c.folders.find(te=>te.id===(O==null?void 0:O.value)),gt=c.reports.filter(te=>te.folderId===(O==null?void 0:O.value)).length;return h.jsxs(h.Fragment,{children:[h.jsx(tO,{goalControl:h.jsx(WritingGoal,{value:writingGoal,onChange:setWritingGoal}),quickEntryAvailable:!taskContextId && !taskSkills.length,renderTokens:taskSkills.map(name=>h.jsx(ComposerToken,{kind:"task-skill-chip",name,removeLabel:"从输入框移除技能「"+name+"」",onRemove:()=>setTaskSkill(name,false)},name)),workflowActive:r,sessionHeader,outlineActive:r && !n?.agentVisualization && c.reports.some(report=>report.id===n?.sessionId && report.session?.state?.phase==="outline-review"),libraryPage,onAction:Vn,prompt:v,setPrompt:b,model:C || (modelSelection.options.length ? "请重新选择模型" : "暂无可用模型"),modelRequired:!C,project:A,category:M,library:"技能广场",projectMode:_,collapsed:I,closedGroups:me,selectedReport:X,generating:be,mobile:U,projectTree:h.jsx(s$,{workspace:c,closedGroups:me,selectedReport:libraryPage ? null : activeReportId,currentFolderId:libraryPage ? null : activeFolderId,closedReviewId,projectMode:_,onAction:Vn,onMore:ga,onMove:Oa}),renderDropdown:(te,pe)=>te==="skills" ? h.jsx(ComposerSkillPicker,{trigger:pe,taskSkills,onChange:setTaskSkill})
   :te==="model" ? h.jsx(WorkbenchModelPicker,{trigger:pe,selection:modelSelection})
   :h.jsx(r$,{kind:te,trigger:pe,options:d,value:A,onChange:_e=>An(te,_e),onCreateProject:ma}),renderComposer:te=>h.jsx(I9,{disabled:r,children:te}),background:h.jsx("div",{className:"galaxy-backdrop","aria-hidden":"true",children:h.jsx(lO,{density:1.1,glowIntensity:.42,flareIntensity:1.7,starSpeed:0,mouseRepulsion:!0,clickWarp:!0,starColors:[],hueShift:140,saturation:1,starSize:.55,twinkleIntensity:.3,speed:1,rotationSpeed:.1,layers:3,direction:"forward",repulsionStrength:2,mouseInteraction:!0,intro:!0,lightMode:!0})}),resourceFeedback:h.jsx(f$,{category:M,taskSkills,onChangeSkill:setTaskSkill,onApplySkill:applyComposerSkill,onUseExample:useSkillExample}),
     libraryContent:libraryPage==="knowledge" ? h.jsx(KnowledgeLibrary,{notify:re}) : null
@@ -4130,6 +4118,7 @@ function YL({
 }
 const SessionPane=createSessionPane(y,ml);
 const Generation=createGeneration(y);
+const AgentVisualizationPane=createAgentVisualizationPane(y,ml);
 function tP({initialPreview=false}) {
   const sessions=window.sessionReports;
   function lookup(id) {
@@ -4147,9 +4136,9 @@ function tP({initialPreview=false}) {
     if (hash === "#/library/templates" || hash.startsWith("#template-share=")) return {hash:"",kind:"home",launch:null};
     let path=sessions.readRoute(hash);
     if(!path && hash === "#/clarification"){
-      if(new URLSearchParams(location.search).get("demo")==="clarification")return {hash,kind:"clarification",launch:null};
+      if(new URLSearchParams(location.search).get("demo")==="clarification")return {hash,kind:"visualization-example",launch:null};
       const saved=$L();
-      if(!saved?.sessionId || !sessions.generationFor(saved.sessionId)) return {hash,kind:"clarification",launch:saved?.sessionId?null:saved};
+      if(!saved?.sessionId || !sessions.generationFor(saved.sessionId)) return {hash,kind:"visualization-example",launch:null};
       path={kind:"clarification",id:saved.sessionId};
     }
     if(!path) return {hash,kind:"home",launch:null};
@@ -4158,6 +4147,7 @@ function tP({initialPreview=false}) {
     const launch=lookup(id);
     if(!launch) return {hash,id,kind:"missing",launch:null};
     const actual=sessions.sessionView(id);
+    if (kind==="clarification" && launch.agentVisualization) return {hash,id,kind,launch};
     const next=kind==="compose" && actual!=="report" && actual!=="generating" ? "compose" : actual || "clarification";
     return {hash:sessions.hashFor(next,id),id,kind:next,launch};
   }
@@ -4188,6 +4178,7 @@ function tP({initialPreview=false}) {
     function updated(){
       const path=sessions.readRoute(location.hash);
       if(!path || path.kind==="project") return;
+      if(path.kind==="clarification" && sessions.launchFor(path.id)?.agentVisualization) return;
       const actual=sessions.sessionView(path.id);
       if(path.kind==="compose" && actual!=="generating" && actual!=="report") return;
       if(path.kind!==actual) sync(location.hash);
@@ -4203,7 +4194,7 @@ function tP({initialPreview=false}) {
   y.useEffect(()=>{
     if(new URLSearchParams(location.search).get("example")==="outline" && window.workbenchExample){
       const workspace=gd();
-      const saved=workspace.reports.find(report=>report.outlineExample && report.session?.state?.phase==="outline-review");
+      const saved=workspace.reports.find(report=>report.outlineExample && report.session?.agentVisualization==="outline-example" && ["processing","outline-review"].includes(report.session?.state?.phase));
       const url=new URL(location.href);url.searchParams.delete("example");
       window.history.replaceState(null,"",url.href);
       if(saved){activateSession(sessions.launchFor(saved.id),true);return;}
@@ -4212,9 +4203,8 @@ function tP({initialPreview=false}) {
       if(!localStorage.getItem(Wd) || !workspace.folders.some(item=>item.id===source.folderId)){
         localStorage.setItem(Wd,JSON.stringify({...workspace,folders:exampleWorkspace.folders}));
       }
-      const input={prompt:source.prompt,folderId:source.folderId,type:source.type,template:"不使用模板",model:source.model,attachments:[],outlineExample:true};
-      const review=Ht({...source.session.state,phase:"final-review"},{type:"CONFIRM_FINAL",launch:input});
-      activateSession(sessions.begin(input,review),true);
+      const input={prompt:"帮我分析中国新能源汽车行业未来三年的发展趋势，重点看竞争格局和区域差异，给企业管理层做业务规划参考。",folderId:source.folderId,type:source.type,template:"不使用模板",model:source.model,attachments:[],outlineExample:true,agentVisualization:"outline-example"};
+      activateSession(sessions.begin(input),true);
       return;
     }
     if(new URLSearchParams(location.search).get("example")==="logistics" && window.workbenchExample) {
@@ -4238,21 +4228,12 @@ function tP({initialPreview=false}) {
   }
   function start(input) {
     try {
-      const demo = [window.cityLogisticsDemo, window.bloodNetworkDemo].find(item => item?.isPrompt(input.prompt));
+      const demo = [window.cityLogisticsDemo, window.bloodNetworkDemo].find(item=>item?.isPrompt(input.prompt));
       const hasCustomInputs = input.sourceTaskId || input.attachments?.length || input.knowledgeFiles?.length ||
         input.skills?.length || input.templateSpec || (input.template && input.template !== "不使用模板");
-      if (!hasCustomInputs && demo) {
-        const fields = demo.fields.map(field => ({
-          ...field, label:field.name, judge:"VALID", decision:"SKIP", origin:"input", missing:"", candidates:[]
-        }));
-        const review = Ht({...Hc(input.prompt, []), phase:"final-review", fields}, {type:"CONFIRM_FINAL",launch:input});
-        review.definition = {...review.definition, demoCaseId:demo.id, outline:sessions.demoOutline(demo),
-          ...(demo.researchStages ? {researchStages:structuredClone(demo.researchStages)} : {}),
-          outlineSettings:{title:demo.title}};
-        activateSession(sessions.begin({...input, demoCaseId:demo.id},review));
-      } else {
-        activateSession(sessions.begin(input));
-      }
+      const example = demo && !hasCustomInputs
+        ? {demoCaseId:demo.id,templateSpec:{outline:sessions.demoOutline(demo)}} : {};
+      activateSession(sessions.begin({...input,...example,agentVisualization:"session"}));
       return true;
     } catch {return false;}
   }
@@ -4266,21 +4247,29 @@ function tP({initialPreview=false}) {
       activateSession(next,true);return true;
     } catch {return false;}
   }
+  function returnToComposer() {
+    const url = new URL(location.href);
+    url.searchParams.delete("panel");
+    url.hash = "";
+    if (url.href !== location.href) history.pushState(null,"",url);
+    sync("");
+  }
   function reset(){
     setComposerSeed(null);
     try{sessionStorage.removeItem("gkx-v2-writing-prototype:clarification-launch");}catch{}
-    location.hash="";sync("");
+    returnToComposer();
   }
   function exit(prompt) {
     if(launch?.sessionId) {sessions.again(launch.sessionId);return;}
     if(launch && prompt!==undefined)fw({...launch,prompt});
     reset();
   }
-  function showDemoComposer(seed){location.hash="";sync("");setComposerSeed(seed);}
+  function showDemoComposer(seed){returnToComposer();setComposerSeed(seed);}
   const paneTitle=kind==="generating" ? "报告生成" : ["report","missing"].includes(kind) ? "报告详情" : null;
-  const workflow=Boolean(paneTitle) || kind==="clarification";
+  const visualization=kind==="visualization-example" || (kind==="clarification" && launch?.agentVisualization);
+  const workflow=Boolean(paneTitle) || kind==="clarification" || visualization;
   const libraryPage=kind==="settings" ? "models" : kind==="library" ? id : null;
-  const headerTitle=libraryPage==="models" ? "模型管理" : libraryPage ? "知识库" : paneTitle;
+  const headerTitle=libraryPage==="models" ? "模型管理" : libraryPage ? "知识库" : paneTitle || (visualization ? "写作会话" : null);
   const sessionHeader=headerTitle && h.jsxs("div",{className:"workbench-pane-path",children:[
     launch?.project && h.jsx("span",{title:launch.project,children:launch.project}),
     launch?.project && h.jsx("i",{"aria-hidden":true,children:"/"}),
@@ -4289,8 +4278,8 @@ function tP({initialPreview=false}) {
   return h.jsxs(h.Fragment,{children:[
     h.jsx(h$, {initialLaunch:launch,returningToDraft:view.returningToDraft,composerSeed,onStartClarification:start,
       projectId:kind==="project"?id:null,workflowActive:workflow,sessionHeader,onResetClarification:reset,
-      libraryPage,onShowComposer:()=>{location.hash="";sync("");}},composerKey),
-    libraryPage ? null : kind === "generating" ? h.jsx(ReportCreationPage, {
+      libraryPage,onShowComposer:returnToComposer},composerKey),
+    libraryPage ? null : visualization ? h.jsx(AgentVisualizationPane,{launch},launch?.runId || "example") : kind === "generating" ? h.jsx(ReportCreationPage, {
       className:"outline-stage generation-stage",
       children:h.jsx(Generation, {launch}, id)
     }) : paneTitle ? h.jsx(SessionPane,{kind,launch,title:paneTitle},kind+":"+id)

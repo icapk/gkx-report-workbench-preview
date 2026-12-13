@@ -1,7 +1,8 @@
 const mountedFlows = new WeakMap();
-const stateLabels = { done: '已完成', active: '进行中', pending: '待开展' };
+const stateLabels = { pending: '待开展', active: '进行中', done: '已完成' };
+const viewPreference = 'gkx-v2:writing-process-view';
 
-export function mountResearchFlow(host, initialModel) {
+export function mountResearchFlow(host, initialModel, {boardOnly = false} = {}) {
   if (!host || host.nodeType !== 1) throw new TypeError('研究流程图需要一个显示容器');
   const previous = mountedFlows.get(host);
   if (previous && previous.root.parentNode === host) {
@@ -23,14 +24,23 @@ export function mountResearchFlow(host, initialModel) {
     if (element.textContent !== next) element.textContent = next;
   }
   const root = node('section', 'gkx-rf');
-  root.setAttribute('aria-label', '战略研究流程图');
+  root.setAttribute('aria-label', '写作过程视图');
   const header = node('div', 'gkx-rf-header');
   const percentage = node('span', 'gkx-rf-percentage');
   const progress = node('span', 'gkx-rf-progress');
   const track = node('span', 'gkx-rf-track'), fill = node('i');
   track.setAttribute('aria-hidden', 'true');
   track.append(fill); progress.append(node('span','gkx-rf-progress-label','写作进度'),track,percentage);
-  header.append(node('h3', '', '战略研究流程图'), progress);
+  const tabs = node('div', 'gkx-rf-views');
+  tabs.setAttribute('role', 'group');
+  tabs.setAttribute('aria-label', '切换写作过程视图');
+  const mapTab = node('button', '', '神经网络图谱');
+  const boardTab = node('button', '', '写作看板');
+  for (const button of [mapTab,boardTab]) button.type = 'button';
+  tabs.append(mapTab,boardTab);
+  if (!boardOnly) header.append(tabs);
+  else header.classList.add('gkx-rf-board-header');
+  header.append(progress);
 
   const board = node('div', 'gkx-rf-board');
   const grid = node('div', 'gkx-rf-grid');
@@ -46,6 +56,22 @@ export function mountResearchFlow(host, initialModel) {
   list.setAttribute('role','group');
   list.setAttribute('aria-label','研究环节');
   grid.append(topic,lineSlot,list); board.append(grid);
+  board.setAttribute('aria-label','神经网络图谱');
+
+  const kanban = node('div','gkx-rf-kanban');
+  kanban.setAttribute('role', 'group');
+  kanban.setAttribute('aria-label','写作看板');
+  const lanes = Object.fromEntries(Object.entries(stateLabels).map(([state,label]) => {
+    const column = node('section','gkx-rf-lane');
+    column.dataset.state = state;
+    column.setAttribute('aria-label',label);
+    const count = node('span','gkx-rf-count','0');
+    const cards = node('div','gkx-rf-cards');
+    const empty = node('p','gkx-rf-empty','暂无任务');
+    column.append(node('h4','',label),count,cards,empty);
+    kanban.append(column);
+    return [state,{count,cards,empty}];
+  }));
 
   const details = node('section','gkx-rf-details');
   details.setAttribute('aria-label','所选环节详情');
@@ -58,9 +84,19 @@ export function mountResearchFlow(host, initialModel) {
   const dialogue = node('div','gkx-rf-dialogue');
   details.append(detailHead,summary,detail,items,dialogue);
   const note = node('p','gkx-rf-note');
-  root.append(header,board,details,note);host.replaceChildren(root);
+  root.append(header,board,kanban,details,note);host.replaceChildren(root);
 
   let stages = [], rows = [], selection = null, current = null;
+  let view = boardOnly ? 'board' : 'graph';
+  try { if (!boardOnly && win.sessionStorage.getItem(viewPreference) === 'board') view = 'board'; } catch {}
+
+  function renderView() {
+    mapTab.setAttribute('aria-pressed', String(view === 'graph'));
+    boardTab.setAttribute('aria-pressed', String(view === 'board'));
+    board.hidden = view !== 'graph' || !stages.length;
+    kanban.hidden = view !== 'board' || !stages.length;
+    if (view === 'graph') redraw();
+  }
   let report = '', itemSignature = '', dialogueSignature = '', scheduled = 0, observer;
   function draw() {
     scheduled = 0;
@@ -84,17 +120,22 @@ export function mountResearchFlow(host, initialModel) {
   function buildRows() {
     const focused=doc.activeElement?.dataset?.rfId;
     list.replaceChildren(); connectors.replaceChildren();
+    for (const lane of Object.values(lanes)) lane.cards.replaceChildren();
     rows=stages.map((stage,index)=>{
       const button=node('button','gkx-rf-node'); button.type='button';
       button.dataset.rfId=stage.id;
+      const card = node('button','gkx-rf-card');
+      card.type = 'button'; card.dataset.rfId = stage.id;
+      const cardTitle = node('strong'), cardState = node('small'), cardBrief = node('span');
+      card.append(cardTitle,cardState,cardBrief);
       const marker=node('span','gkx-rf-marker'); marker.setAttribute('aria-hidden','true');
       const title=node('span','gkx-rf-node-title'), status=node('span','gkx-rf-state'), brief=node('span','gkx-rf-brief');
       button.append(marker,title,status,brief); list.append(button);
       const group=doc.createElementNS(svgNS,'g'), line=doc.createElementNS(svgNS,'path'), signal=doc.createElementNS(svgNS,'path');
       signal.setAttribute('class','gkx-rf-signal');group.append(line,signal);connectors.append(group);
-      return {id:stage.id,button,title,status,brief,marker,group,line,signal};
+      return {id:stage.id,button,title,status,brief,marker,group,line,signal,card,cardTitle,cardState,cardBrief};
     });
-    if (focused) rows.find(row=>row.id===focused)?.button.focus({preventScroll:true});
+        if (focused && view === 'graph') rows.find(row=>row.id===focused)?.button.focus({preventScroll:true});
     redraw();
   }
   function renderDialogue(turns) {
@@ -118,7 +159,8 @@ export function mountResearchFlow(host, initialModel) {
     const selected = stages.find(stage=>stage.id===(selection??current));
     for (const row of rows) {
       const pressed=String(row.id===selected?.id);
-      if(row.button.getAttribute('aria-pressed')!==pressed)row.button.setAttribute('aria-pressed',pressed);
+      if (row.button.getAttribute('aria-pressed') !== pressed) row.button.setAttribute('aria-pressed',pressed);
+      if (row.card.getAttribute('aria-pressed') !== pressed) row.card.setAttribute('aria-pressed',pressed);
     }
     details.hidden = !selected;
     if (!selected) return;
@@ -151,8 +193,21 @@ export function mountResearchFlow(host, initialModel) {
     const helper=typeof model.progressNote==='string'?model.progressNote:'';
     text(note,helper);note.hidden=!helper;
     if (rows.length!==stages.length || rows.some((row,i)=>row.id!==stages[i].id))buildRows();
+    const laneSizes = {pending:0,active:0,done:0};
     stages.forEach((stage,i)=>{
       const row=rows[i], state=Object.hasOwn(stateLabels,stage.state)?stage.state:'pending';
+      const lane = lanes[state].cards;
+      const slot = lane.children[laneSizes[state]++];
+      if (row.card !== slot) {
+        const focused = doc.activeElement === row.card;
+        lane.insertBefore(row.card, slot ?? null);
+        if (focused) row.card.focus({preventScroll:true});
+      }
+      text(row.cardTitle, stage.title);
+      const status = stage.statusLabel || stateLabels[state];
+      text(row.cardState,status);
+      row.cardState.hidden = status === stateLabels[state];
+      text(row.cardBrief, stage.summary);
       if(row.button.dataset.state!==state){
         row.button.dataset.state=state;
         row.group.setAttribute('data-state',state);
@@ -164,7 +219,11 @@ export function mountResearchFlow(host, initialModel) {
       text(row.title,stage.title);
       text(row.brief,stage.summary);row.brief.hidden=!stage.summary;
     });
-    board.hidden=!stages.length;
+    for (const [state,lane] of Object.entries(lanes)) {
+      text(lane.count,laneSizes[state]);
+      lane.empty.hidden = laneSizes[state] !== 0;
+    }
+    renderView();
     select();
   }
   function choose(id) { selection=id;select(); }
@@ -174,10 +233,20 @@ export function mountResearchFlow(host, initialModel) {
       return;
     }
     const button=event.target.closest('button');
-    if(button===follow) {
-      selection=null;select();rows.find(row=>row.id===current)?.button.focus({preventScroll:true});return;
+    if (button === mapTab || button === boardTab) {
+      view = button === boardTab ? 'board' : 'graph';
+      try { win.sessionStorage.setItem(viewPreference, view); } catch {}
+      renderView();
+      return;
     }
-    if(button && list.contains(button))choose(rows.find(row=>row.button===button)?.id);
+    if (button === follow) {
+      selection=null;
+      select();
+      const row = rows.find(row => row.id === current);
+      (view === 'board' ? row?.card : row?.button)?.focus({preventScroll:true});
+      return;
+    }
+    if (button && (list.contains(button) || kanban.contains(button))) choose(button.dataset.rfId);
   }
   function onKey(event) {
     const start=rows.findIndex(row=>row.button===event.target);
