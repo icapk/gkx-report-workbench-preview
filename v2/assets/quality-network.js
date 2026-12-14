@@ -87,9 +87,56 @@
     return [...result].map(id=>doc.getElementById('nodes').querySelector('[data-id="'+id+'"]')).filter(Boolean);
   }
 
+  // Match the two logarithmic arms in agent-visualization/engine.js (armR,
+  // armPt and spine). The pitch tapers after u=1.1. Keep this adjustment
+  // local to S1; no second viewport transform or changes to the shared view.
+  const degree=Math.PI/180, turn=150*degree, rootRadius=.78;
+  const pitch=Math.log(3.05/rootRadius), outerPitch=turn*.25;
+  function radiusAt(u){
+    const t=Math.min(.4,Math.max(0,u-1.1));
+    return rootRadius*Math.exp(pitch*u-(pitch-outerPitch)*(t*t/.8+Math.max(0,u-1.5)));
+  }
+  function tangent(theta,u) {
+    const t=Math.min(1,Math.max(0,(u-1.1)/.4));
+    return theta+Math.atan2(turn,pitch+(outerPitch-pitch)*t);
+  }
+  function segment(p,q){
+    const h=Math.hypot(q.x-p.x,q.y-p.y)/3;
+    const x1=p.x+Math.cos(p.tangent)*h, y1=p.y+Math.sin(p.tangent)*h;
+    const x2=q.x-Math.cos(q.tangent)*h, y2=q.y-Math.sin(q.tangent)*h;
+    return 'M'+p.x+','+p.y+' C'+x1+' '+y1+' '+x2+' '+y2+' '+q.x+' '+q.y;
+  }
+
+  function continuation(start,hub,camera,count){
+    const dx=start.x-hub.x,dy=start.y-hub.y;
+    const bearing=Math.atan2(dy,dx),rotation=88*degree*camera.rot;
+    const u0=((bearing+rotation+62*degree+2*Math.PI)%(2*Math.PI))/turn;
+    const scale=Math.hypot(dx,dy)/radiusAt(u0);
+    // Short steps keep the original outward sweep and don't change on zoom.
+    const stride=Math.min(.047,Math.max(.030,(.98-u0)/4));
+    const path=[{...start,tangent:tangent(bearing,u0)}];
+    for(let i=1;i<=count;i++){
+      const u=u0+stride*i;
+      const angle=bearing+turn*(u-u0),r=radiusAt(u)*scale;
+      path.push({x:hub.x+r*Math.cos(angle),y:hub.y+r*Math.sin(angle),tangent:tangent(angle,u)});
+    }
+    // The source spine ends at its sixth relay (u=.97). Continue only its
+    // stroke, without inventing sources or duplicating review steps.
+    let opposite='';
+    if(u0+stride*count>.97){
+      const theta=118*degree-rotation+.97*turn;
+      const r=camera.scale*rootRadius*Math.pow(3/rootRadius,.97);
+      const source={x:hub.x+r*Math.cos(theta),y:hub.y+r*Math.sin(theta),
+        tangent:theta+Math.atan2(turn,Math.log(3/rootRadius))};
+      const tip=path.at(-1);
+      opposite=segment(source,{x:2*hub.x-tip.x,y:2*hub.y-tip.y,tangent:tip.tangent+Math.PI});
+    }
+    return {path,opposite};
+  }
+
   // The trail is inside S1's own graph viewport. The shared engine already
   // projects the original nodes for pan, zoom and outline changes.
-  function createTrail(stage,standalone,open) {
+  function createTrail(stage,standalone,open,panel) {
     const doc=stage.ownerDocument;
     const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('class','review-trail');
@@ -106,7 +153,19 @@
     const core=standalone?null:root.querySelector('[data-id="core"]');
     const drawer=standalone?null:doc.getElementById('side');
     if(!draft||(!standalone&&!core))return;
+    const defs=make(svg,'defs');
+    for(const [type,stops] of [
+      ['bead',[[0,1],[.16,.96],[.34,.92],[.62,.3],[1,0]]],
+      ['glow',[[0,1],[.25,.78],[.5,.36],[.75,.09],[1,0]]]
+    ]){
+      const gradient=make(defs,'radialGradient',{id:'trail-blue-'+type});
+      for(const [offset,opacity] of stops)make(gradient,'stop',{
+        offset,'stop-color':type==='bead'&&offset<.3?'#fff':'#246cfc','stop-opacity':opacity
+      });
+    }
     stage.append(svg);
+    const balance=standalone?null:make(svg,'path',{class:'trail-balance'});
+    const sourceTip=standalone?null:make(svg,'circle',{class:'source-tip',r:2});
     const links=make(svg,'g'),returns=make(svg,'g'),points=make(svg,'g');
     const parts=new Map();
     let chapters=[], phase, task, previous='', pulse;
@@ -115,19 +174,17 @@
       const light=make(links,'path',{class:'trail-light',pathLength:100});
       const group=make(points,'g',{class:'trail-stop','data-step':key,role:'button',tabindex:0});
       const dot=make(group,'g',{class:'trail-dot'});
-      make(dot,'circle',{r:18,fill:'transparent'});
-      make(dot,'circle',{r:13,class:'trail-glow'});
-      make(dot,'circle',{r:10,class:'trail-ring'});
-      make(dot,'circle',{r:5,class:'trail-star'});
-      make(dot,'circle',{r:2,fill:'#fff'});
-      const label=make(group,'text');
-      const title=make(label,'tspan');
-      const sub=make(label,'tspan',{dy:16,class:'trail-sub'});
+      make(dot,'circle',{r:11,fill:'transparent'});
+      const glow=make(dot,'circle',{class:'trail-glow'});
+      const rays=make(dot,'path',{class:'trail-rays'});
+      const star=make(dot,'circle',{class:'trail-star'});
+      const title=make(group,'text');
+      const sub=make(group,'title');
       group.addEventListener('click',open);
       group.addEventListener('keydown',e=>{
         if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}
       });
-      return {group,title,sub,line,light};
+      return {group,title,sub,line,light,glow,star,rays};
     }
     function update(s) {
       // Another tab may start a continuation while this graph remains open.
@@ -153,7 +210,13 @@
         const n=parts.get(key);
         n.group.dataset.state=n.line.dataset.state=n.light.dataset.state=state;
         n.group.setAttribute('aria-label',title+' · '+sub+'，查看报告');
-        n.title.textContent=title;n.sub.textContent=sub;
+        n.title.textContent=title;
+        n.sub.textContent=title+' · '+sub;
+        const bright=state==='active'||key==='final';
+        n.glow.setAttribute('r',bright?22:12);
+        n.star.setAttribute('r',bright?6.8:5.5);
+        const length=bright?18:10;
+        n.rays.setAttribute('d','M-'+length+' 0H'+length+' M0 -'+length*.66+'V'+length*.66);
       }
       if(phase!==s.phase){
         phase=s.phase;
@@ -176,7 +239,6 @@
       const r=el.getBoundingClientRect();
       return {x:r.left+r.width/2-b.left,y:r.top+r.height/2-b.top};
     };
-    const titleWidth=node=>Array.from(node.textContent).length*(node.classList.contains('trail-sub')?11:13);
     function layout() {
       const box=svg.getBoundingClientRect();
       if(!box.width||!box.height||!parts.size)return;
@@ -194,7 +256,7 @@
       const narrow=!standalone && radius<235;
       const compact=!standalone && (radius<167 || right<380);
       if(compact!==svg.hasAttribute('data-compact'))svg.toggleAttribute('data-compact',compact);
-      const locations=[start],angles=[];
+      let locations=[start];
       if(standalone){
         // A saved report has no chapter trace. Keep its six checks and
         // continue from the existing version hub instead of adding a draft.
@@ -205,54 +267,54 @@
         for(let i=0;i<n;i++){
           const u=n>1?i/(n-1)-.5:0;
           locations.push({x:start.x-span*u,y:bottom-Math.min((bottom-first)*1.6,210)*u*u});
-          angles.push(Math.PI/2);
         }
       }else{
-        // Follow the tangent at the outer tip, then turn inward, leaving
-        // the centre and both original arms in their existing positions.
-        const spread=Math.min(1.28,Math.max(1,265/radius));
-        const bearing=Math.atan2(dy,dx);
-        for(let i=0;i<parts.size;i++){
-          const t=(i+1)*.228*spread;
-          const a=Math.cos(t),b=.74*Math.sin(t);
-          locations.push({x:hub.x+dx*a-dy*b,y:hub.y+dy*a+dx*b});
-          angles.push(bearing+Math.atan2(Math.sin(t),.74*Math.cos(t)));
-        }
-        const direction=start.x>=right || start.x<0 ? 'outside' :
-          Math.abs(dx)>Math.abs(dy)?'wide':compact?'small':'tall';
+        const curve=continuation(start,hub,doc.defaultView.AgentViz.info(),parts.size);
+        locations=curve.path;
+        // The short outline sometimes ends directly above the status text.
+        // Keep the curve fixed and use the remaining margin for the footer.
+        panel.toggleAttribute('data-low',locations.at(-1).y>box.height-121);
+        balance.setAttribute('d',curve.opposite);
+        sourceTip.style.display=curve.opposite?'':'none';
+        sourceTip.setAttribute('cx',2*hub.x-locations.at(-1).x);
+        sourceTip.setAttribute('cy',2*hub.y-locations.at(-1).y);
+        const direction=start.x>=right || start.x<0?'outside':Math.abs(dx)>Math.abs(dy)?'wide':'tall';
         if(draft.dataset.orbit!==direction)draft.dataset.orbit=direction;
       }
-      let i=0;
+      let i=0,labelY=start.y;
       for(const [key,n] of parts){
-        const p=locations[i],q=locations[i+1],a=locations[i-1]||p,b=locations[i+2]||q;
-        const c1={x:p.x+(q.x-a.x)/6,y:p.y+(q.y-a.y)/6};
-        const c2={x:q.x-(b.x-p.x)/6,y:q.y-(b.y-p.y)/6};
-        if(!i){
-          if(standalone){c1.x=p.x;c1.y=p.y+(q.y-p.y)*.70;c2.x=q.x;c2.y=q.y-26;}
-          else {c1.x=p.x-dy*.02;c1.y=p.y+dx*.065;}
+        const p=locations[i],q=locations[i+1];
+        if(standalone){
+          p.tangent=i?Math.PI:Math.PI/2;
+          q.tangent=Math.PI;
         }
-        const path='M'+p.x+','+p.y+' C'+c1.x+','+c1.y+' '+c2.x+','+c2.y+' '+q.x+','+q.y;
+        const path=segment(p,q);
         n.line.setAttribute('d',path);
         n.light.setAttribute('d',path);
         n.light.classList.toggle('reverse',pulse&&key==='recheck');
         n.group.setAttribute('transform','translate('+q.x+' '+q.y+')');
-        const vx=Math.cos(angles[i]),vy=Math.sin(angles[i]);
-        let anchor=Math.abs(vx)<.35?'middle':vx<0?'end':'start';
-        let ty=vy>.72?23:vy<-.72?-27:vy*16;
-        // The label can switch sides; never move a node away from its edge.
-        const gap=narrow?13:16;
-        const width=Math.max(titleWidth(n.title),compact?0:titleWidth(n.sub));
-        if(q.x+width+gap+5>right && anchor==='start'){
-          anchor='end';ty=1;
-        }else if(q.x-width-gap<5 && anchor==='end'){
-          anchor='start';ty=1;
+        const vertical=!standalone && Math.abs(dx)>Math.abs(dy);
+        let anchor='middle',tx=0,ty=21;
+        if(vertical){
+          const gap=narrow?12:17;
+          const outside=q.x<n.title.textContent.length*12+gap;
+          anchor=outside?'start':'end';
+          tx=outside?gap:Math.min(-gap,right-q.x-5);
+          // Keep labels legible on a short outline without deflecting the arm.
+          labelY=Math.max(q.y,labelY+(compact?16:19));
+          ty=labelY-q.y+4;
+        }else if(!standalone && dx>.25*dy){
+          const outer=compact && i%2;
+          anchor=outer?'start':'end';
+          tx=outer?13:-14;ty=outer?10:-2;
+        }else if(!standalone){
+          // On a narrow canvas the arm points left, so label above and below.
+          ty=i%2?-14:22;
+          if(i<2){anchor='start';tx=-5;}
+          else {anchor='end';tx=5;}
         }
-        if(compact)ty=Math.min(ty,box.height-93-q.y);
-        else if(q.y+ty+22>box.height-100)ty=-25;
-        const tx=anchor==='middle'?0:(anchor==='start'?gap:-gap);
-        n.title.parentNode.setAttribute('text-anchor',anchor);
+        n.title.setAttribute('text-anchor',anchor);
         n.title.setAttribute('x',tx);n.title.setAttribute('y',ty);
-        n.sub.setAttribute('x',tx);
         i++;
       }
       if(activeChapters.length){
@@ -292,46 +354,39 @@
       #stage:has(.review-trail[data-compact]) #nodes :is([data-kind=ch],[data-kind=src]):not(:hover):not(:focus-visible) .n-label{opacity:0}
       .review-trail{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;z-index:3;pointer-events:none}
       .review-trail path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-      .review-trail .trail-line{stroke:#8baaff;stroke-width:1.55;opacity:.77}
-      .review-trail .trail-light,.review-trail .trail-signal{stroke:#396efd;stroke-width:2.4;stroke-dasharray:4 110;animation:trail-flow 1.65s linear infinite;filter:drop-shadow(0 0 3px #719dff)}
+      .review-trail .trail-line{stroke:#2454f4;stroke-width:1;opacity:.40}
+      .review-trail .trail-balance{stroke:#248cfc;stroke-width:1;opacity:.36}
+      .source-tip{fill:#488cff;opacity:.55;filter:drop-shadow(0 0 3px #488cff)}
+      .review-trail .trail-light,.review-trail .trail-signal{stroke:#165dff;stroke-width:1.7;stroke-dasharray:5 110;animation:trail-flow 1.7s linear infinite;filter:drop-shadow(0 0 2px #487fff)}
       .review-trail .trail-light:not([data-state="active"]){display:none}
       .review-trail .trail-light.reverse{display:block;animation-direction:reverse}
-      .review-trail .trail-return{stroke:#89a9ff;stroke-width:1.3;opacity:.57;stroke-dasharray:3 4}
+      .review-trail .trail-return{stroke:#8baaff;stroke-width:1;opacity:.5;stroke-dasharray:3 5}
       .review-trail .trail-signal{animation-duration:2s}
-      .review-trail .trail-stop{--dot:#4f83ff;--ink:#24395d;--muted:#697e9f;pointer-events:visiblePainted;cursor:pointer;outline:none}
-      .review-trail [data-state="warn"]{--dot:#ef963d;--muted:#ab5918}
-      .review-trail [data-state="active"]{--dot:#225ff7;--ink:#134bbd;--muted:#1b5fea}
-      .review-trail [data-state="pass"]{--dot:#13a17c;--ink:#087559;--muted:#07835e}
-      .trail-glow{fill:var(--dot);opacity:.34;filter:blur(6px)}
-      .trail-star{fill:var(--dot);filter:drop-shadow(0 0 3px var(--dot))}
-      .trail-ring{stroke:var(--dot);fill:none;opacity:.4;stroke-width:1}
-      .trail-stop[data-state="active"] .trail-ring{transform-origin:0 0;animation:trail-beat 1.7s ease-out infinite}
-      .trail-stop[data-state="active"] .trail-star,.trail-stop[data-state="pass"] .trail-star{r:7px}
-      .trail-stop[data-state="active"] .trail-glow{opacity:.48;r:16px}
+      .review-trail .trail-stop{pointer-events:visiblePainted;cursor:pointer;outline:none}
+      .trail-stop .trail-glow{fill:url(#trail-blue-glow);opacity:.57}
+      .trail-stop .trail-star{fill:url(#trail-blue-bead)}
+      .trail-stop .trail-rays{stroke:#246cfc;stroke-width:.65;opacity:.23}
+      .trail-stop[data-state=active] .trail-glow,.trail-stop[data-step=final] .trail-glow{animation:trail-pulse 1.9s ease-in-out infinite;opacity:.9}
       .trail-dot{animation:trail-appear .35s ease-out both}
-      .trail-stop:focus-visible .trail-ring,.trail-stop:hover .trail-ring{stroke-width:2;opacity:1}
-      .trail-stop text{font:600 13px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:var(--ink);stroke:#fff;stroke-width:4;stroke-linejoin:round;paint-order:stroke;user-select:none}
-      .trail-stop .trail-sub{fill:var(--muted);font-size:11px;font-weight:500}
-      #nodes [data-id=rep][data-orbit=outside] .n-label{opacity:0}
-      #nodes [data-id=rep][data-orbit=wide] .n-label{top:50%;left:auto;right:calc(100% + 2px);transform:translateY(-50%)}
+      .trail-stop:focus-visible .trail-glow,.trail-stop:hover .trail-glow{opacity:1}
+      .trail-stop text{font:500 12px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;fill:#1d2129;stroke:#fff;stroke-width:3;stroke-linejoin:round;paint-order:stroke;user-select:none}
+      .trail-stop:is([data-state=active],:hover,:focus-visible) text{fill:#165dff}
       .review-trail[data-compact] text{font-size:11px}
-      .review-trail[data-compact] .trail-sub{display:none}
-      .review-trail[data-compact] .trail-ring{r:7px}
-      #nodes [data-id=rep][data-orbit=small] .n-label{top:50%;left:100%;transform:translateY(-50%)}
-      #nodes [data-id=rep][data-orbit=tall] .n-label{top:calc(100% + 1px)}
-      #nodes [data-rewriting] .n-num{color:#175df1;font-weight:700}
-      #nodes [data-rewriting]::after{content:"";position:absolute;inset:2px;border:1.5px solid #397aff;border-radius:50%;box-shadow:0 0 9px #5796ff80,inset 0 0 6px #bcd3ff;animation:trail-beat 1.6s ease-out infinite}
+      #nodes [data-id=rep][data-orbit=outside] .n-label{opacity:0}
+      #nodes [data-id=rep][data-orbit=wide] .n-label{top:50%;left:auto;right:100%;transform:translateY(-50%)}
+      #nodes [data-id=rep][data-orbit=tall] .n-label{top:50%;left:100%;transform:translateY(-50%)}
+      #nodes [data-rewriting] .n-num{color:#165dff;font-weight:600}
+      #nodes [data-rewriting]::after{content:"";position:absolute;inset:3px;border:1px solid #488cff;border-radius:50%;box-shadow:0 0 8px #488cff80;animation:trail-beat 1.6s ease-out infinite}
+      @keyframes trail-pulse{50%{opacity:.56}}
       @keyframes trail-appear{from{opacity:0;transform:scale(.35)}to{opacity:1;transform:scale(1)}}
       @keyframes trail-flow{from{stroke-dashoffset:4}to{stroke-dashoffset:-110}}
       @keyframes trail-beat{0%{transform:scale(.68);opacity:1}100%{transform:scale(1.55);opacity:.12}}
-      @media(prefers-reduced-motion:reduce){.review-trail path,.review-trail .trail-dot,.review-trail .trail-ring,#nodes [data-rewriting]::after{animation:none}}
+      @media(prefers-reduced-motion:reduce){.review-trail path,.review-trail .trail-dot,.review-trail .trail-glow,#nodes [data-rewriting]::after{animation:none}}
       #stage #now,#stage .hint,#hist .a-turn .closing,#hist .a-turn .smr,#hist .a-turn .cb,#stage #outs {display:none!important}
       #stage #stats>div:nth-child(4){display:none}
       .q-message {margin:16px 0 8px;padding:16px;color:#253650;border:1px solid #d6e3ff;border-radius:12px;background:linear-gradient(135deg,#f4f8ff,#fff);font:14px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
       .q-message strong {font-size:15px;display:flex;align-items:center;gap:8px}
-      .q-message strong:before {content:"";height:8px;width:8px;border-radius:50%;box-shadow:0 0 0 4px #e2ecff;background:#336cff}
-      .q-message[data-phase=passed] strong:before {background:#14996f;box-shadow:0 0 0 4px #dcf6ee}
-      .q-message[data-phase=failed] strong:before {background:#ce8522;box-shadow:0 0 0 4px #fff1db}
+      .q-message strong:before {content:"";height:8px;width:8px;border-radius:50%;box-shadow:0 0 0 4px #e2ecff;background:#165dff}
       .q-message small{font-size:13px;color:#5e708d;display:block;margin:4px 0 8px}
       .q-message progress{display:block;width:100%;height:6px;accent-color:#356fff;margin:10px 0}
       .q-message p{margin:5px 0}
@@ -344,7 +399,7 @@
     const topButton=panel.querySelector('button');
     const open=()=>api.showReport(launch.sessionId);
     topButton.onclick=open;
-    const trail=createTrail(standalone?panel:stage,standalone,open);
+    const trail=createTrail(standalone?panel:stage,standalone,open,panel);
     function alignFooter(){
       panel.style.right=(side.hasAttribute('data-fold')?0:side.offsetWidth+32)+'px';
     }
