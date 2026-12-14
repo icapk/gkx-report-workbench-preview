@@ -29,7 +29,6 @@
   });
   const get = id => document.getElementById(id);
   const reader = get('reader'), editor = get('editor'), toc = get('toc'), tocItems = get('toc-items');
-  const tocSearch = get('toc-search'), tocEmpty = get('toc-empty');
   const tocToggle = document.querySelector('[data-action="toc"]');
   const compactToc = window.matchMedia('(max-width: 860px)');
   let report;
@@ -53,59 +52,24 @@
   let headings = [], activeLink, activeFrame, clickedScrollTop = null;
   editor.innerHTML=window.reportActions.safeHTML(report.html);
 
-  function filterToc() {
-    const query = tocSearch.value.trim().toLowerCase();
-    const links = tocItems.children;
-    let count = 0;
-    for (const link of links) {
-      link.hidden = !link.title.toLowerCase().includes(query) && !link.textContent.toLowerCase().includes(query);
-      link.toggleAttribute('data-match', !!query && !link.hidden);
-      if (!link.hidden) count++;
-    }
-    // Keep the parent chain visible when a subsection matches.
-    if (query) {
-      for (let i = links.length - 1; i >= 0; i--) {
-        const parent = links[i].dataset.parent;
-        if (!links[i].hidden && parent !== undefined) links[Number(parent)].hidden = false;
-      }
-    }
-    tocEmpty.hidden = !query || count > 0;
-    tocItems.scrollTop = 0;
-    if (!query) revealActiveLink();
-  }
-  tocSearch.addEventListener('input', filterToc);
-  tocSearch.addEventListener('keydown', event => {
-    if (event.key === 'Enter' && !event.isComposing) {
-      event.preventDefault();
-      const match = tocItems.querySelector('[data-match]') || tocItems.querySelector('button:not([hidden])');
-      if (match) {
-        match.focus({preventScroll:true});
-        match.click();
-      }
-    }
-  });
-
   function renderToc() {
     clickedScrollTop = null;
     headings = [...editor.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(el => el.textContent.trim());
+    const first = headings[0];
+    const hasTitle = first?.tagName === 'H1' && (first.textContent.trim() === report.title || editor.querySelectorAll('h1').length === 1);
+    if (hasTitle) headings.shift();
     const parents = [];
-    const buttons = headings.map((heading, index) => {
+    const buttons = headings.map(heading => {
       const b = document.createElement('button');
       b.type = 'button';
       b.title = heading.textContent.trim();
       const level = Number(heading.tagName.slice(1));
-      const isStart = index === 0 && level === 1 && b.title === report.title;
-      b.textContent = isStart ? '报告开头' : b.title;
-      while (parents.length && parents.at(-1).level >= level) parents.pop();
+      b.textContent = b.title;
+      while (parents.length && parents.at(-1) >= level) parents.pop();
       b.dataset.depth = String(parents.length);
-      b.style.setProperty('--toc-indent', (10 + parents.length * 14) + 'px');
-      if (parents.length) b.dataset.parent = String(parents.at(-1).index);
-      if (!isStart) parents.push({level,index});
+      b.style.setProperty('--toc-indent', (8 + parents.length * 14) + 'px');
+      parents.push(level);
       b.addEventListener('click', () => {
-        if (tocSearch.value) {
-          tocSearch.value = '';
-          filterToc();
-        }
         if (compactToc.matches) {
           setToc(false);
           tocToggle.focus({preventScroll:true});
@@ -119,10 +83,6 @@
     });
     activeLink = null;
     tocItems.replaceChildren(...buttons);
-    tocSearch.hidden = buttons.length < 16;
-    if (tocSearch.hidden) tocSearch.value = '';
-    if (tocSearch.value) filterToc();
-    else tocEmpty.hidden = true;
     highlightSection();
   }
   function selectLink(link) {
@@ -140,22 +100,18 @@
     else if (item.bottom > list.bottom) tocItems.scrollTop += item.bottom - list.bottom;
   }
   function highlightSection() {
-    if (toc.hidden || !headings.length) return;
+    if (toc.hidden) return;
     if (clickedScrollTop !== null && Math.abs(reader.scrollTop - clickedScrollTop) < 1) return;
     clickedScrollTop = null;
     const start = reader.getBoundingClientRect().top + 24;
-    let index = 0;
-    for (let i=1; i<headings.length; i++) {
+    let index = -1;
+    for (let i=0; i<headings.length; i++) {
       if(headings[i].getBoundingClientRect().top > start) break;
       index = i;
     }
     selectLink(tocItems.children[index]);
   }
   function setToc(open) {
-    if (!open && tocSearch.value) {
-      tocSearch.value = '';
-      filterToc();
-    }
     toc.hidden = !open;
     tocToggle.setAttribute('aria-expanded', String(open));
     if(open) highlightSection();
@@ -217,13 +173,6 @@
   get('close-toc').addEventListener('click', () => { setToc(false); tocToggle.focus(); });
   document.addEventListener('keydown', e => {
     if(e.key==='Escape' && !document.querySelector('dialog[open]') && !toc.hidden) {
-      if (tocSearch.value) {
-        e.preventDefault();
-        tocSearch.value = '';
-        filterToc();
-        tocSearch.focus();
-        return;
-      }
       setToc(false); tocToggle.focus();
     }
   });

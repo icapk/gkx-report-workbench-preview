@@ -5,9 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <title>Agent 可视化</title>
-  <link rel="stylesheet" href="view.css?v=8eb83aa90fc3">
-  <script defer src="engine.js?v=5e31a3b7ccdd"></script>
-  <script defer src="view.js?v=a0cfccf5109d"></script>
+  <link rel="stylesheet" href="view.css?v=1f058a79ddaf">
+  <link rel="stylesheet" href="../assets/generation-queue.css?v=db5e5d6d1181">
+  <script defer src="../assets/generation-queue.js?v=3412a2aaea68"></script>
+  <script defer src="../assets/report-hover-icon.js?v=b9dbbd402b52"></script>
+  <script defer src="engine.js?v=26dbac21bc1a"></script>
+  <script defer src="view.js?v=054a9e727c3d"></script>
 </head>
 <body>
 <div class="app" id="app">
@@ -60,10 +63,14 @@
     </div>
     <button type="button" class="tobottom" id="toBottom" title="回到底部" aria-label="回到底部" hidden></button>
     <div class="side-foot" id="foot">
-      <div class="composer" id="composer">
-        <textarea id="ta" rows="1" placeholder="可以先写下新要求，停止后发送" aria-label="输入研究需求"></textarea>
-        <button type="button" class="send" id="send" title="停止" aria-label="停止"><span class="send-tip" id="sendTip" hidden>发送</span><span id="sendIco"></span></button>
+      <div class="generation-composer-group" id="messageComposerGroup">
+        <section id="messageQueue" hidden></section>
+        <div class="composer" id="composer">
+          <textarea id="ta" rows="1" placeholder="补充写作要求…" aria-label="输入研究需求"></textarea>
+          <button type="button" class="send" id="send" aria-label="发送" data-gq-tip><span id="sendIco"></span></button>
+        </div>
       </div>
+      <span id="queueNotice" role="status"></span>
       <p class="status" id="dockStatus" hidden>正在识别研究需求…</p>
       <div class="qpanel" id="dockAsk" hidden></div>
       <div class="qpanel" id="dockConfirm" hidden></div>
