@@ -145,3 +145,20 @@
 
 .strategy-workspace [data-node-id="7:43"][data-empty=true] [data-node-id="1:317"] { background:#c9cdd4; }
 .report-template-undo { margin-inline-start:8px; text-decoration:underline; cursor:pointer; }
+
+.strategy-workspace .expert-slots {
+  flex:1 1 100%; width:100%; min-width:0; min-height:68px; max-height:168px;
+  overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; outline:none;
+  font:400 14px/34px system-ui,sans-serif; color:#1d2129; text-align:left;
+}
+.expert-slots .expert-slot {
+  display:inline-block; vertical-align:middle; max-width:95%; margin:2px 3px; padding:2px 7px;
+  border:1px solid #cedffc; background:#f1f6ff; color:#2654a9; font:inherit;
+  line-height:22px; height:28px; border-radius:6px; box-sizing:border-box;
+}
+.expert-slots select.expert-slot {cursor:pointer; appearance:auto; field-sizing:content;}
+.expert-slots .expert-slot::placeholder {color:#49699f; opacity:1;}
+.expert-slots .expert-slot:focus {outline:2px solid #a8c9ff; background:white;}
+
+.expert-slots { cursor:text; caret-color:#1d2129; }
+.expert-slots [data-slot][contenteditable="false"] { display:inline-block; max-width:100%; vertical-align:baseline; }
