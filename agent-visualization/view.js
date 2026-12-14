@@ -98,7 +98,7 @@
 
   /* ===== 状态 ===== */
   var app = $('app'), stage = $('stage'), viz = null;
-  var hist = $('hist'), sideEl = $('side'), sideScroll = $('sideScroll'), ta = $('ta'), sendBtn = $('send'), sendIco = $('sendIco'), sendTip = $('sendTip');
+  var hist = $('hist'), sideEl = $('side'), sideScroll = $('sideScroll'), ta = $('ta'), sendBtn = $('send'), sendIco = $('sendIco');
   var tipEl = $('tip'), nowEl = $('now');
   var tl = C.build(), T = 0, playing = true, speed = 1, view = 'layered';
   var hov = { ev: null, node: null }, sel = null, selT = 0, selList = false; var PTR = { x: 0, y: 0, on: false }, MAG = null, HV = { id: null, a: 0, t: 0, keep: null }, NAV = { vx: 0, vy: 0, zl: 0, ax: 0, ay: 0 }, lastKeep = '', lastLean = [], lastZL = [], STAT = null;      /* PTR：鼠标在画面里的位置；MAG：鼠标靠近的是哪个点；HV：悬停溯源亮着的是谁、亮到几成；NAV：拖动的惯性、还没走完的缩放 */      /* sel：下钻选中的材料 / 章节 / 报告；selT：下钻那一刻；selList：这次选中是不是在清单里点出来的（只有这样清单才标出那一行） */
@@ -107,7 +107,7 @@
   var animT = 0, animRate = 1, animDt = 0, wall = 0, lastNow = 0, dirty = true, busy = false, jump = true;
   var W = 0, H = 0, dpr = 1, cam = { x: 0, y: 0, tx: 0, ty: 0 };
   var doneAt = -1e9, prevMode = '', lastForm = '', lastPaths = [], lastFlows = [], lastMarks = 0, lastWorn = 0;
-  var stick = true, pendingReveal = null, wantFocus = false, tipTimer = 0;
+  var stick = true, pendingReveal = null, wantFocus = false;
   var CAP = {
     layered: '输入在左，章节在右，都连着中间的核',
     growth: '资料和章节绕着核转，找到一份长出一份'
@@ -385,6 +385,15 @@
       '<span class="ico x" data-i="chevron-right" data-s="12"></span></span><span class="det"></span></span></button>' +
       '<div class="l4-wrap"><div class="l4"><div class="l4-in"></div></div></div></li>';
   }
+  function bindReportIcon(card) {
+    const icon = card.querySelector('report-hover-icon');
+    let hovered = false;
+    const sync = () => icon.toggleAttribute('expanded', hovered || !!card.querySelector(':focus-visible'));
+    card.addEventListener('pointerenter', event => { hovered = event.pointerType === 'mouse'; sync(); });
+    card.addEventListener('pointerleave', () => { hovered = false; sync(); });
+    card.addEventListener('focusin', sync);
+    card.addEventListener('focusout', () => queueMicrotask(sync));
+  }
   function buildSide() {
     var metas = ['本地上传 · 2 KB', '知识库 · 政策', '案例广场'];
     var attachments = example ? null : (launch.attachments || []);
@@ -407,6 +416,11 @@
       '<div class="a-turn" data-pre="ol" hidden><p class="ptext">报告大纲已生成，请核对后确认。</p>' + OLX.cardHtml() +
       '<div class="olx-runs"></div>' +
       '<div class="pg olp" data-done hidden><button class="pg-head" type="button" aria-expanded="false"><span class="pg-lead"></span><span class="pg-title">已确认报告大纲</span><span class="pg-meta">6 章</span><span class="ico chev" data-i="chevron-down" data-s="16"></span></button></div></div>';
+    const cardTitle = esc(OLX._state().confirmed ? OLX._state().title : C.TITLE);
+    const cardText = '<span class="ct">' + cardTitle + '</span><span class="cm"></span>';
+    const cardMain = linked
+      ? '<button type="button" class="cx card-open" aria-label="打开报告：' + cardTitle + '" disabled>' + cardText + '</button>'
+      : '<span class="cx">' + cardText + '</span>';
     tl.runs.forEach(function (run) {
       if (run.i > 0) h += '<div class="u-turn" data-u="' + run.i + '"><div class="bubble">' + esc(run.userText) + '</div></div>';
       h += '<div class="a-turn" data-a="' + run.i + '"><div class="pg" data-open>' +
@@ -415,8 +429,7 @@
         '<li class="l3-item older" hidden><button class="l3-row older-row" type="button" aria-expanded="false"><span class="ico" data-i="chevron-right" data-s="14"></span><span class="txt"><span class="line"><span class="ev"></span></span></span></button></li>' +
         tl.segs.filter(function (g) { return g.run === run.i && !g.ev.pre; }).map(rowHtml).join('') +
         '</ol></div></div></div>' +
-        '<div class="card" hidden><span class="ci"><span class="ico" data-i="file-text" data-s="20"></span></span><span class="cx"><span class="ct">' + esc(OLX._state().confirmed ? OLX._state().title : C.TITLE) + '</span><span class="cm"></span></span>' +
-        (linked ? '<button class="report-open" type="button" hidden>打开报告</button>' : '') +
+        '<div class="card" hidden><span class="ci"><report-hover-icon aria-hidden="true"></report-hover-icon></span>' + cardMain +
         '<button class="cb" type="button" title="下载 Markdown" aria-label="下载 Markdown" hidden>' + ico('download', 16) + '</button><span class="prog"></span></div>' +
         '<div class="smr" hidden><p class="smr-h">核心结论</p><ol class="smr-ol">' + C.SUMMARY.map(function (x) { return '<li>' + x.t + '<span class="cite">' + x.c + '</span></li>'; }).join('') + '</ol></div>' +
         '<p class="ptext closing" hidden>报告初稿已生成。模拟执行中有 3 处待核查<span class="cite">3</span>。</p></div>';
@@ -432,6 +445,7 @@
         card: at.querySelector('.card'), cm: at.querySelector('.cm'), cb: at.querySelector('.cb'), prog: at.querySelector('.prog'), closing: at.querySelector('.closing'), sum: at.querySelector('.smr'),
         rows: [], c: {}, es: null, esRev: -1
       };
+      bindReportIcon(G.card);
       tl.segs.forEach(function (g) {
         if (g.run !== run.i || g.ev.pre) return;
         var li = at.querySelector('[data-key="' + g.key + '"]');
@@ -1171,7 +1185,7 @@
       if (CHIPSEL || !foot) return;
       var d = document.createElement('div');
       d.className = 'olx-chips'; d.id = 'olxChips'; d.hidden = true;
-      foot.insertBefore(d, $('composer'));
+      foot.insertBefore(d, $('messageComposerGroup'));
       d.addEventListener('click', function (e) {
         var b = e.target.closest ? e.target.closest('.olx-chip') : null;
         if (b && !d.hasAttribute('data-busy')) chip(b.getAttribute('data-q'));
@@ -1320,11 +1334,6 @@
     $('dockConfirm').innerHTML = '<p class="qhead">确认研究需求</p><p class="qsub">确认后开始研究，哪一项不对可以直接改</p>' + C.REQS.map(function (r) { return '<p class="cf-row"><span class="k">' + r.name + '</span><span class="v">' + esc(r.value) + '</span>' + (r.ask ? '<span class="tag">刚补充</span>' : '') + '</p>'; }).join('') + '<div class="qfoot"><button type="button" class="btn on" id="cfOk">确认并提交</button></div>';
     OLX.mountChips($('foot'));
     hydrate($('foot'));
-    $('dockAsk').addEventListener('click', function (e) {
-      if (!S || !S.pre || !e.target.closest) return;
-      if (e.target.closest('#qNext')) { if (S.prog('ask') >= C.ASK.at) { OLX.gate('ask'); jumpTo('ask', 1); } }
-      else if (e.target.closest('.qopt') && S.prog('ask') < C.ASK.at) { OLX.gate('ask'); jumpTo('ask', C.ASK.at); }
-    });
     $('cfOk').addEventListener('click', function () { if (S && S.pre) { OLX.gate('confirm'); jumpTo('confirm', 1); } });
     bindOwn();
   }
@@ -1352,9 +1361,17 @@
   }
   /* 单选（12-10 他定的）：选项亮的只能是选中的那一个；第 4 行有字时选项都不亮 */
   function ownPaint() {
-    var has = !!ownText(), picked = !!S && S.prog('ask') >= C.ASK.at;
-    Array.prototype.forEach.call(PE.opts, function (el, j) { toggleAttr(el, 'data-on', !has && picked && j === C.ASK.pick); });
-    PE.next.classList.toggle('on', has || picked);
+    const custom = C.ASK.pick === C.ASK.opts.length - 1;
+    const picked = T >= C.timeOf(tl, 'ask', C.ASK.at);
+    PE.opts.forEach((el, j) => {
+      const selected = !custom && picked && j === C.ASK.pick;
+      toggleAttr(el, 'data-on', selected);
+      el.setAttribute('aria-pressed', String(selected));
+    });
+    toggleAttr($('qOwn').closest('.qopt-own'), 'data-on', custom);
+    const ready = custom ? !!ownText() : picked;
+    PE.next.disabled = !ready;
+    PE.next.classList.toggle('on', ready);
   }
   var PICK0 = null;
   function ownReset() {
@@ -1365,26 +1382,41 @@
   function bindOwn() {
     var box = $('dockAsk');
     if (PICK0 == null) PICK0 = C.ASK.pick;
-    box.addEventListener('input', function (e) {
-      var el = e.target;
-      if (!el || el.id !== 'qOwn' || !S || !S.pre) return;
-      el.style.height = 'auto'; el.style.height = Math.min(88, el.scrollHeight) + 'px';
-      toggleAttr(el.closest('.qopt-own'), 'data-filled', !!ownText());
-      ownPaint();
+    const input = $('qOwn'), custom = C.ASK.opts.length - 1;
+    if (saved && C.ASK.pick === custom) {
+      input.value = saved.answer || '';
+      toggleAttr(input.closest('.qopt-own'), 'data-filled', !!ownText());
+    }
+    function chooseCustom() {
+      if (!S?.pre || S.ev.id !== 'ask') return;
+      C.ASK.pick = custom;
+      ownSet(ownText());
+      ownPaint(); dirty = true;
+    }
+    input.addEventListener('focus', chooseCustom);
+    input.addEventListener('input', () => {
+      input.style.height = 'auto'; input.style.height = Math.min(88, input.scrollHeight) + 'px';
+      toggleAttr(input.closest('.qopt-own'), 'data-filled', !!ownText());
+      chooseCustom();
     });
-    box.addEventListener('click', function (e) {      /* 点了哪个选项就选中哪个，第 4 行清空（原来的选项处理照常先跑） */
-      var b = e.target.closest ? e.target.closest('.qopt') : null, k;
-      if (!b || !S || !S.pre || S.ev.id !== 'ask') return;
-      k = Array.prototype.indexOf.call(PE.opts, b);
+    box.addEventListener('click', e => {
+      const option = e.target.closest('.qopt');
+      if (!option || !S?.pre || S.ev.id !== 'ask') return;
+      const k = Array.prototype.indexOf.call(PE.opts, option);
       if (k < 0) return;
-      C.ASK.pick = k; ownSet(C.ASK.opts[k]); ownClear();
-      dockC.pick = null; dirty = true;
+      C.ASK.pick = k; ownClear(); ownSet(C.ASK.opts[k]);
+      if (S.prog('ask') < C.ASK.at) { OLX.gate('ask'); jumpTo('ask', C.ASK.at); }
+      ownPaint(); dirty = true;
     });
     box.addEventListener('keydown', function (e) {
       if (!e.target || e.target.id !== 'qOwn' || e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229 || !ownText()) return;
       e.preventDefault(); ownSubmit();
     });
-    $('qNext').addEventListener('click', function () { if (S && S.pre && ownText()) ownSubmit(); });      /* 第 4 行有字就以它为准 */
+    $('qNext').addEventListener('click', () => {
+      if (!S?.pre || S.ev.id !== 'ask') return;
+      if (C.ASK.pick === custom) ownSubmit();
+      else if (S.prog('ask') >= C.ASK.at) { OLX.gate('ask'); jumpTo('ask', 1); }
+    });
   }
   function jumpTo(evId, p) { var x = C.timeOf(tl, evId, p); if (x < Infinity) { T = Math.min(tl.end, x + .02); jump = true; dirty = true; } }
   /* 可用材料清单：图谱上收集到的材料，按来源归成四类。内容固定，状态跟着时间轴走 */
@@ -1470,14 +1502,17 @@
     /* 大纲这一段：左边滑出“文章大纲”卡片，右边是说明、快捷指令和输入框（让 AI 改）；确认（或自动走完）后卡片收走，对话里留一行 */
     OLX.sync(S.prog('outline'), ph);
     if (dockC.ph !== ph) {      /* 底部：识别中 → 问一个问题 → 确认 → 大纲（快捷指令 + 输入框）→ 执行时的输入框 */
-      $('composer').hidden = ph !== 'exec' && ph !== 'outline'; $('dockStatus').hidden = ph !== 'recog'; $('dockAsk').hidden = ph !== 'ask'; $('dockConfirm').hidden = ph !== 'confirm';
+      $('messageComposerGroup').hidden = ph !== 'exec' && ph !== 'outline'; $('dockStatus').hidden = ph !== 'recog'; $('dockAsk').hidden = ph !== 'ask'; $('dockConfirm').hidden = ph !== 'confirm';
       sideEl.setAttribute('data-dock', ph === 'outline' ? 'exec' : ph); dockC.ph = ph; dockC.send = null; dockC.txt = null; sideC.mode = null;      /* 旧样式会把 data-dock="outline" 的输入区压扁；这一步要用输入框让 AI 改，映射成 exec */
       ta.placeholder = ph === 'outline' ? '想怎么改大纲，直接说；也可以点上面的快捷指令' : OLX.taPh();
-      if (ph === 'outline') { sendIco.innerHTML = ico('arrow-up', 16); sendBtn.title = '发送'; sendBtn.setAttribute('aria-label', '发送'); }
-      if (ph === 'exec' || ph === 'outline') { ta.value = ''; autosize(); syncSend(); }
+      if (ph === 'outline') { sendIco.innerHTML = ico('arrow-up', 16); sendBtn.setAttribute('aria-label', '发送'); }
+      if (ph === 'exec' || ph === 'outline') {
+        if (ta.dataset.phase !== ph) ta.value = '';
+        ta.dataset.phase = ph; autosize(); syncSend();
+      }
     }
     if (ph === 'ask') {
-      if (dockC.pick !== picked) { PE.opts.forEach(function (el, j) { toggleAttr(el, 'data-on', picked && j === C.ASK.pick); }); PE.next.classList.toggle('on', picked); dockC.pick = picked; }
+      if (dockC.pick !== picked) { ownPaint(); dockC.pick = picked; }
     } else if (ph === 'confirm') { v = S.prog('confirm') >= .8; if (dockC.cf !== v) { PE.ok.classList.toggle('press', v); dockC.cf = v; } }
   }
   function endSnap(G) {
@@ -1581,7 +1616,7 @@
         else if (rs === 'done') { cs = 'done'; ctext = '报告初稿 · Markdown · ' + C.CHAPTERS.length + ' 章 · ' + S.stat.adopted + ' 个来源 · ' + S.stat.warns + ' 处待核查'; cpct = 100; }
         else if (rs === 'absorb') { var E2 = endSnap(G); cs = 'absorb'; ctext = E2.chDone ? '前 ' + E2.chDone + ' 章已保存 · 按新要求继续' : '收到新要求 · 接着撰写'; cpct = E2.pct; }      /* 执行中发来新要求：这一轮不算停止 */
         else { var E = endSnap(G); cs = 'stop'; ctext = E.chDone ? '已停止 · 前 ' + E.chDone + ' 章已保存' : '已停止 · 还没有写完的章节'; cpct = E.pct; }
-        if (c.cs !== cs) { G.card.classList.toggle('stopped', cs === 'stop'); G.cm.classList.toggle('shimmer', cs === 'run'); G.cb.hidden = cs !== 'done'; if (linked) G.card.querySelector('.report-open').hidden = cs !== 'done'; G.prog.hidden = cs === 'done'; c.cs = cs; }
+        if (c.cs !== cs) { G.card.classList.toggle('stopped', cs === 'stop'); G.cm.classList.toggle('shimmer', cs === 'run'); G.cb.hidden = cs !== 'done'; if (linked) G.card.querySelector('.card-open').disabled = cs !== 'done'; G.prog.hidden = cs === 'done'; c.cs = cs; }
         if (c.ctext !== ctext) { G.cm.textContent = ctext; c.ctext = ctext; }
         if (c.cpct !== cpct) { G.prog.style.width = cpct + '%'; c.cpct = cpct; }
       }
@@ -1589,17 +1624,16 @@
       if (c.closing !== closing) { G.sum.hidden = !closing; G.closing.hidden = !closing; c.closing = closing; }
     });
 
-    /* 输入区：执行中只能停，停下才能发，做完收起 */
+    /* 执行中补充要求进入队列，完成后收起输入区。 */
     if (!S.pre && sideC.mode !== S.mode) {
       var m = S.mode;
       sideC.mode = m;
       sideEl.setAttribute('data-mode', m);
       sendBtn.classList.toggle('busy', m === 'stopping');
-      if (m === 'running') { sendIco.innerHTML = ico('arrow-up', 16); sendBtn.title = '发送'; ta.placeholder = '随时补充新要求，直接发送'; }      /* 12-09：去掉“先停止才能发送”，执行中直接发 */
-      else if (m === 'stopping') { sendIco.innerHTML = '<span class="spin"></span>'; sendBtn.title = '正在停止'; }
-      else if (m === 'stopped') { sendIco.innerHTML = ico('arrow-up', 16); sendBtn.title = '发送'; ta.placeholder = '补充新要求，我会从停下的地方接着做'; if (wantFocus) { wantFocus = false; try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); } } }
+      if (m === 'running') { sendIco.innerHTML = ico('arrow-up', 16); sendBtn.setAttribute('aria-label', '加入队列'); ta.placeholder = '补充写作要求…'; }
+      else if (m === 'stopping') { sendIco.innerHTML = '<span class="spin"></span>'; sendBtn.setAttribute('aria-label', '正在停止'); }
+      else if (m === 'stopped') { sendIco.innerHTML = ico('arrow-up', 16); sendBtn.setAttribute('aria-label', '发送'); ta.placeholder = '补充新要求，我会从停下的地方接着做'; if (wantFocus) { wantFocus = false; try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); } } }
       else { ta.value = ''; autosize(); }
-      sendBtn.setAttribute('aria-label', sendBtn.title);
       ta.tabIndex = m === 'done' ? -1 : 0; sendBtn.tabIndex = m === 'done' ? -1 : 0;
       syncSend();
     }
@@ -2445,7 +2479,25 @@
       if (padAnim.hold == null && u >= 1) padAnim = null;
       dirty = true;
     }
-    if (playing && T < tl.end) { T = Math.min(tl.end, T + dt * speed); moved = true; }
+    if (playing && T < tl.end) {
+      var nextTime = Math.min(tl.end, T + dt * speed);
+      if (S && !S.pre && S.mode === 'running' && !tl.tail && messageQueue.first && nextTime >= S.seg.t1 && T < S.seg.t1) {
+        if (messageQueue.held) {
+          // Finish other steps while the user edits. Keep the final report open until the queue drains.
+          if (S.seg.t1 === tl.end) nextTime = Math.max(T, tl.end - 0.0001);
+        }
+        else {
+          var nextMessage = messageQueue.first;
+          if (C.absorb(tl, T, nextMessage.text)) {
+            T = S.seg.t1;
+            nextTime = T;
+            buildSide();
+            messageQueue.remove(nextMessage.id);
+          }
+        }
+      }
+      T = nextTime; moved = true;
+    }
     T = OLX.clampT(T);
     /* 画面里循环的动效：做事时全速，收尾时慢下来，停下就静止；做完以后不减速——画面接着动（12-07 他定的） */
     rate = !playing || reduce || mode === 'stopped' ? 0 : mode === 'stopping' ? .55 : 1;
@@ -2697,7 +2749,7 @@
       stick = false; dirty = true;
       return;
     }
-    if ((el = t.closest('.report-open'))) {
+    if ((el = t.closest('.card-open:enabled'))) {
       if (persistVisualization(true)) host.showReport(launch.sessionId);
       return;
     }
@@ -2715,6 +2767,7 @@
     var title = outline.title.trim() || C.TITLE;
     var md = '# ' + title + '\n\n> 交互原型生成的报告结构，未执行真实研究，内容待补充。\n\n## 研究需求\n\n' +
       C.REQS.map(function (req) { return '- ' + req.name + '：' + req.value; }).join('\n') +
+      tl.runs.filter(run => run.userText && run.t0 <= T).map(run => '\n- 补充要求：' + run.userText).join('') +
       '\n\n## 报告结构\n\n' +
       outline.chs.concat([outline.concl]).map(function (c, i) {
         return (i + 1) + '. ' + c.t + (c.subs?.length ? '\n' + c.subs.map(function (s) { return '   - ' + s; }).join('\n') : '');
@@ -2729,22 +2782,42 @@
   }
 
   /* ===== 输入区 ===== */
+  var storedQueueVersion = saved?.queueVersion || '', queueVersion = storedQueueVersion;
+  var messageQueue = window.createGenerationQueue($('messageQueue'), {
+    initial: saved?.pendingMessages || [],
+    onChange: function () {
+      dirty = true;
+      S = C.snap(tl, T);
+      queueVersion = crypto.randomUUID();
+      if (linked) {
+        const ok = persistVisualization(true);
+        if (ok) $('queueNotice').textContent = '';
+        else if (!syncSavedQueue()) $('queueNotice').textContent = '队列暂未保存到浏览器';
+      }
+    },
+    onImmediate: function (item) {
+      if (!S || S.pre || S.mode === 'done') return false;
+      if (T < tl.end && !C.stop(tl, T, 0)) return false;
+      if (!C.resend(tl, item.text)) return false;
+      playing = true; stick = true; buildSide(); return true;
+    }
+  });
   function doStop() {
     if (!S || S.pre || S.mode !== 'running') return;
     if (C.stop(tl, T)) { playing = true; wantFocus = true; buildSide(); }
   }
   function doSend() {
-    var text = ta.value.trim(), ok;
+    var text = ta.value.trim();
     if (!S || !text) return;
-    if (S.mode === 'stopped') ok = C.resend(tl, text);      /* 已停止（只能从 API 停了）：照旧从停下的地方接着做 */
-    else if (S.mode === 'running' && !S.pre) ok = C.absorb(tl, T, text);      /* 执行中直接发：当前这一步做完，接“调整计划”，不打断 */
-    else ok = false;
-    if (ok) { ta.value = ''; autosize(); playing = true; stick = true; buildSide(); }
-  }
-  function flashTip() {
-    sendTip.setAttribute('data-on', '');
-    clearTimeout(tipTimer);
-    tipTimer = setTimeout(function () { sendTip.removeAttribute('data-on'); }, 2000);
+    if (S.pre || !['running','stopped'].includes(S.mode)) return;
+    messageQueue.add(text);
+    ta.value = ''; autosize(); syncSend();
+    if (S.mode === 'stopped') {
+      var first = messageQueue.first;
+      if (C.resend(tl, first.text)) {
+        playing = true; stick = true; buildSide(); messageQueue.remove(first.id);
+      }
+    }
   }
   sendBtn.addEventListener('click', function () {
     if (!S) return;
@@ -2768,6 +2841,7 @@
 
   /* ===== 重播、暂停和步进（键盘） ===== */
   function restart() {
+    messageQueue.reset(); $('queueNotice').textContent = '';
     NAV.vx = NAV.vy = NAV.zl = 0; HV = { id: null, a: 0, t: 0, keep: null };
     tl = C.build(); T = 0; playing = true; sel = null; selList = false; viz.focusOn(null); openL4 = {}; pgOv = {}; olderOpen = {}; moreOpen = {}; RT.fx = { on: false, t: -9 }; RT.who = null; FIN.on = false; FIN.hold = FIN.hold2 = false; FIN.pick2 = -1; foldUser = false; lastPre = null; stick = true; doneAt = -1e9; prevMode = ''; jump = true; viz.resetView();
     ta.value = ''; autosize(); OLX.reset(); ownReset(); buildSide();
@@ -2844,7 +2918,7 @@
         var next = data.segs.slice(i + 1).find(function (item) { return C.EV[item.ev]; });
         var first = next ? { ev: C.EV[next.ev], p0: next.p0 } : { ev: C.EV.plan, p0: 0 };
         timeline.end = withoutRoundtable(entry.t0);
-        events[entry.ev] = C.makeAdjust(timeline, first, entry.run);
+        events[entry.ev] = C.makeAdjust(timeline, first, entry.run, timeline.runs[entry.run]?.userText);
       }
       if (events[entry.ev]) timeline.segs.push(Object.assign({}, entry, { ev: events[entry.ev],
         t0: withoutRoundtable(entry.t0), t1: withoutRoundtable(entry.t1) }));
@@ -2862,7 +2936,7 @@
     var saveStage = phase + ':' + S.mode + ':' + tl.rev;
     if (!force && saveStage === lastStage && wall - lastSaveTime < .65) return true;
     lastSaveTime = wall;
-    var snapshot = { time: T, timeline: packTimeline(), outline: OLX.snapshot(), pick: C.ASK.pick, answer: ownReq().value,
+    var snapshot = { time: T, timeline: packTimeline(), pendingMessages:messageQueue.items, queueVersion, outline: OLX.snapshot(), pick: C.ASK.pick, answer: ownReq().value,
       executionDurationMs: Math.round(Math.max(0, T - C.PRE_T) * 1000) };
     var json = JSON.stringify(snapshot);
     if (json === lastSaved) return true;
@@ -2871,7 +2945,7 @@
       return { id: ['F01', 'F03', 'F04', 'F02'][i], name: req.name, value: req.value };
     });
     var confirmed = S.prog('confirm') >= 1 - 1e-9;
-    var answered = S.prog('ask') >= 1 - 1e-9;
+    var answered = S.prog('ask') >= 1 - 1e-9 && !!ownReq().value;
     var state = {
       phase: phase, material: { prompt: C.NEED, attachments: launch.attachments, edits: {} },
       executionProgress: S.pct, fields: fields,
@@ -2882,6 +2956,7 @@
       definition: confirmed ? {
         prompt: C.NEED, fields: fields, attachments: launch.attachments, consent: true, outlineConfirmed: outline.confirmed,
         outlineSettings: { title: outline.title.trim() || C.TITLE },
+        supplements: tl.runs.filter(run => run.userText && run.t0 <= T).map(run => run.userText),
         outline: outline.chs.concat([outline.concl]).map(function (ch) {
           return { ...ch.templateSection, title: ch.t.trim(), children: (ch.subs || ch.templateSection?.children || []).map(function (s) { return s.trim(); }),
             body: ch.templateSection?.body || ch.instr || '', writingInstructions: ch.instr || '',
@@ -2889,13 +2964,27 @@
         }).filter(function (ch) { return ch.title; }),
       } : null,
     };
-    try { saveSucceeded = host.save(launch, state, snapshot); } catch (error) { saveSucceeded = false; }
-    if (saveSucceeded) lastSaved = json;
+    try { saveSucceeded = host.save(launch, state, snapshot, storedQueueVersion); } catch (error) { saveSucceeded = false; }
+    if (saveSucceeded) { lastSaved = json; storedQueueVersion = queueVersion; }
     lastStage = saveStage;
     var saveLabel = $('olxSave');
     if (saveLabel && !outline.viewing) saveLabel.textContent = saveSucceeded ? '已自动保存' : '未保存';
     return saveSucceeded;
   }
+  function syncSavedQueue() {
+    const latest = host.visualizationSnapshot(launch);
+    if (!latest || (latest.queueVersion || '') === storedQueueVersion) return false;
+    const restored = restoreTimeline(latest);
+    tl = restored.timeline; T = C.clamp(restored.time, 0, tl.end);
+    storedQueueVersion = queueVersion = latest.queueVersion || '';
+    messageQueue.reset(latest.pendingMessages || []);
+    S = C.snap(tl, T); buildSide(); dirty = true;
+    $('queueNotice').textContent = '已同步此会话的消息队列';
+    return true;
+  }
+  if (linked) window.addEventListener('storage', function(event) {
+    if (event.key === 'gkx-writing-prototype:workspace-v1') syncSavedQueue();
+  });
   if (linked) window.addEventListener('pagehide', function () { persistVisualization(true); });
 
   /* ===== 开始 ===== */
@@ -2954,13 +3043,12 @@
       if (R && !R.li.hidden) { R.li.classList.remove('flash'); void R.li.offsetWidth; R.li.classList.add('flash'); }
     });
   }
-  /* 对话卡片默认是收起的：准备阶段（识别、澄清、确认）要在卡片里回答，所以先开着；确认提交、开始执行的那一刻自动收起，把地方让给画面。
-     用户自己点开或收起过，之后就听用户的（重播时恢复默认） */
+  /* 生成中保留消息入口，并尊重用户手动收起对话的选择。 */
   var foldUser = false, lastPre = null;
   function autoFold() {
     if (lastPre === S.pre) return;
     lastPre = S.pre;
-    if (foldUser) syncPad(true); else setFold(!S.pre, null, true);
+    if (foldUser) syncPad(true); else setFold(false, null, true);
   }
   function setFold(f, hold, auto) {
     toggleAttr(sideEl, 'data-fold', f);

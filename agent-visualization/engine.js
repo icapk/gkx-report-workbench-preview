@@ -467,11 +467,11 @@ var Core = (function () {
   }
   function chProgAt(tl, T) { return CH_MAP.map(function (m) { return sub(progAt(tl, m[0], T), m[1], m[2]); }); }
 
-  function stop(tl, T) {
+  function stop(tl, T, wind = WIND) {
     if (T >= tl.end - 1e-9) return false;
     var k = segIndexAt(tl, T), g = tl.segs[k];
     if (g.ev.pre) return false;
-    var stopT = Math.min(g.t1, T + WIND);
+    var stopT = Math.min(g.t1, T + wind);
     if (stopT < g.t1 - 1e-6) {
       g.p1 = g.p0 + (g.p1 - g.p0) * ((stopT - g.t0) / (g.t1 - g.t0));
       g.t1 = stopT; g.stopped = true;
@@ -483,6 +483,7 @@ var Core = (function () {
     tl.end = stopT;
     var tail = [];
     EVENTS.forEach(function (ev) { var p = progAt(tl, ev.id, stopT); if (p < 1 - 1e-6) tail.push({ ev: ev, p0: p }); });
+    if (!tail.length && wind === 0) tail.push({ev:EV.report, p0:0});
     if (!tail.length) { run.endKind = 'done'; run.stopFrom = null; tl.tail = null; }
     else tl.tail = tail;
     tl.rev++;
@@ -496,7 +497,7 @@ var Core = (function () {
     }
     return '“' + ev.title + '”';
   }
-  function makeAdjust(tl, first, r) {
+  function makeAdjust(tl, first, r, text) {
     var cp = chProgAt(tl, tl.end), label = resumeLabel(first), outs = [];
     var rows = CHAPTERS.map(function (c, i) {
       var q = cp[i], st = q >= 1 ? '沿用' : q > 0 ? '接着写' : '未开始';
@@ -506,14 +507,13 @@ var Core = (function () {
     return {
       id: 'adjust' + r, type: 'plan', title: '调整计划', dur: 3.2, synthetic: true, w: 0, ins: ['need', 'tpl'], outs: outs,
       sum: function (p) { return p < .5 ? '判断要不要重新定义大纲' : '沿用原大纲，从' + label + '继续'; },
-      det: function (p) { return p < .5 ? '正在判断要不要重新定义大纲' : '沿用原大纲，更新计划清单'; },
+      det: function (p) { return p < .5 && text ? '纳入补充要求：' + text : '更新剩余任务，从' + label + '继续'; },
       stop: function () { return '没调整完，已停止'; },
       short: function (p) { return p < 1 ? '' : '已调整'; },
-      l4: function () { return '<p class="why">沿用原大纲：新要求不改变报告目标和整体结构，已有的资料和写完的章节沿用。</p>' + rows; }
+      l4: function () { return (text ? '<p class="why">补充要求：' + escapeText(text) + '</p>' : '') + '<p class="why">保留已完成的工作，从' + escapeText(label) + '继续。</p>' + rows; }
     };
   }
-  /* 执行中直接发送（12-09，取代“先停止再发送”）：当前这一步做完（不截断），后面的步骤换成“调整计划 + 剩下的步骤”接着走。
-     新要求发在最后一步（生成报告初稿）里、后面已经没有要接的步骤时，不接（返回 false，这一轮照常做完） */
+  /* 在步骤边界消费队首要求。最后一步收到补充时重新汇总报告。 */
   function absorb(tl, T, text) {
     if (T >= tl.end - 1e-9) return false;
     var k = segIndexAt(tl, T), g = tl.segs[k];
@@ -521,7 +521,7 @@ var Core = (function () {
     var cutT = g.t1, tail = [], probe;
     probe = { segs: tl.segs.slice(0, k + 1), runs: tl.runs, end: cutT };      /* 只看前 k+1 段，算这一步做完时每件事做到哪 */
     EVENTS.forEach(function (ev) { var p = progAt(probe, ev.id, cutT); if (p < 1 - 1e-6) tail.push({ ev: ev, p0: p }); });
-    if (!tail.length) return false;
+    if (!tail.length) tail.push({ev:EV.report, p0:0});
     tl.segs.length = k + 1;
     tl.runs.length = g.run + 1;
     var run = tl.runs[g.run];
@@ -532,7 +532,7 @@ var Core = (function () {
   }
   function resend(tl, text) {
     if (!tl.tail) return false;
-    var t = tl.end, r = tl.runs.length, adj = makeAdjust(tl, tl.tail[0], r);
+    var t = tl.end, r = tl.runs.length, adj = makeAdjust(tl, tl.tail[0], r, text);
     tl.segs.push({ key: 'r' + r + '-' + adj.id, ev: adj, p0: 0, p1: 1, t0: t, t1: t + adj.dur, run: r, stopped: false });
     t += adj.dur;
     tl.tail.forEach(function (x) {

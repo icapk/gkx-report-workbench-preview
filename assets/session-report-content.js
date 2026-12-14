@@ -309,6 +309,7 @@
     if (seed && task.goal) html.push(paragraph(fieldSentence('研究目标', task.goal)));
     if (task.scope) html.push(paragraph(fieldSentence('研究范围', task.scope)));
     if (task.reader) html.push(paragraph(fieldSentence('目标读者', task.reader)));
+    if (definition.supplements?.length) html.push(paragraph('写作补充要求：' + definition.supplements.join('\n')));
     if (prompt && prompt !== task.topic && !promptAlreadyShown(prompt, task)) html.push(paragraph('本次委托：' + prompt));
     const unresolved = [...fields.values()].map(f => text(f.unresolved)).filter(Boolean);
     if (unresolved.length) html.push(paragraph('仍需明确：' + unresolved.join('；') + '。'));

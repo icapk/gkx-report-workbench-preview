@@ -1,2 +1,2 @@
 import "./report-hover-icon.js?v=b9dbbd402b52";
-import{c as e,j as t,r,F as o}from"./FlowRouter-DaE8lE-W.js?v=7d2cf488df1e";e.createRoot(document.getElementById("root")).render(t.jsx(r.StrictMode,{children:t.jsx(o,{})}));
+import{c as e,j as t,r,F as o}from"./FlowRouter-DaE8lE-W.js?v=f67b6389ce56";e.createRoot(document.getElementById("root")).render(t.jsx(r.StrictMode,{children:t.jsx(o,{})}));

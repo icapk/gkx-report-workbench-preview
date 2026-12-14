@@ -19,6 +19,48 @@ export function createGeneration(React) {
       el('img', {src:'./detail/assets/agent-logo.svg', alt:'', className:'generation-mark'}), children);
   }
 
+  function GenerationInput({launch, clock}) {
+    const list = React.useRef(null), controller = React.useRef(null);
+    const [text, setText] = React.useState('');
+    const [error, setError] = React.useState('');
+    React.useLayoutEffect(() => {
+      function update(items, immediateId) {
+        try {
+          const ok = sessions.changeQueue(launch.sessionId, launch.runId, items, immediateId);
+          setError(ok ? '' : '生成状态已更新，请重新打开会话');
+          return ok;
+        } catch { setError('队列暂未保存到浏览器'); return false; }
+      }
+      const queue = window.createGenerationQueue(list.current, {
+        initial:sessions.generationFor(launch.sessionId)?.pendingMessages || [],
+        onChange:items => update(items),
+        onImmediate:item => update(null, item.id)
+      });
+      controller.current = queue;
+      sessions.holdQueue(launch.sessionId, () => queue.held);
+      return () => sessions.holdQueue(launch.sessionId, null);
+    }, [launch.sessionId, launch.runId]);
+    React.useEffect(() => {
+      const next = clock?.pendingMessages || [];
+      if (JSON.stringify(controller.current.items) !== JSON.stringify(next)) controller.current.reset(next);
+    }, [clock]);
+    function send() {
+      if (!text.trim()) return;
+      controller.current.add(text);
+      setText('');
+    }
+    return el('div',{className:'generation-input'},
+      el('div',{className:'generation-composer-group'},
+        el('section',{ref:list,hidden:true}),
+        el('div',{className:'generation-composer'},
+          el('textarea',{rows:1,'aria-label':'补充写作要求',placeholder:'补充写作要求…',value:text,onChange:e=>setText(e.target.value),
+            onKeyDown:e=>{if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode!==229){e.preventDefault();send();}}}),
+          el('button',{type:'button','aria-label':'加入队列','data-gq-tip':'',disabled:!text.trim(),onClick:send},
+            el('svg',{'aria-hidden':true,width:16,height:16,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.8,strokeLinecap:'round',strokeLinejoin:'round'},
+              el('path',{d:'m5 12 7-7 7 7M12 19V5'}))))),
+      error && el('p',{role:'alert'},error));
+  }
+
   return function Generation({launch}) {
     const id = launch.sessionId;
     const [clock, setClock] = React.useState(() => sessions.generationFor(id));
@@ -94,7 +136,7 @@ export function createGeneration(React) {
     }
 
     return el('section', {className:'generation-workspace', 'data-process':showProcess, 'data-paused':paused, 'aria-label':'报告生成中'},
-      el('div', {className:'generation-thread'}, el('div', {className:'generation-thread-inner'},
+      el('div', {className:'generation-column'}, el('div', {className:'generation-thread'}, el('div', {className:'generation-thread-inner'},
         el('div', {className:'generation-query'}, launch.prompt),
         el(AgentMessage, null, '已收到写作任务，以下是本次确认的文章大纲。'),
         el(ConfirmedOutline, {sections, title}),
@@ -115,7 +157,10 @@ export function createGeneration(React) {
             el('span', {className:'generation-spinner', 'aria-hidden':true}),
             el('span', {className:'generation-status-label'}, paused ? '生成已暂停' : current?.title || '计划已完成'), caret()),
           el('button', {type:'button', className:'lib-btn research-pause',onClick:pauseOrResume}, paused ? '继续生成' : '暂停生成'),
-          pauseError && el('p', {role:'alert'}, pauseError)))),
+          pauseError && el('p', {role:'alert'}, pauseError)),
+        (clock?.supplements || []).map((message,index)=>el('div',{key:index,className:'generation-query'},message)),
+        clock?.replanning && el(AgentMessage,null,'正在调整计划：' + clock.supplements.at(-1)))),
+        el(GenerationInput,{launch,clock})),
       el('aside', {id:processId, hidden:!showProcess, className:'generation-process', 'aria-label':'思考过程'},
         el('header', null, el('strong', null, '思考过程'),
           el('button', {type:'button', className:'generation-close', 'aria-label':'关闭思考过程', title:'关闭思考过程', onClick:closeProcess}, '×')),
@@ -123,7 +168,7 @@ export function createGeneration(React) {
           el('p', null, '按已确认的文章大纲撰写《' + title + '》，共 ' + sections.length + ' 个章节。'),
           goal && el('p', null, '研究目标：' + goal)),
         el('div', {className:'generation-process-log'}, steps.slice(0, completed + 1).map(activity)),
-        el('p', {className:'generation-executing', role:'status'}, paused ? '生成已暂停' : current ? '正在执行：' + current.title : '执行计划已完成。')));
+        el('p', {className:'generation-executing', role:'status'}, paused ? '生成已暂停' : clock?.replanning ? '正在按补充要求调整剩余计划' : current ? '正在执行：' + current.title : '执行计划已完成。')));
   };
 }
 
@@ -134,7 +179,7 @@ export function createAgentVisualizationPane(React, ReactDOM) {
     React.useLayoutEffect(() => setSlot(document.getElementById('home-workflow-slot')), []);
     if (!slot) return null;
 
-    const url = new URL('../agent-visualization/index.html?v=94dda7d21023', import.meta.url);
+    const url = new URL('../agent-visualization/index.html?v=cb9a717c54c4', import.meta.url);
     if (launch) {
       url.searchParams.set('session', launch.sessionId);
       url.searchParams.set('run', launch.runId);

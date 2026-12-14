@@ -71,7 +71,7 @@ i[data-icon] svg{width:16px;height:16px;display:block}
 .toc-heading {
   display: flex;
   flex: none;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   padding: 17px 8px 8px 14px;
   font-size: 16px;
@@ -92,7 +92,7 @@ i[data-icon] svg{width:16px;height:16px;display:block}
   display: block;
   width: 100%;
   position: relative;
-  padding: 6px 6px 6px var(--toc-indent, 10px);
+  padding: 7px 6px 7px var(--toc-indent, 8px);
   border: 0;
   border-radius: 4px;
   background: transparent;
@@ -100,47 +100,19 @@ i[data-icon] svg{width:16px;height:16px;display:block}
   overflow-wrap: anywhere;
   font-size: 14px;
   line-height: 1.55;
-  color: #536073;
+  color: #66707c;
 }
 #toc-items button[data-depth="0"] {
   font-weight: 400;
-  color: #283446;
+  color: #515b68;
 }
-#toc-items button[data-parent] {
-  padding-block: 4px;
+#toc-items button:not([data-depth="0"]) {
+  padding-block: 6px;
   font-size: 12px;
 }
-#toc-items button[data-parent] + button[data-depth="0"] { margin-top: 5px; }
-#toc-items button:hover { background: #f4f6fa; }
-#toc-items button[aria-current="location"][data-depth] {
-  color: #3156d5;
-}
-#toc-items button[aria-current="location"][data-parent] {
-  font-weight: 600;
-}
-#toc-items button[aria-current="location"]::before {
-  content: "";
-  position: absolute;
-  inset: 8px auto 8px 1px;
-  width: 2px;
-  border-radius: 2px;
-  background: currentColor;
-}
+#toc-items button:not([data-depth="0"]) + button[data-depth="0"] { margin-top: 5px; }
+#toc-items button[data-depth]:hover, #toc-items button[aria-current="location"][data-depth] { color: #2460ea; }
 #toc-items button:focus-visible { outline-offset: -2px; }
-#toc-search {
-  flex: none;
-  min-width: 0;
-  height: 30px;
-  margin: 0 8px 8px;
-  padding: 0 8px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  font: inherit;
-  font-size: 12px;
-}
-#toc-search:focus-visible { outline: 2px solid var(--blue); outline-offset: -1px; }
-#toc-empty { margin: 0 14px 14px; color: #646f80; font-size: 12px; }
-
 @media (max-width: 860px) {
   .toc {
     position: absolute;
