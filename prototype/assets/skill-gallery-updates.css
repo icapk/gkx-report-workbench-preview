@@ -391,7 +391,7 @@
   align-items: center;
   flex-wrap: wrap;
 }
-.expert-sort {
+.gallery-type {
   display: flex;
   margin-left: auto;
   background: #f2f5fa;
@@ -399,7 +399,7 @@
   padding: 3px;
   gap: 2px;
 }
-.expert-sort button, .expert-summon {
+.gallery-type button, .expert-summon {
   padding: 5px 12px;
   border-radius: 7px;
   font-size: 14px;
@@ -407,9 +407,9 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.expert-sort button { color: #596980; }
-.expert-sort button:hover { color: var(--color-primary); }
-.expert-sort button[aria-pressed="true"] {
+.gallery-type button { color: #596980; }
+.gallery-type button:hover { color: var(--color-primary); }
+.gallery-type button[aria-pressed="true"] {
   color: var(--color-primary);
   background: white;
   box-shadow: 0 1px 4px #24467f1a;
@@ -426,20 +426,11 @@
   .expert-summon { transition: opacity .15s; }
 }
 @media (max-width: 480px) {
-  .expert-sort button, .expert-summon { padding-inline: 8px; font-size: 13px; }
+  .gallery-type button, .expert-summon { padding-inline: 8px; font-size: 13px; }
 }
 
-/* Template drawer resizing must not change the expert grid. */
+
 .expert-gallery .expert-card[data-slot="card"] { cursor:pointer; min-width:0; }
-.expert-gallery .skill-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-@media (max-width:760px) {
-  .expert-gallery .skill-grid { grid-template-columns:minmax(0,1fr); }
-}
-@container skill-gallery (max-width:680px) {
-  .expert-gallery .expert-card [data-slot="card-header"] { flex-wrap:wrap; }
-  .expert-gallery .expert-card [data-slot="card-content"] { padding-inline-start:0; }
-  .expert-gallery .expert-card [data-slot="card-action"] { margin-left:auto; }
-}
 dialog.expert-dialog {
   margin:auto; padding:0; border:0; background:white; color:#172033;
   width:min(640px,calc(100vw - 32px)); max-height:88dvh; overflow:auto;
@@ -483,14 +474,14 @@ dialog.expert-dialog {
   .composer-expert:not(:hover):not(:focus-within) .composer-expert-remove { opacity:0; pointer-events:none; }
 }
 
-.skill-gallery-filters .expert-sort { flex:none; }
+.skill-gallery-filters .gallery-type { flex:none; }
 .skill-gallery-toolbar .skill-gallery-filters { flex-wrap:wrap; justify-content:flex-end; }
 .skill-gallery-filters .skill-gallery-search { flex:1 1 160px; }
 @container skill-gallery (max-width:570px) {
   .expert-gallery .skill-gallery-toolbar { flex-direction:column; align-items:stretch; }
   .skill-gallery-filters .skill-gallery-search { flex-basis:100%; }
 }
-.expert-card .expert-count {display:flex;align-items:center;gap:4px;margin-top:10px;font-size:13px;line-height:20px;color:#7e899c}
+.expert-card .expert-count {display:inline-flex;align-items:center;gap:2px;flex:none;white-space:nowrap;font-size:12px;font-weight:400;line-height:18px;color:#738096}
 .expert-tag-section {margin-top:22px}
 .expert-body .expert-tag-section h3 {margin:0 0 13px;padding:0;border:0;gap:7px;color:#101827;font-size:17px;line-height:24px}
 .expert-tag-section h3::before {content:"";width:3px;height:18px;border-radius:3px;background:#ffa53e}
@@ -503,3 +494,62 @@ dialog.expert-dialog {
 .expert-body .skill-detail-scenarios dd { margin:0; }
 
 .expert-tag-section h3 span { display:inline-flex; align-items:center; gap:4px; }
+
+.gallery-type { flex:none; }
+.expert-gallery .skill-gallery-filters { width:min(248px,100%); }
+.skill-card .skill-card-category { white-space:normal; }
+.skill-gallery-icon:is([data-category="产业分析"],[data-category="创新资源"],[data-category="行业与竞争结构"]) {background:#e8f7f0}
+.skill-gallery-icon:is([data-category="政策研究"],[data-category="组织与执行"]) {background:#fff5e5}
+.skill-gallery-icon:is([data-category="企业对标"],[data-category="战略决策"],[data-category="综合诊断"],[data-category="科技评估"]) {background:#eef0ff}
+@container skill-gallery (max-width:570px) {
+  .expert-gallery .skill-gallery-filters {width:100%}
+}
+
+.skill-gallery .skill-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+@container skill-gallery (max-width:899px) {
+  .skill-gallery .skill-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container skill-gallery (max-width:589px) {
+  .skill-gallery .skill-grid { grid-template-columns:minmax(0,1fr); }
+}
+.skill-gallery .skill-card[data-slot="card"] { min-width:0; container-type:inline-size; }
+.skill-gallery .skill-card [data-slot="card-title"] { gap:7px; }
+.skill-gallery .skill-card-title-button { min-width:0; overflow-wrap:anywhere; white-space:normal; }
+.skill-gallery .skill-card .skill-card-category { flex-shrink:0; }
+.skill-gallery .expert-card [data-slot="card-title"] { display:flex; align-items:center; }
+@container (max-width:345px) {
+  .skill-card [data-slot="card-content"] { padding-inline-start:0; }
+  .skill-card [data-slot="card-title"] { font-size:14px; line-height:20px; }
+  .skill-card .skill-gallery-icon { width:26px; height:26px; }
+  .skill-card .expert-summon { padding:4px 7px; font-size:13px; }
+  .skill-card [data-slot="card-header"] { gap:4px; }
+  .skill-card .skill-card-category { padding-inline:5px; }
+}
+
+dialog.expert-dialog {overflow:hidden;transition:width .22s ease}
+dialog.expert-dialog[data-expanded=true] {width:min(1040px,calc(100vw - 32px))}
+.expert-panels {display:grid;grid-template-columns:minmax(0,1fr);max-height:88dvh}
+.expert-dialog[data-expanded=true] .expert-panels {grid-template-columns:minmax(0,8fr) minmax(0,5fr)}
+.expert-panels > * {min-height:0;max-height:88dvh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.expert-outline-link {display:flex;align-items:center;gap:8px;width:100%;padding:11px 14px;border-radius:10px;background:#f2f6ff;color:#285ac0;font-size:14px;font-weight:600}
+.expert-outline-link:hover {background:#e7efff}
+.expert-outline-link span {margin-left:auto;color:#62738c;font-size:13px;font-weight:400}
+.expert-outline {border-left:1px solid #e6ebf2;background:#f8faff;animation:expert-reveal .22s ease-out}
+.expert-outline header {position:sticky;top:0;background:#f8faff;display:flex;align-items:center;justify-content:space-between;padding:22px 22px 14px;border-bottom:1px solid #e6ebf2;z-index:1}
+.expert-outline h3 {font-size:18px;font-weight:600;margin:0}
+.expert-outline button {cursor:pointer;color:#305fc2;font-size:13px}
+.expert-chapters {padding:4px 22px 20px}
+.expert-chapters details {padding:14px 0;border-bottom:1px solid #e6ebf2}
+.expert-chapters summary {cursor:pointer;font-weight:600;font-size:15px}
+.expert-chapters summary span {margin-right:8px;color:#3865b5;font-size:13px}
+.expert-chapters ol {padding:0;margin:8px 0 0 15px;list-style:none}
+.expert-chapters li {display:flex;gap:8px;color:#48586e;font-size:14px;line-height:1.6;padding:3px 0}
+.expert-chapters li span {min-width:26px;color:#75869e;font-variant-numeric:tabular-nums}
+@keyframes expert-reveal {from{opacity:0;transform:translateX(24px)}}
+@media(max-width:850px){
+  dialog.expert-dialog[data-expanded=true] {width:min(640px,calc(100vw - 32px))}
+  .expert-dialog[data-expanded=true] .expert-panels {grid-template-columns:minmax(0,1fr)}
+  .expert-dialog[data-expanded=true] .expert-body {display:none}
+  .expert-outline {border:0}
+}
+@media(prefers-reduced-motion:reduce){dialog.expert-dialog{transition:none}.expert-outline{animation:none}}

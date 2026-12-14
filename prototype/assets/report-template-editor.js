@@ -40,13 +40,12 @@ export function createTemplateEditor(React) {
   function SkillPicker({node, skills, onChoose, onClose}) {
     const [selected, setSelected] = React.useState(node.skill);
     const [category, setCategory] = React.useState("全部");
-    const [sort,setSort] = React.useState("usage");
+    const [type,setType] = React.useState("业务");
     const [query,setQuery] = React.useState("");
-    const categories = ["全部",...new Set(skills.map(s=>s.category))];
+    const categories = ["全部",...window.WorkbenchSkills.categories[type]];
     const needle = query.trim().toLocaleLowerCase();
-    const results = skills.filter(skill => (category==="全部" || skill.category===category) &&
-      (skill.name+skill.description).toLocaleLowerCase().includes(needle)).sort((a,b) =>
-      sort==="usage" ? b.usage-a.usage : b.updated.localeCompare(a.updated));
+    const results = skills.filter(skill => skill.type===type && (category==="全部" || skill.category===category) &&
+      (skill.name+skill.description).toLocaleLowerCase().includes(needle));
     const current = skills.find(s=>s.id===selected);
     const label = node.name.trim() || "未命名标题";
     return h(Dialog,{variant:"picker",title:"配置 Skill",onClose,
@@ -60,8 +59,7 @@ export function createTemplateEditor(React) {
       h("div",{className:"rte-search-row"},h("label",{className:"rte-search"},
         h("span",{"aria-hidden":true,className:"rte-search-glyph"}),
         h("input",{value:query,placeholder:"搜索 Skill","aria-label":"搜索 Skill",type:"search",onChange:e=>setQuery(e.target.value)})),
-        h("select",{className:"lib-field","aria-label":"Skill 排序",value:sort,onChange:e=>setSort(e.target.value)},
-          h("option",{value:"usage"},"使用最多"),h("option",{value:"updated"},"最近更新"))),
+        h("div",{className:"gallery-type",role:"group","aria-label":"技能类型"},Object.keys(window.WorkbenchSkills.categories).map(t=>h("button",{type:"button",key:t,"aria-pressed":type===t,onClick:()=>{if(type!==t){setType(t);setCategory("全部")}}},t)))),
       h("div",{className:"rte-skill-grid",role:"radiogroup","aria-label":"Skill 广场"},
         results.map((skill,index)=>h("button",{className:"rte-skill-card",type:"button",key:skill.id,role:"radio",
           "aria-label":skill.name,"aria-checked":skill.id===selected,tabIndex:(results.some(s=>s.id===selected)?skill.id===selected:index===0)?0:-1,
