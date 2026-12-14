@@ -141,7 +141,7 @@
     }
     const plan = planCard(report, controls.durationMs);
     if (plan) wrap.append(assistantMessage('已根据任务要求完成以下计划。'), plan);
-    wrap.append(assistantMessage('下面是为您最终生成的报告。'), reportCard(report, controls));
+    wrap.append(assistantMessage('查看当前稿件，审查结果和修订记录见「质量审查」。'), reportCard(report, controls));
     container.replaceChildren(wrap);
   };
 })();

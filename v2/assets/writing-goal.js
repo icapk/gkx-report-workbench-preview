@@ -56,8 +56,8 @@
           el('div', {className:'wg-dialog-body'},
             el('label', {className:'wg-switch-row'},
               el('span', null, el('strong', null, '开启目标托管'),
-                el('small', null, draft.enabled ? '写作完成后按下方标准审查，发现必须修改项时自动修订并复查。'
-                  : '写作完成后照常审查，由你确认采用哪些意见。')),
+                el('small', null, draft.enabled ? '可调整本次报告的验收标准，写作时按这些要求组织内容。'
+                  : '使用默认验收标准。开启后可按本次写作要求调整。')),
               el('input', {type:'checkbox', role:'switch', 'aria-label':'开启目标托管', checked:draft.enabled,
                 onChange:event => setDraft({...draft, enabled:event.target.checked})})),
             draft.enabled && el('div', {className:'wg-criteria'},

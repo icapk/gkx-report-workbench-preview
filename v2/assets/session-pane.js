@@ -1,4 +1,4 @@
-import {buildResearchFlow} from './research-flow-model.js?v=meeting-20261211';
+import {buildResearchFlow} from './research-flow-model.js?v=61ea86291080';
 import {mountResearchFlow} from './research-flow-view.js?v=s1-ui-flow-20261211';
 
 function createWritingControls(React) {
@@ -103,7 +103,7 @@ export function createGeneration(React) {
       el('div', {className:'generation-content'},
         el('div',{className:'wg-generation-header'},
           el('h2',{className:'generation-heading'},'报告生成中'),
-          el('span',{className:'wg-review-mode'}, launch.writingGoal?.enabled ? '目标托管 · 自动修订' : '质量审查 · 确认后修订')),
+          el('span',{className:'wg-review-mode'}, '初稿完成后自动审查')),
         el('div',{className:'wg-generation-layout'},
           el(ResearchFlow,{key:launch.runId || id,model}),
           sections.length > 0 && el(ChapterSupplement,{key:launch.runId,launch,sections,entries:clock?.supplements || []}))));
@@ -128,7 +128,8 @@ function makeWritingBoard({launch,definition,clock,snapshot,engine,quality}) {
   const active = segments.find(segment=>time >= segment.t0 && time < segment.t1)?.ev;
   const completed = new Set(segments.filter(segment=>segment.t1 <= time + 1e-6 && segment.p1 >= 1 - 1e-6).map(segment=>segment.ev));
   const planned = new Set([...segments,...(timeline?.tail || [])].map(segment=>segment.ev));
-  const stages = writingStages.map(({id,title,events})=>{
+  const reviewOnly = launch.agentVisualization === 'review-only' || quality?.task > 1;
+  const stages = reviewOnly ? [] : writingStages.map(({id,title,events})=>{
     const selected = events.filter(event=>planned.has(event));
     if (id === 'planning') selected.push(...[...planned].filter(event=>/^adjust\d+$/.test(event)));
     const finishedCount = selected.filter(event=>completed.has(event)).length;
@@ -144,8 +145,12 @@ function makeWritingBoard({launch,definition,clock,snapshot,engine,quality}) {
     return {id,title,state,summary,items};
   });
   if (quality) {
-    window.QualityNetwork.nodes(quality).slice(1).forEach((n,i)=>stages.push({
-      id:'quality-'+i,title:n.title,state:n.active?'active':n.done?'done':'pending',summary:n.status,items:[n.status]
+    const rows = window.QualityNetwork.nodes(quality);
+    rows.slice(reviewOnly ? 0 : 1).forEach((n,i)=>stages.push({
+      id:'quality-'+quality.task+'-'+i,title:n.title,state:n.active?'active':n.done?'done':'pending',
+      summary:n.active ? window.QualityNetwork.name(quality) : n.status,
+      items:n.active ? [window.QualityNetwork.info(quality)] : n.warn && n===rows.at(-1)
+        ? quality.issues.filter(issue=>!issue.resolved).map(issue=>issue.title) : []
     }));
   }
   return {
@@ -203,7 +208,9 @@ export function createAgentVisualizationPane(React,ReactDOM) {
         finished && showBoard && el('button',{type:'button',className:'wg-button wg-primary',
           onClick:()=>sessions.showReport(launch.sessionId)},'打开报告')),
       el('div',{className:'s1-agent-stage'},
-        el('iframe',{
+        launch?.agentVisualization==='review-only'
+          ? el('div',{className:'qnet-standalone',ref:setFrame,hidden:showBoard})
+          : el('iframe',{
           className:'workbench-agent-visualization',title:'Agent 可视化与报告创作',src:url.href,
           'aria-hidden':showBoard || undefined,inert:showBoard || undefined,
           onLoad:event=>{
@@ -215,7 +222,10 @@ export function createAgentVisualizationPane(React,ReactDOM) {
             setFrame(frame);setEngine(frame.contentWindow?.Core || null);
           }
         }),
-        boardModel && el('div',{className:'s1-writing-board'},el(ResearchFlow,{model:boardModel,boardOnly:true})))),
+        boardModel && el('div',{className:'s1-writing-board','data-review':quality?.phase},
+          quality && el('div',{className:'qnet-board-status'},
+            el('strong',null,window.QualityNetwork.name(quality)),el('span',null,quality.version+' · '+window.QualityNetwork.info(quality))),
+          el(ResearchFlow,{model:boardModel,boardOnly:true})))),
       slot);
   };
 }
