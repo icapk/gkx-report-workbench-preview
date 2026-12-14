@@ -524,7 +524,7 @@
     const logisticsTopic = task.topic === '深圳低空物流示范场景研究';
     const compareLogistics = logisticsTopic && task.goal.includes('医疗急送') && task.goal.includes('园区配送');
     const seed = !logisticsTopic || compareLogistics ? exampleNotes[task.topic] : null;
-    const metadata = [text(context.project) || text(draft.project) || text(launch.project), type, '本地草稿'].filter(Boolean).map(escape).join(' · ');
+    const metadata = [text(context.project) || text(draft.project) || text(launch.project), type].filter(Boolean).map(escape).join(' · ');
     const lead = seed?.[3] || seed?.[0] || (fieldSentence('研究主题', task.topic) + (fieldSentence('研究目标', task.goal) || '当前首先需要明确观察对象、比较条件和判断依据。'));
     const hasSummary = chapters.some(section => /^(?:摘要|执行摘要|内容摘要)$/.test(section.title));
     const html = [heading(1,title,definition.outlineSettings?.titleConfig), '<blockquote><p>' + metadata + '</p></blockquote>'];

@@ -121,7 +121,7 @@ const writingStages = [
   {id:'draft', title:'生成报告初稿', events:['report']},
 ];
 
-function makeWritingBoard({launch,definition,clock,snapshot,engine}) {
+function makeWritingBoard({launch,definition,clock,snapshot,engine,quality}) {
   const time = snapshot?.time ?? 0;
   const timeline = snapshot?.timeline;
   const segments = timeline?.segs || [];
@@ -143,6 +143,11 @@ function makeWritingBoard({launch,definition,clock,snapshot,engine}) {
       selected.map(event=>label(event) && label(event)+' · '+(completed.has(event) ? '已完成' : event===active ? '进行中' : '待开展')).filter(Boolean);
     return {id,title,state,summary,items};
   });
+  if (quality) {
+    window.QualityNetwork.nodes(quality).slice(1).forEach((n,i)=>stages.push({
+      id:'quality-'+i,title:n.title,state:n.active?'active':n.done?'done':'pending',summary:n.status,items:[n.status]
+    }));
+  }
   return {
     title:definition.outlineSettings?.title || launch.prompt,reportId:launch.sessionId,
     progress:clock?.progress || 0,stages,
@@ -160,6 +165,13 @@ export function createAgentVisualizationPane(React,ReactDOM) {
     const [clock,setClock] = React.useState(()=>launch ? sessions.generationFor(launch.sessionId) : null);
     const [engine,setEngine] = React.useState(null);
     const [showBoard,setShowBoard] = React.useState(false);
+    const [frame,setFrame] = React.useState(null);
+    const [quality,setQuality] = React.useState(null);
+    React.useEffect(()=>{
+      setQuality(null);
+      if(clock?.phase==='complete' && frame && launch)
+        return window.QualityNetwork.attach(frame,launch,setQuality);
+    },[frame,launch?.sessionId,launch?.runId,clock?.phase]);
     React.useLayoutEffect(()=>setSlot(document.getElementById('home-workflow-slot')),[]);
     React.useEffect(()=>{
       if (!launch) return;
@@ -180,7 +192,7 @@ export function createAgentVisualizationPane(React,ReactDOM) {
     const showWritingTools = clock?.phase === 'executing' || finished;
     const definition = showWritingTools ? sessions.restore(launch)?.definition || {} : {};
     const boardModel = showWritingTools && showBoard ? makeWritingBoard({
-      launch,definition,clock,snapshot:sessions.visualizationSnapshot(launch),engine
+      launch,definition,clock,snapshot:sessions.visualizationSnapshot(launch),engine,quality
     }) : null;
 
     return ReactDOM.createPortal(el('section',{className:'s1-agent-workflow','aria-label':'写作会话'},
@@ -194,7 +206,14 @@ export function createAgentVisualizationPane(React,ReactDOM) {
         el('iframe',{
           className:'workbench-agent-visualization',title:'Agent 可视化与报告创作',src:url.href,
           'aria-hidden':showBoard || undefined,inert:showBoard || undefined,
-          onLoad:event=>setEngine(event.currentTarget.contentWindow?.Core || null)
+          onLoad:event=>{
+            const frame=event.currentTarget, doc=frame.contentDocument;
+            if (!doc?.getElementById('stage')) return;
+            const style=doc.createElement('style');
+            style.textContent='#hist .a-turn .closing{display:none!important}';
+            doc.head.append(style);
+            setFrame(frame);setEngine(frame.contentWindow?.Core || null);
+          }
         }),
         boardModel && el('div',{className:'s1-writing-board'},el(ResearchFlow,{model:boardModel,boardOnly:true})))),
       slot);
