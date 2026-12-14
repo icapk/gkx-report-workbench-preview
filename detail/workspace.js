@@ -16,14 +16,12 @@
   const api=host.sessionReports;
 
   const paths = {
-    'history-chat':'<path d="M20 13a4 4 0 0 1-4 4H9l-5 4v-5a4 4 0 0 1-2-3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/><path d="M7 8h8M7 12h5"/>',
     list:'<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.5M3 12h.5M3 18h.5" stroke-width="2.8"/>',
     copy:'<rect x="8" y="7" width="12" height="15" rx="2"/><path d="M15 7V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/>',
     download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
     plus:'<path d="M12 4v16M4 12h16"/>',
     history:'<path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6"/><path d="M12 7v6l4 2"/>',
     upload:'<path d="M7 18H6a4 4 0 0 1-1-7.9 7 7 0 0 1 13.5-.4A4.3 4.3 0 0 1 18 18h-1M12 20V11m-3 3 3-3 3 3"/>',
-    close:'<path d="m6 6 12 12M18 6 6 18"/>',
     'panel-close':'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16m7-11-3 3 3 3"/>'
   };
   document.querySelectorAll('i[data-icon]').forEach(el => {
@@ -31,8 +29,9 @@
   });
   const get = id => document.getElementById(id);
   const reader = get('reader'), editor = get('editor'), toc = get('toc'), tocItems = get('toc-items');
-  const documentPane = get('document-pane'), conversation = get('process-content');
+  const tocSearch = get('toc-search'), tocEmpty = get('toc-empty');
   const tocToggle = document.querySelector('[data-action="toc"]');
+  const compactToc = window.matchMedia('(max-width: 860px)');
   let report;
   try {if(sessionId)report=api?.getReport(sessionId);}catch {}
   if(!report || report.sessionId!==sessionId || !report.html || !report.title) {
@@ -54,17 +53,63 @@
   let headings = [], activeLink, activeFrame, clickedScrollTop = null;
   editor.innerHTML=window.reportActions.safeHTML(report.html);
 
+  function filterToc() {
+    const query = tocSearch.value.trim().toLowerCase();
+    const links = tocItems.children;
+    let count = 0;
+    for (const link of links) {
+      link.hidden = !link.title.toLowerCase().includes(query) && !link.textContent.toLowerCase().includes(query);
+      link.toggleAttribute('data-match', !!query && !link.hidden);
+      if (!link.hidden) count++;
+    }
+    // Keep the parent chain visible when a subsection matches.
+    if (query) {
+      for (let i = links.length - 1; i >= 0; i--) {
+        const parent = links[i].dataset.parent;
+        if (!links[i].hidden && parent !== undefined) links[Number(parent)].hidden = false;
+      }
+    }
+    tocEmpty.hidden = !query || count > 0;
+    tocItems.scrollTop = 0;
+    if (!query) revealActiveLink();
+  }
+  tocSearch.addEventListener('input', filterToc);
+  tocSearch.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      const match = tocItems.querySelector('[data-match]') || tocItems.querySelector('button:not([hidden])');
+      if (match) {
+        match.focus({preventScroll:true});
+        match.click();
+      }
+    }
+  });
+
   function renderToc() {
     clickedScrollTop = null;
-    headings = [...editor.querySelectorAll('h1,h2,h3')].filter(el => el.textContent.trim());
-    const buttons = headings.map(heading => {
+    headings = [...editor.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(el => el.textContent.trim());
+    const parents = [];
+    const buttons = headings.map((heading, index) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = heading.textContent.trim();
-      b.title = b.textContent;
-      b.dataset.level = heading.tagName.slice(1);
+      b.title = heading.textContent.trim();
+      const level = Number(heading.tagName.slice(1));
+      const isStart = index === 0 && level === 1 && b.title === report.title;
+      b.textContent = isStart ? '报告开头' : b.title;
+      while (parents.length && parents.at(-1).level >= level) parents.pop();
+      b.dataset.depth = String(parents.length);
+      b.style.setProperty('--toc-indent', (10 + parents.length * 14) + 'px');
+      if (parents.length) b.dataset.parent = String(parents.at(-1).index);
+      if (!isStart) parents.push({level,index});
       b.addEventListener('click', () => {
-        if (window.matchMedia('(max-width:760px)').matches) setToc(false);
+        if (tocSearch.value) {
+          tocSearch.value = '';
+          filterToc();
+        }
+        if (compactToc.matches) {
+          setToc(false);
+          tocToggle.focus({preventScroll:true});
+        }
         reader.scrollTop += heading.getBoundingClientRect().top - reader.getBoundingClientRect().top - 15;
         // Near the end several headings share the same maximum scroll position.
         clickedScrollTop = reader.scrollTop;
@@ -74,6 +119,10 @@
     });
     activeLink = null;
     tocItems.replaceChildren(...buttons);
+    tocSearch.hidden = buttons.length < 16;
+    if (tocSearch.hidden) tocSearch.value = '';
+    if (tocSearch.value) filterToc();
+    else tocEmpty.hidden = true;
     highlightSection();
   }
   function selectLink(link) {
@@ -81,6 +130,14 @@
     activeLink?.removeAttribute('aria-current');
     link?.setAttribute('aria-current','location');
     activeLink = link;
+    revealActiveLink();
+  }
+  function revealActiveLink() {
+    if (!activeLink || activeLink.hidden || toc.hidden) return;
+    const item = activeLink.getBoundingClientRect();
+    const list = tocItems.getBoundingClientRect();
+    if (item.top < list.top) tocItems.scrollTop += item.top - list.top;
+    else if (item.bottom > list.bottom) tocItems.scrollTop += item.bottom - list.bottom;
   }
   function highlightSection() {
     if (toc.hidden || !headings.length) return;
@@ -95,6 +152,10 @@
     selectLink(tocItems.children[index]);
   }
   function setToc(open) {
+    if (!open && tocSearch.value) {
+      tocSearch.value = '';
+      filterToc();
+    }
     toc.hidden = !open;
     tocToggle.setAttribute('aria-expanded', String(open));
     if(open) highlightSection();
@@ -106,7 +167,7 @@
   function saveDraft() {
     try { localStorage.setItem(draftKey,editor.innerHTML); }
     catch { window.reportActions.notify('浏览器存储空间不足，当前修改仅在本页保留。'); }
-    if(!toc.hidden) renderToc();
+    renderToc();
   }
   const entries=(Array.isArray(report.sources)?report.sources:[]).map(source=>{
     if(typeof source!=='string')return source;
@@ -118,7 +179,11 @@
     if(draft !== null) editor.innerHTML = window.reportActions.safeHTML(draft);
   } catch {}
   renderToc();
-  if (window.matchMedia('(max-width:760px)').matches) setToc(false);
+  setToc(!compactToc.matches);
+  compactToc.addEventListener('change', () => setToc(!compactToc.matches));
+  document.addEventListener('pointerdown', event => {
+    if (compactToc.matches && !toc.hidden && !toc.contains(event.target) && !tocToggle.contains(event.target)) setToc(false);
+  });
   // Keep pasted material local and preserve the current document's formatting.
   editor.addEventListener('paste', event => {
     event.preventDefault();
@@ -145,35 +210,20 @@
     const button = e.target.closest('button[data-action]');
     if(!button) return;
     if(button.dataset.action === 'toc') {
-      if(toc.hidden) renderToc();
       setToc(toc.hidden);
+      if (!toc.hidden) (activeLink || get('close-toc')).focus();
     } else window.reportActions.run(button.dataset.action,button);
   });
   get('close-toc').addEventListener('click', () => { setToc(false); tocToggle.focus(); });
-  function showDocument(open) {
-    documentPane.hidden = !open;
-    get('detail').classList.toggle('conversation-only', !open);
-    const card = conversation.querySelector('.ph-file-open');
-    card.setAttribute('aria-expanded', String(open));
-    if (open) {
-      get('close-report').focus({preventScroll:true});
-      highlightSection();
-    } else card.focus({preventScroll:true});
-  }
-  const launch = api.launchFor(sessionId);
-  const state = launch && api.restore(launch);
-  const generation = api.generationFor(sessionId);
-  window.renderProcessHistory(conversation, report, {
-    request: launch?.prompt,
-    definition: state?.definition,
-    durationMs: generation?.durationMs,
-    openReport: () => showDocument(true),
-    downloadReport: (format, anchor) => window.reportActions.run(format, anchor)
-  });
-  window.addEventListener('gkx-open-report', () => { if (documentPane.hidden) showDocument(true); });
-  get('close-report').addEventListener('click', () => showDocument(false));
   document.addEventListener('keydown', e => {
-    if(e.key==='Escape' && !documentPane.hidden && !document.querySelector('dialog[open]') && !toc.hidden) {
+    if(e.key==='Escape' && !document.querySelector('dialog[open]') && !toc.hidden) {
+      if (tocSearch.value) {
+        e.preventDefault();
+        tocSearch.value = '';
+        filterToc();
+        tocSearch.focus();
+        return;
+      }
       setToc(false); tocToggle.focus();
     }
   });

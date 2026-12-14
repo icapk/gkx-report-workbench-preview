@@ -1,5 +1,3 @@
-import {createResearchReview, markdownFromReport, researchFrom, researchAttachments} from "./research-review.js?v=2d7d02850e33";
-
 export function createGeneration(React) {
   const el = React.createElement;
   const sessions = window.sessionReports;
@@ -151,25 +149,14 @@ export function createAgentVisualizationPane(React, ReactDOM) {
 
 export function createSessionPane(React, ReactDOM) {
   const el = React.createElement;
-  const ResearchReview = createResearchReview(React);
-  return function SessionPane({kind,launch,title,onContinue,download}) {
+  return function SessionPane({kind,launch,title}) {
     const [slot,setSlot] = React.useState(null);
-    const frame = React.useRef(null);
     React.useLayoutEffect(() => setSlot(document.getElementById('home-workflow-slot')), []);
     if (!slot) return null;
     const report = kind === 'report' && launch && window.sessionReports.getReport(launch.sessionId);
-    const research = researchFrom(launch);
-    const known = new Set(researchAttachments(research).map(item => item.name));
-    const otherFiles = (report?.sourceDetails || report?.sources || [])
-      .map(file => typeof file === 'string' ? {name:file} : {name:file.title || file.name,text:file.text})
-      .filter(file => file.name && !known.has(file.name));
     return ReactDOM.createPortal(el('section', {className:'workbench-session-pane', 'data-pane':kind, 'aria-label':title},
       report
-        ? el(React.Fragment,null,
-          el(ResearchReview,{title:report.title, research:{...research,attachments:[...(research.attachments || []),...otherFiles]},
-            readMarkdown:() => markdownFromReport(report,frame.current?.contentDocument?.getElementById('editor')),
-            onContinue,download}),
-          el('iframe', {ref:frame,className:'workbench-report-frame', title:'报告详情', src:window.sessionReports.embeddedUrl(launch.sessionId)}))
+        ? el('iframe', {className:'workbench-report-frame', title:'报告详情', src:window.sessionReports.embeddedUrl(launch.sessionId)})
         : el('div', {className:'workbench-session-empty'}, '当前浏览器中未找到这份报告，请从左侧选择会话。')), slot);
   };
 }
