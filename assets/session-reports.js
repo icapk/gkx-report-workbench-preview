@@ -6,7 +6,7 @@
   const generationDuration = 24000;
   const oldGenerationDuration = 6000;
   const home = new URL('../index.html', document.currentScript.src);
-  const detail = new URL('../detail/index.html?v=6bed0b76ccf1', document.currentScript.src);
+  const detail = new URL('../detail/index.html?v=75fbf2c37a9a', document.currentScript.src);
   // The composer can omit the report type, including on tasks saved by older versions.
   function normalizeWorkspace(workspace) {
     if (Array.isArray(workspace?.reports)) {
@@ -432,9 +432,6 @@
     const hash=hashFor(kind,id);
     if(document.getElementById('root')) {
       if(location.hash !== hash) location.hash=hash;
-      else if (kind === 'report') {
-        document.querySelector('.workbench-report-frame')?.contentWindow?.dispatchEvent(new Event('gkx-open-report'));
-      }
     } else {
       const url=new URL(home); url.hash=hash; location.assign(url.href);
     }

@@ -8,7 +8,7 @@ import {createComposerAddMenu} from "./composer-add-menu.js?v=50ae0cbd7ffe";
 import {createResearchControls, composerAttachmentMeta, researchTokens, removeResearchToken, knowledgeSelection, togglePickerReference} from "./research-controls.js?v=d4a07741a16f";
 import {focusDomainOptions, readFocusDomains, researchFrom, researchAttachments, resolveSelectedLibraries} from "./research-review.js?v=2d7d02850e33";
 import {renderVersionPicker} from "../preview-versions.js?v=2f23ec3ca66f";
-import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=d9c607b99265";
+import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=b543afa3b544";
 import {createOutlineReview} from "./outline-review.js?v=cde9984e8855";
 import {createMetricLibrary} from "./metric-library.js?v=535a70ea2f34";
 import {createKnowledgeLibrary} from "./knowledge-library.js?v=aa104a6d4ff7";
@@ -4830,11 +4830,7 @@ function tP({initialPreview=false}) {
       className:"outline-stage generation-stage",
       children:h.jsx(Generation, {launch}, id)
     }) : paneTitle ? h.jsx(SessionPane,{
-      kind,launch,title:paneTitle,download:downloadReviewedReport,
-      onContinue:launch ? text => showDemoComposer({
-        ...launch, sourceTaskId:id,
-        prompt:launch.prompt + "\n\n补充要求：" + text
-      }) : undefined
+      kind,launch,title:paneTitle
     },kind+":"+id)
       : h.jsx(YL,{
       initialLaunch:launch,embedded:true,active:workflow,onComposePreview:showDemoComposer,onConfirmUnbound:confirmUnbound,
