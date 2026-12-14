@@ -31,3 +31,28 @@
 @keyframes qnet-pulse{from{transform:scale(.7);opacity:1}to{transform:scale(1.5);opacity:0}}
 @media(prefers-reduced-motion:reduce){.qnet-node i:before,.qnet-run{animation:none!important}}
 @container (max-width:720px){.qnet-track{width:94%}.qnet-node{font-size:12px}.qnet p{font-size:12px}}
+.qnet-standalone{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 35%,#edf4ff,#fff 68%)}
+.qnet-map{position:absolute;inset:6% 0 calc(var(--bottom) + 96px);display:flex;flex-direction:column;align-items:center}
+.qnet-map h3{font-size:clamp(16px,2.2cqw,22px);line-height:1.6;margin:0 0 12px;max-width:90%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.qnet-branches{position:relative;width:min(90%,1060px);flex:1;max-height:460px;margin:auto}
+.qnet-hub,.qnet-rule{position:absolute;transform:translateY(-50%);display:grid;gap:5px;align-content:center;font-size:clamp(12px,1.6cqw,16px)}
+.qnet-hub{left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;width:clamp(68px,12cqw,118px);aspect-ratio:1;text-align:center;background:white;color:#2454c1;box-shadow:0 0 0 1px #a7c4ff,0 0 0 10px #e4eeffb3,0 0 0 11px #cadaff,0 0 26px #c0d5ff}
+.qnet-hub b{font-size:clamp(18px,2.4cqw,26px)}
+.qnet-rule[data-side=left]{right:74%;text-align:right;padding-right:17px}
+.qnet-rule[data-side=right]{left:74%;padding-left:17px}
+.qnet-rule:before{content:'';position:absolute;top:50%;margin-top:-6px;border-radius:50%;width:12px;height:12px;background:var(--state);box-shadow:0 0 0 5px color-mix(in srgb,var(--state) 10%,transparent)}
+.qnet-rule[data-side=left]:before{right:-6px}
+.qnet-rule[data-side=right]:before{left:-6px}
+.qnet-map [data-state=done]{--state:#148266}
+.qnet-map [data-state=warn]{--state:#b86d17}
+.qnet-map [data-state=active]{--state:#346af3}
+.qnet-map [data-state=pending]{--state:#8495b5}
+.qnet-map small{font-size:13px;color:var(--state,#58749e)}
+.qnet-map path{fill:none;stroke:var(--state);stroke-width:1.6;opacity:.48;vector-effect:non-scaling-stroke}
+.qnet-map path[data-state=active]{stroke-dasharray:5 8;opacity:1;animation:qnet-path 8s linear infinite}
+@media(prefers-reduced-motion:reduce){.qnet-map path[data-state=active]{animation:none}}
+.s1-writing-board[data-review] .gkx-rf-board-header{display:none}
+.qnet-board-status{display:flex;align-items:center;gap:14px;color:#576d8d;margin:3px 0 12px}
+.qnet-board-status strong{font-size:15px;color:#1a459a}
+[data-review=failed] .qnet-board-status strong{color:#ac6217}
+[data-review=passed] .qnet-board-status strong{color:#107257}

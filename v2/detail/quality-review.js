@@ -7,15 +7,25 @@
   const final = s => s.phase === 'passed' || s.phase === 'failed';
   const roundText = r => `第 ${r.round} 轮 · ${rounds[r.round-1]} · ${escape(r.version)}`;
   const available = s => s.issues.filter(issue => issue.introduced <= s.round &&
-    (s.phase !== 'reviewing' || issue.introduced < s.round || Number(issue.rule.slice(1)) <= s.checked));
+    (s.task > 1 || s.phase !== 'reviewing' || issue.introduced < s.round || Number(issue.rule.slice(1)) <= s.checked));
   const pending = s => available(s).filter(issue => !issue.resolved);
+
+  const locations = item => item.locations?.join('、') || item.location;
+  const issueInfo = (item, delivered) => delivered && !item.resolved ? [
+    ['未解决原因',item.reason || item.evidence], ['已做处理',item.handling], ['影响',item.impact],
+    ['建议补充',item.needed || item.suggestion], ['关联位置',locations(item)]
+  ] : [['判定依据',item.evidence], ['影响',item.impact], ['修改建议',item.suggestion]];
 
   function init(host, {report, sessionId, editor, entries = []}) {
     const actions = window.reportActions;
     const cycle = window.QualityCycle.connect(report, sessionId, editor.innerHTML);
-    const goal = window.GkxWritingGoal.normalize(report.writingReview?.goal);
     const panel = host.closest('.conversation');
-    const chosen = new Set();
+    // Never let an older tab replace a more recent draft during automatic revision.
+    function draftMatchesEditor() {
+      const draft=actions.feedbackStamp().draft;
+      return draft===null || actions.safeHTML(draft)===actions.safeHTML(editor.innerHTML);
+    }
+    let submittedHTML;
     let tab = 'summary', filter = '', rule = '', lastStage, lastVersion;
     let editorVersion = actions.safeHTML(report.html);
     let edited = false;
@@ -27,6 +37,11 @@
     editor.addEventListener('input', editorChanged);
 
     function summary(s) {
+      if (s.phase==='continuing') return `<section class="qa-card qa-continuing" role="status">
+        <div class="qa-section-line"><h3>正在续写关联内容</h3>${badge('续写中','active')}</div>
+        <progress aria-label="续写中"></progress>
+        <p>正在根据补充材料修订所选问题及关联章节。新版本保存后将自动送审。</p>
+        <p class="q2-muted">可在逐轮记录中查看原稿和审查结论。</p></section>`;
       const issues = available(s), open = pending(s).length;
       const checked = s.phase === 'reviewing' ? s.checked : 6;
       const current = (s.round - 1) * 2 + Number(s.phase === 'rewriting');
@@ -39,66 +54,77 @@
       const values = [s.history.length, issues.length, issues.length - open, open];
       const stats = ['审查轮次', '发现问题', '已解决', final(s) ? '遗留项' : '未解决'].map((name,i) =>
         `<div class="qa-metric"><dt>${name}</dt><dd>${values[i]}</dd></div>`).join('');
-      const note = s.phase === 'decision' ? '请选择本轮要采纳的修改意见。' :
-        s.phase === 'rewriting' ? '写作智能体正在修订稿件，保存新版本后自动复查。' :
+      const note = s.phase === 'rewriting' ? '写作智能体正在修订稿件，保存新版本后自动复查。' :
         s.phase === 'reviewing' ? (results ? '上一轮 ' + escape(results.version) + ' · ' + escape(results.verdict) : '正在核对稿件及引用材料。') :
         open ? '仍有 ' + open + ' 项未解决，详见遗留项附件。' : '六项规则已审完，无遗留项。';
       const list = rules.map(([id,name],i) => {
-        const count = pending(s).filter(item => item.rule === id).length;
-        const text = i < checked ? (count ? count+' 项待处理' : '已审完，没有问题') : i === checked ? '审查中' : '待审查';
+        const active=pending(s).filter(item => item.rule === id);
+        const count=active.length;
+        const text = i < checked ? (count ? count+(active.every(item=>item.awaitingReview)?' 项待复查':' 项未解决') : '已审完，没有问题') : i === checked ? '审查中' : '待审查';
         const tone = i < checked ? (count ? 'warn' : 'ok') : i === checked ? 'active' : '';
         return `<details class="qa-rule" data-rule="${id}"><summary><span><small>${id}</small>${name}</span>${badge(text,tone)}</summary>
-          <p class="q2-muted">${escape(goal.criteria[id])}</p></details>`;
+          <p class="q2-muted">${escape(rules[i][2])}</p></details>`;
       }).join('');
-      const link = s.phase === 'decision' ? '选择修改意见' : open ? '查看未解决问题' : '查看修改前后对照';
+      const link = open ? '查看未解决问题' : '查看修改前后对照';
       return `<section class="qa-card qa-overview">
-        <div class="qa-section-line"><h3>${final(s) ? '质量审查结论' : '质量审查进度'}</h3>${badge(status[s.phase], s.phase==='passed'?'ok':s.phase==='decision'||s.phase==='failed'?'warn':'active')}</div>
+        <div class="qa-section-line"><h3>${final(s) ? '质量审查结论' : '质量审查进度'}</h3>${badge(status[s.phase], s.phase==='passed'?'ok':s.phase==='failed'?'warn':'active')}</div>
         <div class="q2-muted">${roundText(s)}</div><ol class="qa-timeline">${timeline}</ol>
-        <dl class="qa-metrics">${stats}</dl><p class="qa-decision-note">${note}</p>
+        <dl class="qa-metrics">${stats}</dl><p class="qa-round-note">${note}</p>
         <div class="qa-links">${issues.length ? `<button class="qa-link" data-qa-open="${open?'open':'resolved'}">${link} ›</button>` : ''}
-        ${final(s) ? '<button class="qa-link" data-qa-delivery>查看交付文件 ›</button>' : ''}</div></section>
+        ${final(s) ? '<button class="qa-link" data-qa-delivery>查看交付文件 ›</button>' : ''}</div>
+        ${s.phase==='failed' ? '<button class="q2-btn qa-primary qa-resume" data-qa-continue>补充材料并续写</button>' : ''}</section>
         <section class="qa-card qa-rules"><div class="qa-section-line"><h3>六项审查规则</h3><strong>${checked}/6 · ${Math.round(checked*100/6)}%</strong></div>
         <progress max="6" value="${checked}" aria-label="本轮审查进度"></progress>${list}</section>`;
     }
 
     function issueList(s) {
-      const decision = s.phase === 'decision';
+      const delivered = s.phase === 'failed';
       const issues = available(s).filter(item => (!rule || item.rule === rule) &&
         (!filter || item.resolved === (filter === 'resolved')));
       const options = values => values.map(([key,name]) => `<option value="${key}">${name}</option>`).join('');
+      if (delivered) issues.sort((a,b)=>Number(a.resolved)-Number(b.resolved));
       const cards = issues.map(item => {
         const {id, resolved} = item;
-        const state = resolved ? '已解决' : decision ? '待确认' : final(s) ? '遗留项' : s.phase === 'rewriting' ? '修改中' : item.awaitingReview ? '待复查' : '未解决';
-        const info = [['判定依据',item.evidence], ['影响',item.impact], ['修改建议',item.suggestion]]
+        const state = resolved ? '已解决' : final(s) ? '未解决' : item.awaitingReview ? '待复查' :
+          item.fixable ? (s.phase==='rewriting' ? '修改中' : '待修改') : '未解决';
+        const info = issueInfo(item,delivered)
           .filter(([,v])=>v).map(([key,v])=>`<dt>${key}</dt><dd>${escape(v)}</dd>`).join('');
         return `<details class="qa-card qa-issue" data-qa-issue="${escape(id)}">
           <summary class="qa-issue-title"><span><small>${escape([id,item.rule,item.kind].filter(Boolean).join(' · '))}</small>${escape(item.title)}</span>${badge(state,resolved?'ok':'warn')}</summary>
           <div class="qa-quote"><div class="qa-section-line"><b>${resolved?'修改前':'原句'}</b><button class="qa-link" data-qa-locate="${escape(id)}">定位原句</button></div>
             <small>${escape(item.location)}</small><p>${escape(item.quote)}</p></div>
-          ${resolved && item.after ? `<div class="qa-quote qa-after"><div class="qa-section-line"><b>修改后 · 第 ${item.resolvedRound} 轮复查</b><button class="qa-link" data-qa-after="${escape(id)}">定位修订处</button></div><p>${escape(item.after)}</p></div>` : ''}
+          ${resolved && item.after ? `<div class="qa-quote qa-after"><div class="qa-section-line"><b>修改后 · 第 ${item.resolvedRound} 轮审查</b><button class="qa-link" data-qa-after="${escape(id)}">定位修订处</button></div><p>${escape(item.after)}</p></div>` : ''}
           <dl class="qa-issue-details">${info}</dl>
-          ${decision && !resolved ? `<label class="qa-adopt"><input type="checkbox" data-qa-select="${escape(id)}" ${chosen.has(id)?'checked':''}>采纳此项修改</label>` : ''}
+          ${delivered && !resolved ? `<button class="q2-btn qa-primary" data-qa-supplement="${escape(id)}">补充材料并续写</button>` : ''}
         </details>`;
       }).join('');
-      return `${decision ? `<section class="qa-card qa-pending"><div class="qa-section-line"><b>待确认修改 · ${pending(s).length} 项</b><button class="qa-link" data-qa-all>${chosen.size===pending(s).length?'取消全选':'全选'}</button></div>
-        <button class="q2-btn qa-primary" data-qa-approve ${chosen.size?'':'disabled'}>确认修改并复查（${chosen.size}）</button></section>`:''}
-        <div class="qa-filters">
-          <select class="qa-select" id="qa-status-filter" aria-label="问题状态">${options([['','全部状态'],['open',decision?'待确认':'未解决'],['resolved','已解决']])}</select>
+      return `        <div class="qa-filters">
+          <select class="qa-select" id="qa-status-filter" aria-label="问题状态">${options([['','全部状态'],['open','未解决'],['resolved','已解决']])}</select>
           <select class="qa-select" id="qa-rule-filter" aria-label="审查规则">${options([['','全部规则'],...rules])}</select>
         </div>${cards || '<p class="qa-card q2-muted">暂无符合条件的问题。</p>'}`;
     }
 
     function history(s) {
+      const tasks = [s,...(s.previous||[]).slice().reverse()];
+      return tasks.map(task => `<section class="qa-task-record" data-task="${task.task || 1}">
+        <div class="qa-section-line"><h3>${task.task>1 ? '第 '+(task.task-1)+' 次续写' : '首次写作'}</h3>
+          <span class="q2-muted">${task===s?'当前任务':'历史任务'} · ${escape(task.version)}</span></div>
+        ${task.materials?.length ? `<p class="q2-muted">补充材料　${escape(task.materials.join('、'))}</p>`:''}
+        ${task.note ? `<p class="q2-muted">补充说明　${escape(task.note)}</p>`:''}
+        ${roundsFor(task)}</section>`).join('');
+    }
+
+    function roundsFor(s) {
       const names = ids => ids.map(id => {
         const item = s.issues.find(issue => issue.id === id);
         return `<p>${escape(id)}　${escape(item?.title)}</p>`;
       }).join('');
       return s.history.map(r => `<section class="qa-card qa-record">
         <div class="qa-section-line"><h3>${roundText(r)}</h3>${badge(r.verdict, r.verdict==='通过'?'ok':'warn')}</div>
-        <p class="q2-muted">新增 ${r.added.length} 项　已解决 ${r.resolved.length} 项　未解决 ${r.open.length} 项</p>
+        <p class="q2-muted">${r.carried?.length?'沿用 '+r.carried.length:'新增 '+r.added.length} 项　已解决 ${r.resolved.length} 项　未解决 ${r.open.length} 项</p>
         ${[['新增',r.added],['本轮解决',r.resolved],['仍未解决',r.open.filter(id=>!r.added.includes(id))]].map(([name,ids])=>
           ids.length ? `<div class="qa-round-block"><b>${name}</b>${names(ids)}</div>`:'').join('')}
-        <button class="q2-btn" data-qa-view="${r.round}">查看对应稿件</button></section>`).join('') ||
+        <button class="q2-btn" data-qa-view="${r.round}" data-qa-task="${s.task || 1}">查看对应稿件</button></section>`).join('') ||
         '<p class="qa-card q2-muted">初审完成后可查看本轮记录。</p>';
     }
 
@@ -135,7 +161,9 @@
         document.dispatchEvent(new CustomEvent('gkx-trace-locate', {detail:{quote}}));
         return;
       }
-      const source = s.history.find(r => r.round === (after ? item.resolvedRound : item.introduced));
+      const targetRound = after ? item.resolvedRound : item.introduced;
+      const source = [s,...(s.previous||[]).slice().reverse()].flatMap(task => task.history)
+        .find(r=>r.round===targetRound && r.html.includes(quote)) || s.history.find(r=>r.round===targetRound);
       if (quote && source) preview(source, quote);
       else actions.notify('当前位置已变化，请对照清单中的原句。');
     }
@@ -162,7 +190,7 @@
         doc.innerHTML = actions.safeHTML(s.html);
         if (!doc.querySelector('h1')) doc.insertAdjacentHTML('afterbegin',`<h1>${escape(report.title)}</h1>`);
         const heading = doc.querySelector('h1');
-        if (s.phase==='failed') heading.append('（质审未通过）');
+        if (s.phase==='failed' && !heading.textContent.includes('质审未通过')) heading.append('（质审未通过）');
         heading.insertAdjacentHTML('afterend', `<p>${escape(s.version)} · ${status[s.phase]}</p>`);
         const list = entries.map(e=>typeof e==='string'?e:e?.title||e?.name).filter(Boolean);
         if (list.length && ![...doc.querySelectorAll('h2,h3')].some(el=>/参考文献|引用材料/.test(el.textContent))) {
@@ -176,27 +204,34 @@
             s.history.map(r=>`<p>${roundText(r)}　${escape(r.verdict)}</p>`).join('') + (open.length?'':'<p>无遗留项</p>'));
         } else {
           for (const item of open) doc.insertAdjacentHTML('beforeend', `<h2>${escape(item.id)}　${escape(item.title)}</h2>` +
-            [item.location,item.quote,item.evidence,item.impact,item.suggestion].map(v=>`<p>${escape(v)}</p>`).join(''));
+            [['规则',item.rule],['原句',item.quote],['判定依据',item.evidence],...issueInfo(item,true)]
+              .filter(([,v])=>v).map(([k,v])=>`<p>${k}　${escape(v)}</p>`).join(''));
         }
       }
       await actions.downloadQualitySnapshot(doc.innerHTML,title);
     }
 
     function draw(s) {
-      const stage = s.round + ':' + s.phase;
+      const stage = s.task + ':' + s.round + ':' + s.phase;
       if (lastStage !== stage) {
-        chosen.clear();
-        if (lastStage && tab==='issues' && s.phase==='rewriting' && !s.auto) tab='summary';
+        if (s.phase==='continuing') {
+          submittedHTML=actions.safeHTML(s.html);
+          tab='summary';filter=rule='';panel.scrollTop=0;
+          window.CSS?.highlights?.delete('judgement-source');
+        }
         lastStage = stage;
         const phase = ({rewriting:'revising',passed:'delivered',failed:'blocked'})[s.phase] || s.phase;
         document.dispatchEvent(new CustomEvent('gkx-quality-phase-change',{detail:{phase,round:s.round}}));
       }
-      if (lastVersion !== s.html) {
+      if (s.phase!=='continuing' && (lastVersion !== s.html || submittedHTML!==undefined)) {
         const clean = actions.safeHTML(s.html);
-        const untouched = editor.innerHTML === editorVersion || s.history.some(r => actions.safeHTML(r.html)===editor.innerHTML);
+        const captured = submittedHTML ?? s.base;
+        const untouched = editor.innerHTML===editorVersion || (captured && actions.safeHTML(editor.innerHTML)===actions.safeHTML(captured)) ||
+          (!lastVersion && [s,...(s.previous||[])].some(task=>task.history.some(r=>actions.safeHTML(r.html)===editor.innerHTML)));
+        submittedHTML=undefined;
         editorVersion = clean;
         lastVersion = s.html;
-        if (untouched && editor.innerHTML !== clean) {
+        if (untouched && editor.innerHTML !== clean && draftMatchesEditor()) {
           editor.innerHTML = clean;
           editor.dispatchEvent(new Event('input',{bubbles:true}));
         }
@@ -206,7 +241,7 @@
       host.innerHTML = `<div class="qr2" data-phase="${s.phase}">
         <nav class="qr2-nav" aria-label="质审面板">${Object.entries(tabs).map(([key,label])=>
           `<button type="button" class="q2-tab" data-qa-tab="${key}" aria-pressed="${tab===key}">${label}</button>`).join('')}</nav>
-        <div class="qa-mode q2-muted"><span>${s.auto?'已托管 · 按授权自动修改':'由作者确认修改'}</span><span>${escape(s.version)}</span></div>
+        <div class="qa-mode q2-muted"><span>${s.task>1?'第 '+(s.task-1)+' 次续写':'首次写作'} · ${status[s.phase]}</span><span>${escape(s.version)}</span></div>
         <p class="qa-changed" ${edited?'':'hidden'}>正文已编辑，审查结果和文件对应送审版本。</p>
         <div class="qa-stack">${({summary,issues:issueList,history,delivery})[tab](s)}</div></div>`;
       host.querySelectorAll('.qa-rule').forEach(el=>{el.open=opened.includes(el.dataset.rule);});
@@ -218,14 +253,6 @@
     }
     host.addEventListener('change',e=>{
       const input = e.target;
-      if (input.dataset.qaSelect) {
-        if (input.checked) chosen.add(input.dataset.qaSelect); else chosen.delete(input.dataset.qaSelect);
-        const approve = host.querySelector('[data-qa-approve]');
-        approve.disabled = !chosen.size;
-        approve.textContent = '确认修改并复查（'+chosen.size+'）';
-        host.querySelector('[data-qa-all]').textContent=chosen.size===pending(cycle.get()).length?'取消全选':'全选';
-        return;
-      }
       if (input.id==='qa-status-filter') filter=input.value;
       if (input.id==='qa-rule-filter') rule=input.value;
       draw(cycle.get());
@@ -239,14 +266,22 @@
         tab=d.qaTab||('qaDelivery' in d?'delivery':'issues'); filter=d.qaOpen||''; rule='';
         draw(s);
         panel.scrollTop=0;
-      } else if ('qaAll' in d) {
-        const list=pending(s);
-        if (chosen.size===list.length) chosen.clear(); else list.forEach(item=>chosen.add(item.id));
-        draw(s);
-      } else if ('qaApprove' in d && s.phase==='decision' && chosen.size) {
-        cycle.approve([...chosen]);
+      } else if (('qaContinue' in d || d.qaSupplement) && s.phase==='failed') {
+        const issues=pending(s);
+        window.GkxQualitySupplement.open({
+          issues, initial:d.qaSupplement || issues[0]?.id, version:s.version, escape,
+          submit(payload) {
+            if (!draftMatchesEditor()) throw Error('稿件已在其他页面更新。请重新打开报告后续写。');
+            const html=actions.safeHTML(editor.innerHTML);
+            submittedHTML=html;
+            try {cycle.continueWriting({...payload,html});}
+            catch(error) {submittedHTML=undefined;throw error;}
+          }
+        });
       } else if (d.qaView) {
-        preview(s.history.find(r=>r.round===Number(d.qaView)));
+        const task=[s,...(s.previous||[])].find(item=>(item.task||1)===Number(d.qaTask));
+        const row=task?.history.find(r=>r.round===Number(d.qaView));
+        if (row) preview(row);
       } else if (d.qaLocate || d.qaAfter) {
         locate(s,d.qaLocate||d.qaAfter,!!d.qaAfter);
       } else if (d.qaDownload && final(s)) {

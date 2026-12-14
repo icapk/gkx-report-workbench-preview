@@ -9,7 +9,7 @@
   const normalizeGoal = window.GkxWritingGoal.normalize;
   const oldGenerationDuration = 6000;
   const home = new URL('../index.html', document.currentScript.src);
-  const detail = new URL('../detail/index.html?v=aad1fb3229cc', document.currentScript.src);
+  const detail = new URL('../detail/index.html?v=1e5e9ccb4875', document.currentScript.src);
   // The composer can omit the report type, including on tasks saved by older versions.
   function normalizeWorkspace(workspace) {
     if (Array.isArray(workspace?.reports)) {
@@ -57,6 +57,10 @@
   }
   function makeLaunch(workspace, report) {
     if (!report || !folder(workspace, report)) return null;
+    // Older reports have no writing animation to replay. Show only the actual review.
+    const revision = report.publishedReport?.revision || 'original';
+    const reviewOnly = !report.session?.agentVisualization && finishedWriting(report) &&
+      (report.id === 'sample-low-altitude-logistics' || window.QualityCycle?.hasContinuation(report.id,revision));
     return {
       prompt: report.prompt ?? report.draft?.prompt ?? report.title,
       attachments: filesFor(report), folderId: report.folderId, project: folder(workspace, report).name,
@@ -66,8 +70,8 @@
       writingGoal:normalizeGoal(report.writingGoal),
       ...window.WorkbenchSkills.taskSkillFields(report.skills, report.skillSnapshots),
       ...(report.demoCaseId ? {demoCaseId:report.demoCaseId} : {}),
-      sourceTaskId: report.id, sessionId: report.id, runId: report.session?.runId,
-      agentVisualization:report.session?.agentVisualization
+      sourceTaskId: report.id, sessionId: report.id, runId: reviewOnly ? revision : report.session?.runId,
+      agentVisualization:reviewOnly ? 'review-only' : report.session?.agentVisualization
     };
   }
   function answerText(answer) {

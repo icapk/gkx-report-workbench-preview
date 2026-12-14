@@ -1,4 +1,4 @@
-import {buildResearchFlow} from '../assets/research-flow-model.js?v=meeting-20261211';
+import {buildResearchFlow} from '../assets/research-flow-model.js?v=61ea86291080';
 import {mountResearchFlow} from '../assets/research-flow-view.js?v=meeting-20261211';
 
 (() => {
@@ -132,7 +132,7 @@ import {mountResearchFlow} from '../assets/research-flow-view.js?v=meeting-20261
     const replay = document.createElement('button');
     replay.type = 'button';
     replay.className = 'workbench-writing-replay';
-    replay.textContent = '回看 Agent 写作过程';
+    replay.textContent = launch.agentVisualization === 'review-only' ? '查看质量审查图谱' : '回看 Agent 写作过程';
     replay.addEventListener('click',()=>api.openWritingSession(sessionId));
     flow.append(replay);
   }

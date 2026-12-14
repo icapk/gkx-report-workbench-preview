@@ -168,22 +168,22 @@ function writingRunView(model, definition, {qualityStatus,report,writingRun}) {
   });
   const phases = {
     reviewing:['active','审查中','按验收标准逐项核对工作稿。'],
-    revising:['active','修订中','写作智能体按已采纳的意见修订，随后复查。'],
-    decision:['active','待确认修改','初审意见已分级，等待确认要采纳的意见。'],
+    revising:['active','正在重写','写作智能体自动修改可解决的问题，保存新稿后复查。'],
+    continuing:['active','正在续写','写作智能体根据补充材料续写，保存新稿后自动送审。'],
     incomplete:['active','可重试','本轮审查尚未完成，可按当前稿重试。'],
-    delivered:['done','已通过','必须修改项已解决，可查看模拟交付结果。'],
-    blocked:['done','需补证或修订','两次修订后仍有遗留项，当前可查看阶段稿。'],
+    delivered:['done','审查通过','六项规则已审完，无未解决问题。'],
+    blocked:['done','质审未通过','仍有未解决问题，详见遗留项附件。'],
   };
   const phase = phases[qualityStatus?.phase] || (model.complete
     ? ['active','待审查','工作稿已生成，准备进行质量审查。']
     : ['pending','待开展','工作稿生成后进行质量审查。']);
   const quality = {id:'acceptance',title:'质量审查',state:phase[0],statusLabel:phase[1],summary:phase[2]};
-  const delivered = qualityStatus?.phase === 'delivered';
+  const delivered = ['delivered','blocked'].includes(qualityStatus?.phase);
   const delivery = {
     id:'delivery', title:'报告交付', state:delivered ? 'done' : 'pending',
-    statusLabel:delivered ? '已达标' : qualityStatus?.phase === 'blocked' ? '阶段稿' : '待开展',
-    summary:delivered ? '验收通过，已生成模拟交付稿。' : qualityStatus?.phase === 'blocked'
-      ? '阶段稿记录已完成的工作和待补证据。' : '通过质量审查后生成成稿。',
+    statusLabel:delivered ? '已交付' : '待交付',
+    summary:qualityStatus?.phase === 'blocked' ? '已交付成稿（质审未通过），可补充材料后续写。' :
+      delivered ? '已交付成稿和审查结论。' : '审查结束后交付成稿和审查结论。',
   };
   const stages = model.stages.map(stage => {
     if (stage.id === 'quality') return {...stage,title:'案例复核'};

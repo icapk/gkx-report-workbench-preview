@@ -44,7 +44,7 @@
     if (cityCase) surface.classList.add('city-logistics-report');
     const requested = new URLSearchParams(window.parent.location.search).get('panel');
     let preferred = ['review','process','trace','quality'].includes(requested) ? requested :
-      report.writingReview ? 'quality' : 'review';
+      (report.writingReview || sessionId==='sample-low-altitude-logistics' || window.QualityCycle?.hasContinuation(sessionId,revision)) ? 'quality' : 'review';
     let editTimer = 0;
     function update() {
       const text = editor.textContent.trim();
