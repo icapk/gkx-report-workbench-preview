@@ -9,7 +9,7 @@
   const normalizeGoal = window.GkxWritingGoal.normalize;
   const oldGenerationDuration = 6000;
   const home = new URL('../index.html', document.currentScript.src);
-  const detail = new URL('../detail/index.html?v=s1-ui-flow-20261211', document.currentScript.src);
+  const detail = new URL('../detail/index.html?v=aad1fb3229cc', document.currentScript.src);
   // The composer can omit the report type, including on tasks saved by older versions.
   function normalizeWorkspace(workspace) {
     if (Array.isArray(workspace?.reports)) {
@@ -255,6 +255,7 @@
     }
     try { write(workspace); }
     catch { return false; }
+    if (state.phase === 'complete' && report.publishedReport) window.QualityCycle.connect(report.publishedReport,report.id);
     if (state.phase === 'executing' && !session.agentVisualization) scheduleClock();
     // Background progress on a seeded example must not replace the user's last task.
     if (!session.historyExample && state.definition?.consent && (before?.phase !== 'executing' || state.phase === 'complete')) {
@@ -314,7 +315,7 @@
       if (heading?.textContent.trim() !== entry.chapter || !anchor) continue;
       const paragraph = document.createElement('p');
       const label = document.createElement('strong');
-      label.textContent = '补充研究要求（演示）';
+      label.textContent = '补充研究要求';
       paragraph.append(label, '　' + entry.text);
       anchor.after(paragraph);
       anchors.set(entry.chapterIndex,paragraph);

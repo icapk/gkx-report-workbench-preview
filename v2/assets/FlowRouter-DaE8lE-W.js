@@ -1,5 +1,5 @@
 import {renderVersionPicker} from "../../preview-versions.js?v=2f23ec3ca66f";
-import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=s1-toolbar-20261211";
+import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=196dfe2bef3c";
 import {createOutlineReview} from "./outline-review.js?v=05b5b433ee61";
 import {createKnowledgeLibrary} from "./knowledge-library.js?v=9ff6c6e29980";
 import {lookupTemplate} from "./template-library.js?v=88ba6a39fbc1";
@@ -4192,7 +4192,7 @@ function tP({initialPreview=false}) {
     };
   },[]);
   y.useEffect(()=>{
-    if(new URLSearchParams(location.search).get("example")==="outline" && window.workbenchExample){
+    if((new URLSearchParams(location.search).get("example")==="outline" || (window.S1Offline && !location.search && !location.hash)) && window.workbenchExample){
       const workspace=gd();
       const saved=workspace.reports.find(report=>report.outlineExample && report.session?.agentVisualization==="outline-example" && ["processing","outline-review"].includes(report.session?.state?.phase));
       const url=new URL(location.href);url.searchParams.delete("example");
@@ -4203,7 +4203,7 @@ function tP({initialPreview=false}) {
       if(!localStorage.getItem(Wd) || !workspace.folders.some(item=>item.id===source.folderId)){
         localStorage.setItem(Wd,JSON.stringify({...workspace,folders:exampleWorkspace.folders}));
       }
-      const input={prompt:"帮我分析中国新能源汽车行业未来三年的发展趋势，重点看竞争格局和区域差异，给企业管理层做业务规划参考。",folderId:source.folderId,type:source.type,template:"不使用模板",model:source.model,attachments:[],outlineExample:true,agentVisualization:"outline-example"};
+      const input={prompt:"帮我分析中国新能源汽车行业未来三年的发展趋势，重点看竞争格局和区域差异，给企业管理层做业务规划参考。",folderId:source.folderId,type:source.type,template:"不使用模板",model:source.model,attachments:[],outlineExample:true,writingGoal:{enabled:true},agentVisualization:"outline-example"};
       activateSession(sessions.begin(input),true);
       return;
     }

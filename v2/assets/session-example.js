@@ -134,7 +134,7 @@
     const content=window.buildSessionReportContent({report,draft:report.draft,definition,project:project.name,phase:'complete'});
     report.publishedReport={...content,type:report.type,revision:runId,date:info.updatedAt,sourceDetails:[],
       history:window.sessionReports.historyFor(report,state)};
-    report.title=info.title+"（示例）";
+    report.title=info.title;
     return {...workspace,folders,reports:[report,...workspace.reports]};
   }
   const historyTopics = new Map([
