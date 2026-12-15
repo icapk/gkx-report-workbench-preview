@@ -1,0 +1,56 @@
+.s1-agent-actions .wg-button {
+  min-height:32px; padding:5px 10px; color:var(--wg-text); background:#fff; border:1px solid var(--wg-line);
+  border-radius:6px; font:inherit; font-size:13px; cursor:pointer; white-space:nowrap;
+}
+.s1-agent-actions .wg-button:hover { background:#f3f6fc; }
+.s1-agent-actions .wg-primary { background:var(--wg-blue); border-color:var(--wg-blue); color:#fff; }
+.s1-agent-actions .wg-primary:hover { background:#254ed5; }
+.s1-agent-workflow {
+  display:flex; flex-direction:column; height:100%; min-height:0; overflow:hidden;
+  --wg-blue:#315ee7; --wg-line:#dce4ef; --wg-text:#26364c;
+  color:var(--wg-text); font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+.s1-agent-stage { position:relative; flex:1; isolation:isolate; min-height:0; }
+.workbench-agent-visualization[aria-hidden="true"] { visibility:hidden; pointer-events:none; }
+.s1-agent-actions {
+  display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; min-height:42px;
+  padding:6px 12px; border-bottom:1px solid #e6edf6; background:#fff;
+}
+.s1-agent-views {
+  display:inline-flex; flex:none; gap:2px; padding:2px; border:1px solid #e2e8f2;
+  border-radius:7px; background:#eef2f8;
+}
+.s1-agent-views button {
+  border:1px solid transparent; border-radius:5px; background:transparent; color:#52647d;
+  cursor:pointer; font:inherit; font-size:12px; padding:3px 8px; white-space:nowrap;
+}
+.s1-agent-views button[aria-pressed="true"] { border-color:#dce5f4; background:#fff; color:#254b9e; font-weight:650; }
+.s1-agent-views button:focus-visible, .s1-agent-actions > button:focus-visible { outline:2px solid #315ee7; outline-offset:2px; }
+.s1-agent-actions .wg-button { min-height:28px; margin-left:auto; padding:3px 9px; }
+.s1-writing-board { position:absolute; inset:0; overflow:auto; padding:14px clamp(12px,2vw,26px) 24px; background:#fafbfe; }
+.s1-writing-board .gkx-rf-board-header { justify-content:flex-end; }
+
+.s1-agent-stage:has(iframe[aria-hidden=true]) .qnet { display:none }
+.qnet{position:absolute;inset:0;z-index:1;pointer-events:none;color:#182f54;transition:right .36s cubic-bezier(.2,0,0,1);container-type:inline-size}
+.qnet footer{position:absolute;bottom:clamp(16px,3.5vh,46px);width:100%;text-align:center}
+.qnet-action{display:flex;justify-content:center;align-items:center;gap:16px}
+.qnet-action h2{color:#0f2043;font-size:clamp(20px,2.6cqw,26px);line-height:1.45;font-weight:650;margin:0}
+.qnet-action button{pointer-events:auto;cursor:pointer;border:0;background:none;color:#235fd5;font-size:14px;line-height:1.8;padding:0}
+.qnet-action button:hover{text-decoration:underline}
+.qnet p{margin:5px 0 0;color:#576d8d;font-size:14px;line-height:1.65}
+.qnet[data-low] footer{bottom:8px}
+.qnet[data-low] h2{font-size:19px}
+.qnet[data-low] p{margin-top:2px;font-size:12px}
+@container (max-width:720px){.qnet p{font-size:12px}}
+@container (max-width:380px){.qnet-action{gap:6px}.qnet-action h2{font-size:16px}.qnet p{font-size:11px;line-height:1.35}.qnet-action button{font-size:12px}}
+.qnet-standalone{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 35%,#edf4ff,#fff 68%)}
+.qnet-map{position:absolute;inset:0;--step:min(28%,290px)}
+.qnet-map h3{position:absolute;top:9%;left:5%;width:90%;margin:0;text-align:center;font-size:clamp(16px,2.2cqw,22px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.qnet-hub{position:absolute;left:calc(50% - var(--step));top:48%;width:14px;height:14px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(white 6%,#246cfc 32%,#488cff44 55%,transparent 70%);box-shadow:0 0 10px #246cfc55}
+.qnet-hub b,.qnet-hub small{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;color:#1d2129;top:15px;font-weight:500}
+.qnet-hub small{top:35px;color:#86909c;font-size:11px}
+.qnet-hub[data-review-state=active]{box-shadow:0 0 16px #246cfcaa}
+.qnet-hub[data-review-state=active] b{color:#165dff}
+.s1-writing-board[data-review] .gkx-rf-board-header{display:none}
+.qnet-board-status{display:flex;align-items:center;gap:14px;color:#576d8d;margin:3px 0 12px}
+.qnet-board-status strong{font-size:15px;color:#1a459a}
