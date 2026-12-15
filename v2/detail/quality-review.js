@@ -17,7 +17,7 @@
     ['建议补充',item.needed || item.suggestion], ['关联位置',locations(item)]
   ] : [['判定依据',item.evidence], ['影响',item.impact], ['修改建议',item.suggestion]];
 
-  function init(host, {report, sessionId, editor, entries = [], locateRange}) {
+  function init(host, {report, sessionId, editor, entries = []}) {
     const actions = window.reportActions;
     const cycle = window.QualityCycle.connect(report, sessionId, editor.innerHTML);
     const panel = host.closest('.conversation');
@@ -56,7 +56,7 @@
         <div class="qa-section-line"><h3>正在续写初稿</h3>${badge('续写中','active')}</div>
         <ol class="qa-timeline">${timeline}</ol>
         <p>正在根据补充材料修改关联内容，保存后自动送审。</p>
-        <p class="q2-muted">可在逐轮记录中查看原稿和审查结论。</p></section>`;
+        <p class="q2-muted">可在逐轮记录中查看审查结论、下载原稿及附件。</p></section>`;
       const values = [s.history.length, issues.length, issues.length - open, open];
       const stats = ['审查轮次', '发现问题', '已解决', final(s) ? '遗留项' : '未解决'].map((name,i) =>
         `<div class="qa-metric"><dt>${name}</dt><dd>${values[i]}</dd></div>`).join('');
@@ -97,9 +97,9 @@
           .filter(([,v])=>v).map(([key,v])=>`<dt>${key}</dt><dd>${escape(v)}</dd>`).join('');
         return `<details class="qa-card qa-issue" data-qa-issue="${escape(id)}">
           <summary class="qa-issue-title"><span><small>${escape([id,item.rule,item.kind].filter(Boolean).join(' · '))}</small>${escape(item.title)}</span>${badge(state,resolved?'ok':'warn')}</summary>
-          <div class="qa-quote"><div class="qa-section-line"><b>${resolved?'修改前':'原句'}</b><button class="qa-link" data-qa-locate="${escape(id)}">定位原句</button></div>
+          <div class="qa-quote"><div class="qa-section-line"><b>${resolved?'修改前':'原句'}</b>${!resolved && paragraphFor(editor,item,item.quote) ? `<button class="qa-link" data-qa-locate="${escape(id)}">定位原句</button>` : ''}</div>
             <small>${escape(item.location)}</small><p>${escape(item.quote)}</p></div>
-          ${resolved && item.after ? `<div class="qa-quote qa-after"><div class="qa-section-line"><b>修改后 · 第 ${item.resolvedRound} 轮审查</b><button class="qa-link" data-qa-after="${escape(id)}">定位修订处</button></div><p>${escape(item.after)}</p></div>` : ''}
+          ${resolved && item.after ? `<div class="qa-quote qa-after"><div class="qa-section-line"><b>修改后 · 第 ${item.resolvedRound} 轮审查</b>${paragraphFor(editor,item,item.after) ? `<button class="qa-link" data-qa-after="${escape(id)}">定位修订处</button>` : ''}</div><p>${escape(item.after)}</p></div>` : ''}
           <dl class="qa-issue-details">${info}</dl>
           ${delivered && !resolved ? `<button class="q2-btn qa-primary" data-qa-supplement="${escape(id)}">补充材料并续写</button>` : ''}
         </details>`;
@@ -112,7 +112,12 @@
 
     function history(s) {
       const tasks = [s,...(s.previous||[]).slice().reverse()];
-      return tasks.map(task => `<section class="qa-task-record" data-task="${task.task || 1}">
+      const count=tasks.reduce((n,t)=>n+t.history.length,0);
+      const archive=count ? `<div class="qa-archive-bar">
+        <div><b>共 ${count} 轮审查</b><div class="q2-muted">按任务和轮次打包为 ZIP</div></div>
+        <button type="button" class="q2-btn" data-qa-archive title="打包为 ZIP">${downloadIcon}下载全部原稿及附件</button>
+      </div>` : '';
+      return archive + tasks.map(task => `<section class="qa-task-record" data-task="${task.task || 1}">
         <div class="qa-section-line"><h3>${task.task>1 ? '第 '+(task.task-1)+' 次续写' : '首次写作'}</h3>
           <span class="q2-muted">${task===s?'当前任务':'历史任务'} · ${escape(task.version)}</span></div>
         ${task.materials?.length ? `<p class="q2-muted">补充材料　${escape(task.materials.join('、'))}</p>`:''}
@@ -130,7 +135,10 @@
         <p class="q2-muted">${r.carried?.length?'沿用 '+r.carried.length:'新增 '+r.added.length} 项　已解决 ${r.resolved.length} 项　未解决 ${r.open.length} 项</p>
         ${[['新增',r.added],['本轮解决',r.resolved],['仍未解决',r.open.filter(id=>!r.added.includes(id))]].map(([name,ids])=>
           ids.length ? `<div class="qa-round-block"><b>${name}</b>${names(ids)}</div>`:'').join('')}
-        <button class="q2-btn" data-qa-view="${r.round}" data-qa-task="${s.task || 1}">查看对应稿件</button></section>`).join('') ||
+        <div class="qa-round-actions" data-qa-task="${s.task || 1}">
+          <button type="button" class="qa-link" data-qa-round="${r.round}" title="下载 ${escape(r.version)} 原稿（Word）">${downloadIcon}下载稿件</button>
+          <button type="button" class="qa-link" data-qa-bundle="${r.round}" title="本轮原稿、审查结论及相关附件（ZIP）">下载稿件及附件（ZIP）</button>
+        </div></section>`).join('') ||
         '<p class="qa-card q2-muted">初审完成后可查看本轮记录。</p>';
     }
 
@@ -145,29 +153,6 @@
       return matches.find(el=>el===blocks[item.index]) || (matches.length===1 ? matches[0] : null);
     }
 
-    function preview(r, quote, item) {
-      const dialog = document.createElement('dialog');
-      dialog.className = 'qa-preview';
-      dialog.innerHTML = `<header><b>${roundText(r)}</b><button aria-label="关闭稿件">关闭</button></header><article class="report-text">${actions.safeHTML(r.html)}</article>`;
-      const body = dialog.querySelector('article');
-      body.querySelectorAll('a,button').forEach(el => el.replaceWith(...el.childNodes));
-      dialog.querySelector('header button').onclick = () => dialog.close();
-      dialog.onclose = () => {window.CSS?.highlights?.delete('qa-quote'); dialog.remove();};
-      document.body.append(dialog);
-      dialog.showModal();
-      if (!quote) return;
-      const paragraph=paragraphFor(body,item,quote);
-      const range=paragraph && locateRange(paragraph,quote);
-      if (!range) {
-        const note=document.createElement('p');
-        note.textContent='原文位置已变化，请对照原句「'+quote+'」';
-        body.prepend(note);
-        return;
-      }
-      if (window.CSS?.highlights && window.Highlight) CSS.highlights.set('qa-quote', new Highlight(range));
-      body.scrollTop += range.getBoundingClientRect().top - body.getBoundingClientRect().top - 70;
-    }
-
     function locate(s,id,after) {
       const item = s.issues.find(i=>i.id===id);
       const quote = after ? item.after : item.quote;
@@ -177,16 +162,13 @@
         return;
       }
       window.CSS?.highlights?.delete('judgement-source');
-      const targetRound = after ? item.resolvedRound : item.introduced;
-      const source = [s,...(s.previous||[]).slice().reverse()].flatMap(task => task.history)
-        .find(r=>r.round===targetRound && r.html.includes(quote)) || s.history.find(r=>r.round===targetRound);
-      if (quote && source) preview(source, quote, item);
-      else actions.notify('当前位置已变化，请对照清单中的原句。');
+      actions.notify('当前正文已变更，请对照问题清单中的原句和所属章节。');
     }
 
+    const downloadIcon='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>';
     const fileNames = s => ({
-      report:s.phase === 'passed'?'成稿':'成稿（质审未通过）',
-      conclusion:'质量审查结论', leftovers:'遗留项附件'
+      report:(s.original ? '第 '+s.round+' 轮原稿' : '成稿')+(s.phase==='failed'?'（质审未通过）':''),
+      conclusion:'质量审查结论', leftovers:s.intermediate?'未解决问题清单':'遗留项附件'
     });
     function downloads(s) {
       const files = Object.entries(fileNames(s)).filter(([key])=>key!=='leftovers'||pending(s).length);
@@ -195,7 +177,8 @@
         <div class="qa-files" id="qa-files" role="group" aria-label="交付文件" hidden>
           <div class="q2-muted">Word 文档 · ${escape(s.version)}</div>
           ${files.map(([key,name])=>`<button type="button" data-qa-download="${key}" aria-label="下载${name}">${name}
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></button>`).join('')}
+            ${downloadIcon}</button>`).join('')}
+          <button type="button" data-qa-archive>全部原稿及附件 <small>ZIP</small></button>
         </div></div>`;
     }
 
@@ -220,7 +203,7 @@
       }
     });
 
-    async function download(s,key) {
+    function documentFor(s,key) {
       const name = fileNames(s)[key], open = pending(s), issues = available(s);
       const title = report.title + ' · ' + s.version + ' · ' + name;
       const doc = document.createElement('div');
@@ -246,7 +229,44 @@
               .filter(([,v])=>v).map(([k,v])=>`<p>${k}　${escape(v)}</p>`).join(''));
         }
       }
-      await actions.downloadQualitySnapshot(doc.innerHTML,title);
+      return {html:doc.innerHTML,title,name};
+    }
+
+    // Reconstruct the issues visible when this version was checked. Later fixes
+    // and new evidence belong only to the rounds that actually received them.
+    function snapshot(task,row) {
+      const history=task.history.filter(r=>r.round<=row.round);
+      const seen=new Set(history.flatMap(r=>[...r.open,...r.resolved]));
+      const issues=task.issues.filter(i=>seen.has(i.id)).map(item=>{
+        const resolved=!row.open.includes(item.id);
+        return {...item,resolved,handling:!resolved && item.resolved?'本轮尚未解决。':item.handling};
+      });
+      return {task:task.task,html:row.html,version:row.version,round:row.round,history,issues,original:true,
+        intermediate:!final(task)||row!==task.history.at(-1),phase:row.verdict==='通过'?'passed':'failed'};
+    }
+
+    async function archive(s,selectedTask,selectedRound) {
+      const files=[];
+      const tasks=selectedTask?[selectedTask]:[...(s.previous||[]),s];
+      for (const task of tasks) {
+        const rows=selectedRound?[selectedRound]:task.history;
+        if (!rows.length) continue;
+        const group=taskName(task);
+        for (const row of rows) {
+          const state=snapshot(task,row);
+          const folder=group+'/第 '+row.round+' 轮 '+row.version;
+          for (const key of row.open.length?['report','conclusion','leftovers']:['report','conclusion']) {
+            const doc=documentFor(state,key);
+            const blob=await actions.wordBlob(doc.html,doc.title,false);
+            files.push({folder,name:row.version+' · '+doc.name+'.docx',blob});
+          }
+        }
+        const materials=await window.GkxQualityMaterials.collect(report,task,entries);
+        for (const material of materials) files.push({...material,folder:group+'/相关材料'});
+      }
+      if (!files.length) throw Error('尚无完成审查的稿件。');
+      const scope=selectedRound?selectedRound.version+' · 本轮原稿及附件':'全部原稿及附件';
+      await window.saveQualityArchive(files,report.title+' · '+scope);
     }
 
     function draw(s) {
@@ -316,7 +336,7 @@
       } else if (('qaContinue' in d || d.qaSupplement) && s.phase==='failed') {
         const issues=pending(s);
         window.GkxQualitySupplement.open({
-          issues, initial:d.qaSupplement || issues[0]?.id, version:s.version, escape,
+          report, issues, initial:d.qaSupplement || issues[0]?.id, version:s.version, escape,
           submit(payload) {
             if (!draftMatchesEditor()) throw Error('稿件已在其他页面更新。请重新打开报告后续写。');
             const html=actions.safeHTML(editor.innerHTML);
@@ -325,16 +345,32 @@
             catch(error) {submittedHTML=undefined;throw error;}
           }
         });
-      } else if (d.qaView) {
-        const task=[s,...(s.previous||[])].find(item=>(item.task||1)===Number(d.qaTask));
-        const row=task?.history.find(r=>r.round===Number(d.qaView));
-        if (row) preview(row);
+      } else if (d.qaRound || d.qaBundle || 'qaArchive' in d) {
+        toggleFiles(false,true);
+        const id=button.closest('[data-qa-task]')?.dataset.qaTask;
+        const task=[s,...(s.previous||[])].find(item=>(item.task||1)===Number(id));
+        const row=task?.history.find(r=>r.round===Number(d.qaRound||d.qaBundle));
+        const label=button.innerHTML;
+        button.disabled=true;
+        try {
+          if ('qaArchive' in d || d.qaBundle) {
+            if (d.qaBundle && !row) throw Error('该轮稿件暂不可用。');
+            button.textContent='正在打包…';
+            await archive(s,task,row);
+            actions.notify('已打包原稿及相关附件');
+          } else if (row) {
+            const doc=documentFor(snapshot(task,row),'report');
+            await actions.downloadQualitySnapshot(doc.html,doc.title);
+          } else actions.notify('该轮稿件暂不可用。');
+        } catch(error) {actions.notify(error.message||'下载失败，请重试。');}
+        finally {button.innerHTML=label;button.disabled=false;}
       } else if (d.qaLocate || d.qaAfter) {
         locate(s,d.qaLocate||d.qaAfter,!!d.qaAfter);
       } else if (d.qaDownload && final(s)) {
         toggleFiles(false,true);
         button.disabled=true;
-        try {await download(s,d.qaDownload);} finally {button.disabled=false;}
+        const doc=documentFor(s,d.qaDownload);
+        try {await actions.downloadQualitySnapshot(doc.html,doc.title);} finally {button.disabled=false;}
       }
     });
     const unsubscribe=cycle.subscribe(draw);
