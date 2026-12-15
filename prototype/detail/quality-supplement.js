@@ -2,7 +2,7 @@
   'use strict';
   const library = () => import('../assets/knowledge-library.js?v=aa104a6d4ff7');
 
-  function open({issues, initial, version, submit, escape}) {
+  function open({report, issues, initial, version, submit, escape}) {
     const dialog = document.createElement('dialog');
     const files = new Map();
     let loading = false;
@@ -63,7 +63,7 @@
             const id = (collection.official?'official:':'personal:')+collection.id+':'+file.id;
             const state = kbApi.getKnowledgeFileState(file);
             const text = state.ready && (file.text || (file.sample && file.demoBody) || '').trim();
-            if (text) records.set(id,{name:file.name,text,source:'knowledge'});
+            if (text) records.set(id,{name:file.name,text,source:'knowledge',collectionId:collection.id,fileId:file.id,official:!!collection.official});
             return `<label><input type="checkbox" data-kb-id="${escape(id)}" ${text?'':'disabled'} ${files.has(id)?'checked':''}>
               ${escape(file.name)} ${text?'':'（'+escape(state.ready?'无可用正文':state.label)+'）'}</label>`;
           }).join('')}`).join('') || '<p>知识库中暂无文件，请上传本地文件或填写说明。</p>';
@@ -92,14 +92,14 @@
           if (file.size>50*1024*1024) {unreadable.push(file.name+' 超过 50 MB');continue;}
           const result=await readLocal(file);
           if (!getKnowledgeFileState(result).ready || !result.text.trim()) {unreadable.push(file.name+' 无可用正文');continue;}
-          files.set(id,{name:file.name,text:result.text,source:'local'});
+          files.set(id,{name:file.name,text:result.text,source:'local',blob:file});
         }
         notice.textContent=unreadable.length?'未添加：'+unreadable.join('、'):'';
       } catch {notice.textContent='文件读取失败，请重试或填写说明。';}
       finally {loading=false;drawFiles();}
     };
     dialog.addEventListener('input',()=>{if(!loading) notice.textContent=''; update();});
-    dialog.addEventListener('click',e=>{
+    dialog.addEventListener('click',async e=>{
       const button=e.target.closest('button');
       if (!button) return;
       const d=button.dataset;
@@ -116,11 +116,19 @@
       } else if ('remove' in d) {
         files.delete(d.remove);drawFiles();
       } else if ('qaStart' in d && !start.disabled) {
-        start.disabled=true;
+        const selected=[...files.values()];
+        const payload={ids:ids(),note:note.value.trim(),files:selected,version};
+        let refs=[];
+        loading=true;update();
         try {
-          submit({ids:ids(),note:note.value.trim(),files:[...files.values()],version});
+          refs=await window.GkxQualityMaterials.save(selected,report);
+          if (!dialog.open) {await window.GkxQualityMaterials.remove(refs);return;}
+          submit({...payload,materialRefs:refs});
           dialog.close();
-        } catch(error) {notice.textContent=error.message||'续写未启动，请重试。';update();}
+        } catch(error) {
+          notice.textContent=error.message||'续写未启动，请重试。';
+          await window.GkxQualityMaterials.remove(refs);
+        } finally {loading=false;update();}
       }
     });
     dialog.onclose=()=>dialog.remove();
