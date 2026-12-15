@@ -4,7 +4,7 @@ const versions = [
   { label: "原型稿", directory: "./prototype/" },
   { label: "S1", directory: "./v2/" },
   { label: "T1", directory: "./t1/" },
-  { label: "S1-wrx", directory: "./s1-wrx/" },
+  { label: "wrx-1", directory: "./s1-wrx/" },
 ].map(({ label, directory }) => ({
   label,
   home: new URL(directory, import.meta.url).href,
