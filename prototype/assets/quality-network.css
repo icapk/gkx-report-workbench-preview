@@ -12,8 +12,9 @@
 }
 .s1-agent-stage { position:relative; flex:1; isolation:isolate; min-height:0; }
 .workbench-agent-visualization[aria-hidden="true"] { visibility:hidden; pointer-events:none; }
+/* 原型稿只展示图谱，隐藏视图切换栏。 */
 .s1-agent-actions {
-  display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; min-height:42px;
+  display:none; flex-wrap:wrap; align-items:center; gap:6px 10px; min-height:42px;
   padding:6px 12px; border-bottom:1px solid #e6edf6; background:#fff;
 }
 .s1-agent-views {
