@@ -377,8 +377,18 @@
       notify('已生成 Word 文档');
     } catch(error) { notify(error.message || '文件下载未完成，请重试。'); }
   }
-  async function capturePages() {
-    const raster=await loadLibrary('html-to-image.js','htmlToImage'), paper=exportRoot(editor.innerHTML);
+  function editorExport() {
+    const label=editor.dataset.exportLabel;
+    if (!label) return [editor.innerHTML,title];
+    const copy=editor.cloneNode(true);
+    if (!copy.querySelector('h1')) copy.prepend(node('h1','',title));
+    const heading=copy.querySelector('h1');
+    if (label.includes('质审未通过') && !heading.textContent.includes('质审未通过')) heading.append('（质审未通过）');
+    heading.after(node('p','',label));
+    return [copy.innerHTML,title+' · '+label];
+  }
+  async function capturePages(html) {
+    const raster=await loadLibrary('html-to-image.js','htmlToImage'), paper=exportRoot(html);
     try {
       await Promise.all([...paper.querySelectorAll('img')].map(img=>img.decode?.().catch(()=>{}))); await document.fonts?.ready;
       const width=paper.clientWidth, pageHeight=Math.round(width*297/210), margin=52;
@@ -431,8 +441,8 @@
     offsets.slice(1).forEach(n=>add(String(n).padStart(10,'0')+' 00000 n \n'));
     add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');return new Blob(parts,{type:'application/pdf'});
   }
-  async function makePDF() {
-    notify('正在生成 PDF…'); const pages=await capturePages(); download(pdfFromPages(pages),title+'.pdf'); notify('已生成 PDF 文档');
+  async function makePDF(html, documentTitle) {
+    notify('正在生成 PDF…'); const pages=await capturePages(html); download(pdfFromPages(pages),documentTitle+'.pdf'); notify('已生成 PDF 文档');
   }
   function hideSelection() { selectionBar?.remove(); selectionBar=null; }
   function showSelection() {
@@ -494,8 +504,8 @@
       switch(action){
         case 'copy':return await copyReport();
         case 'download':return downloadMenu(anchor);
-        case 'docx':return await makeWord();
-        case 'pdf':return await makePDF();
+        case 'docx':return await makeWord(...editorExport());
+        case 'pdf':return await makePDF(...editorExport());
         case 'new-version':return saveVersion();
         case 'versions':return listVersions();
         case 'knowledge':return await knowledge();
@@ -520,5 +530,5 @@
     document.addEventListener('scroll',e=>{if(!selectionBar?.contains(e.target))hideSelection();if(menu)removeMenu();},true);
     window.addEventListener('resize',()=>{removeMenu();hideSelection();});
   }
-  window.reportActions={init,run,notify,downloadQualitySnapshot,safeHTML:sanitiseHTML};
+  window.reportActions={init,run,notify,download,wordBlob,downloadQualitySnapshot,safeHTML:sanitiseHTML};
 })();
