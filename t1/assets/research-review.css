@@ -1,0 +1,62 @@
+.writing-metric-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: #557cad;
+}
+.research-pause { margin-top: 8px; }
+.research-result-tools { display: flex; margin-block: 8px; }
+.research-review-dialog.kb-dialog { width: min(700px, calc(100vw - 32px)); }
+.research-review-outline {
+  display: grid;
+  grid-template-columns: minmax(100px, 25%) minmax(0, 1fr);
+  gap: 16px;
+}
+.research-review-outline nav { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.research-outline-link {
+  text-align: left;
+  padding: 4px 8px;
+  color: var(--color-primary);
+  border-radius: 6px;
+}
+.research-outline-link:hover { background: var(--color-hover); }
+.research-review-sections { display: grid; gap: 16px; }
+.research-review-copy { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+.research-copy-buffer { display: block; width: 100%; resize: vertical; min-height: 140px; margin-top: 8px; }
+.research-review-dialog form button { justify-self: end; }
+@media (max-width: 600px) {
+  .research-review-outline { grid-template-columns: minmax(0, 1fr); }
+  .research-review-outline nav { flex-direction: row; flex-wrap: wrap; }
+}
+.research-project-heading { justify-content: space-between; }
+.research-project-heading h2 { margin: 0; font: inherit; }
+.research-new-project {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--color-secondary);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.research-new-project:hover { color: var(--color-primary); background: var(--color-hover); }
+.research-new-project svg { width: 16px; height: 16px; }
+.research-review-dialog .lib-foot { gap: 8px; }
+.research-review-dialog .lib-card summary { cursor: pointer; }
+.research-review-dialog .kb-scope-tab[aria-pressed="true"] {
+  color: var(--color-text);
+  background: white;
+  font-weight: 600;
+}
+.workbench-session-pane[data-pane="report"] { grid-template-rows: auto minmax(0, 1fr); }
+.workbench-session-pane > .research-result-tools {
+  justify-content: flex-end;
+  margin: 0;
+  padding: 7px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--color-border, #e1e5eb);
+}
+.generation-workspace[data-paused="true"] .generation-spinner { animation-play-state: paused; }
+.generation-workspace .research-pause { margin: 0 18px 14px; }
