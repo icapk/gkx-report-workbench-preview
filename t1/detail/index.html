@@ -7,9 +7,9 @@
   <link rel="icon" href="../assets/portal-brand.png">
   <link rel="stylesheet" href="layout.css?v=c0209d6eae04">
   <link rel="stylesheet" href="process-history.css?v=2bb856c113a8">
-  <link rel="stylesheet" href="report-actions.css?v=0c7db3e26fca">
-  <script defer src="process-history.js?v=ded196bb8272"></script>
-  <script defer src="report-actions.js?v=00ec1a82e3ae"></script>
+  <link rel="stylesheet" href="report-actions.css?v=t1formats5">
+  <script defer src="process-history.js?v=t1formats5"></script>
+  <script defer src="report-actions.js?v=t1formats5"></script>
   <script defer src="workspace.js?v=92f52cda37f3"></script>
 </head>
 <body>
@@ -19,6 +19,12 @@
         <div id="process-content" class="conversation-content"></div>
       </section>
       <section class="document-pane" id="document-pane" aria-label="报告阅读区">
+        <div id="format-switch" role="group" aria-label="报告呈现方式">
+          <button data-format="word" aria-pressed="true">Word</button>
+          <button data-format="ppt" aria-pressed="false">PPT</button>
+          <button data-format="html" aria-pressed="false">HTML</button>
+          <button data-format="brief" aria-pressed="false">领导汇报版</button>
+        </div>
         <div class="tool-row">
           <div class="report-tools" id="report-tools" role="toolbar" aria-label="报告工具栏">
             <button data-action="toc" aria-expanded="true" aria-controls="toc"><i data-icon="list"></i>目录</button>
@@ -30,8 +36,10 @@
             <span class="tool-sep"></span>
             <button data-action="knowledge"><i data-icon="upload"></i>保存至知识库</button>
           </div>
+          <div id="format-tools" hidden></div>
           <button class="icon-btn" id="close-report" type="button" aria-label="关闭报告" title="关闭报告"><i data-icon="close"></i></button>
         </div>
+        <div id="format-preview" hidden></div>
         <div class="reading-layout" id="reading-layout">
           <aside class="toc" id="toc" aria-label="报告目录">
             <div class="toc-heading"><strong>目录</strong><button class="icon-btn" id="close-toc" aria-label="收起目录"><i data-icon="panel-close"></i></button></div>

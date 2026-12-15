@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>深圳低空物流示范场景研究 · 多格式示例</title>
+<link rel="stylesheet" href="layout.css"><link rel="stylesheet" href="report-actions.css">
+<script defer src="report-actions.js"></script></head>
+<body><main class="document-pane" id="document-pane">
+<div id="format-switch" role="group" aria-label="报告呈现方式">
+<button data-format="word">Word</button><button data-format="ppt">PPT</button><button data-format="html">HTML</button><button data-format="brief">领导汇报版</button></div>
+<div class="tool-row"><div id="report-tools"><button onclick="reportActions.run('docx')">下载 Word</button></div><div id="format-tools"></div></div>
+<div id="format-preview"></div><div id="reading-layout" class="reader"><article class="ra-preview fmt-web" id="editor">
+<h1>深圳低空物流示范场景研究</h1>
+<p>医疗急送与园区配送的试点次序｜模拟决策材料。全部数值均为演示假设，不代表深圳实测数据。</p>
+<h2>核心结论 · 先验证时效，再验证规模</h2>
+<p>建议先开展两院区之间的模拟样本转运，保留地面配送作为对照。园区配送先记录订单密度和交接耗时，达到成本门槛后再安排试运。</p>
+<p>本轮只决定是否进入验证阶段。航线审批、医疗合规与预算审批单独办理，不据此采购设备或承诺常态运营。</p>
+<h2>医疗急送 · 把交接时间计入全程</h2>
+<p>以送检请求到检验科签收为计时区间。假设地面耗时 45 分钟，空中运输 12 分钟，两端交接共 15 分钟，全程可节省 18 分钟。</p>
+<p>若交接耗时升至 25 分钟，节省时间降至 8 分钟。最先需要验证的是院内取送、复核和签收能否稳定衔接。</p>
+<h2>园区配送 · 日单量决定单位成本</h2>
+<p>假设每日固定费用 1,200 元，单票变动费用 8 元，地面配送每票 20 元。按固定费用除以日单量再加变动费用计算，日均 100 单时两种方式成本持平。</p>
+<p>日均 60 单时每票 28 元，日均 150 单时降至 16 元。比较时应计入返程、异常转运和末端交接费用，避免只统计满载时段。</p>
+<h2>对照设计 · 同一路段、同一时段配对</h2>
+<p>选取两组固定起讫点，分早晚高峰与平峰记录请求、取件、交接、签收时间。每次模拟转运匹配一笔同时间段的地面订单。</p>
+<p>按周报告中位耗时、最慢一成订单的耗时和取消率。取消或转回地面的订单保留在样本中，并单列原因。</p>
+<h2>风险与退出条件 · 先明确何时暂停</h2>
+<p>若出现交接记录缺失、温控异常或许可条件不满足，立即暂停相关试点。由项目负责人核查原因，完成整改并复核后再恢复。</p>
+<p>连续两周时效改善低于 15 分钟时，先排查交接等待与调度延误。园区订单持续低于盈亏平衡量时，暂缓扩点。</p>
+<h2>行动建议 · 六周内完成一次评审</h2>
+<p>第 1—2 周由主管部门协调两家院区和一个园区核实合规条件、建立地面基线。第 3—4 周使用模拟件开展配对测试，记录异常与成本。</p>
+<p>第 5—6 周由项目组复算时效、成本和取消率，提交继续、调整或终止三种意见。建议本次仅批准前期验证，并指定跨部门协调负责人。</p>
+<h2>提请决策 · 扩点前需补齐的证据</h2>
+<p>请审议是否同意医疗场景优先、园区同步采样的次序。若同意，要求项目组提供逐单记录、异常处置台账及独立复核的成本表。</p>
+<p>只有在合规条件齐备、时效改善稳定且异常可追溯时，才讨论扩大医疗试点。园区另需以实际可承接订单证明成本优势。</p>
+</article></div></main>
+<script>
+addEventListener('DOMContentLoaded',()=>{
+ const editor=document.querySelector('#editor');
+ reportActions.init({editor,title:editor.querySelector('h1').textContent,sessionId:'t1-demo'});
+ const key=location.hash.slice(1);
+ document.querySelector('[data-format="'+(['brief','html','word'].includes(key)?key:'ppt')+'"]').click();
+});
+</script></body></html>
