@@ -614,5 +614,5 @@
     document.addEventListener('scroll',e=>{if(!selectionBar?.contains(e.target))hideSelection();if(menu)removeMenu();},true);
     window.addEventListener('resize',()=>{removeMenu();hideSelection();});
   }
-  window.reportActions={init,run,notify,downloadQualitySnapshot,safeHTML:sanitiseHTML,currentVersionName,feedbackStamp,feedbackResult,feedbackOrigin,saveFeedbackRevision};
+  window.reportActions={init,run,notify,download,wordBlob,downloadQualitySnapshot,safeHTML:sanitiseHTML,currentVersionName,feedbackStamp,feedbackResult,feedbackOrigin,saveFeedbackRevision};
 })();

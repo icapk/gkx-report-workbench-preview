@@ -158,7 +158,7 @@
     sync();
     if (quality && qualityTab && qualityOpener && window.GkxQualityReview?.init) {
       try {
-        window.GkxQualityReview.init(quality,{report,sessionId,revision,editor,entries,locateRange});
+        window.GkxQualityReview.init(quality,{report,sessionId,revision,editor,entries});
         qualityReady = true;
         qualityTab.hidden = false;
       } catch (error) {

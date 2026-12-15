@@ -199,7 +199,7 @@
       const previous=saved.tasks.map(t=>t.previous);
       const task=previous.length+1;
       const s={task,base:job?.base,auto:true,round:1,version:version(task,1),issues:[],history:[],previous,
-        note:job?.note||'',materials:job?.materials||[],checked:0,phase:'reviewing',html:job?.base||original};
+        note:job?.note||'',materials:job?.materials||[],materialRefs:job?.materialRefs||[],checked:0,phase:'reviewing',html:job?.base||original};
       try {
         if (!job && !doc.content.textContent.trim()) {
           return {...s,phase:'incomplete',reason:'未读取到送审正文，请检查稿件。'};
@@ -280,7 +280,7 @@
         else tick(true);
         return ()=>{subscribers.delete(fn);if(!subscribers.size){clearTimeout(timer);window.removeEventListener('storage',sync);}};
       },
-      continueWriting({ids,note='',files=[],html,version:from}){
+      continueWriting({ids,note='',files=[],materialRefs=[],html,version:from}){
         const last=read(key);
         if(last && last.tasks.length!==saved.tasks.length)throw Error('已有新任务，请刷新后查看。');
         const s=at(Date.now());
@@ -304,8 +304,8 @@
           }
           return item;
         });
-        const previous={task:s.task,version:s.version,html:s.html,history:s.history,issues:s.issues,phase:s.phase,note:s.note,materials:s.materials};
-        const next={...saved,tasks:saved.tasks.concat({previous,base:html||s.html,issues,ids,start:Date.now(),note:note.trim(),materials:files.map(f=>f.name)})};
+        const previous={task:s.task,version:s.version,html:s.html,history:s.history,issues:s.issues,phase:s.phase,note:s.note,materials:s.materials,materialRefs:s.materialRefs};
+        const next={...saved,tasks:saved.tasks.concat({previous,base:html||s.html,issues,ids,start:Date.now(),note:note.trim(),materialRefs,materials:files.map(f=>f.name)})};
         try{localStorage.setItem(key,JSON.stringify(next));}
         catch{throw Error('浏览器存储空间不足，未创建续写任务，原稿已保留。');}
         saved=next;tick(true);
