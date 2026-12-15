@@ -1,0 +1,135 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>深圳低空物流示范场景研究</title><style>
+.ra-preview{color:#253042;line-height:1.85;font:15px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+.ra-preview :is(h1,h2,h3){color:#192536;margin:18px 0 7px;font-weight:650;line-height:1.45}
+.ra-preview h1{font-size:24px}
+.ra-preview h2{font-size:20px}
+.ra-preview h3{font-size:17px}
+.ra-preview p{margin:9px 0;line-height:1.85}
+.ra-preview ol,.ra-preview ul{padding-left:24px}
+.ra-preview img,.ra-preview svg,.ra-preview canvas{max-width:100%;height:auto}
+.ra-preview table{border-collapse:collapse;margin:12px 0;width:100%}
+.ra-preview :is(td,th){border:1px solid #ccd6e3;padding:6px 10px;text-align:left}
+
+.ra-preview [data-source]{font:600 10px/15px sans-serif;color:#345cde;vertical-align:super;border:0}
+
+.fmt-web{max-width:880px;margin:auto;padding:18px;overflow:auto}
+
+.fmt-web nav{display:grid;gap:6px;background:#f5f8ff;padding:16px;border-radius:8px}
+
+.fmt-web a{color:#315ee7;text-decoration:none}
+.fmt-web a:hover{text-decoration:underline}
+
+.fmt-web .web-controls,.fmt-web .web-calc{padding:16px;background:#f1f6ff;border-radius:10px;margin:16px 0}
+
+.fmt-web .web-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+.fmt-web .web-controls input{flex:1;min-width:110px;border:1px solid #dce3ef;border-radius:6px;padding:9px}
+
+.fmt-web .web-controls button{cursor:pointer;color:#315ee7;background:none;border:0}
+
+.fmt-web summary{cursor:pointer;font-size:17px;font-weight:600;padding:16px 0}
+
+.fmt-web details{border-bottom:1px solid #e2e7ef;padding-bottom:6px}
+
+.fmt-web .web-calc label,.fmt-web .web-calc input,.fmt-web meter{display:block;width:100%;accent-color:#315ee7;margin:10px 0}
+
+.fmt-web .web-calc p,.fmt-web output{font-weight:600;color:#245bd1}
+
+.fmt-web meter{height:15px}
+
+#format-preview:has(>.fmt-web){display:flex;background:#f3f6fa;align-items:safe center;justify-content:center;padding:16px;container-type:size}
+
+#format-preview>.fmt-web{box-sizing:border-box;width:min(100%,165cqh);aspect-ratio:16/9;max-width:1300px;min-height:min(380px,100cqh);border:1px solid #dfe6f1;border-radius:12px;background:white;box-shadow:0 5px 22px #20365c0d;user-select:none}
+
+.fmt-web .web-screen{float:right;border:1px solid #dbe4f4;padding:7px 11px;background:white;border-radius:6px;color:#345cd9;cursor:pointer}
+
+#format-preview>.fmt-web:fullscreen,#format-preview>.fmt-web.web-max{position:fixed;inset:0;z-index:800;width:100%;height:100%;max-width:none;aspect-ratio:auto;padding:3vh 4vw;border-radius:0;overflow:auto}
+
+.fmt-web:has(.web-grid){--accent:#315ee7;--tint:#eff4ff;max-width:1300px;font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+
+.fmt-web.web-green{--accent:#087b77;--tint:#e5f7f3}
+
+.fmt-web .web-grid{display:grid;grid-template-columns:24% minmax(0,1fr);gap:14px}
+
+.fmt-web .web-grid nav{align-content:start;padding:6px;background:#f7f9fc;overflow:auto;max-height:55vh}
+
+.fmt-web .web-grid nav a{padding:7px 9px;color:#43526b;border-radius:5px;font-size:13px}
+
+.fmt-web nav a[aria-current=true],.fmt-web .web-modes button[aria-pressed=true]{background:var(--accent);color:white}
+
+.fmt-web .web-chapters{overflow:auto;max-height:55vh}
+
+.fmt-web.web-compare .web-chapters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+
+.fmt-web .web-chapters details{background:#fafbfd;padding:0 14px 12px;border-radius:8px;border:1px solid #e6ebf4}
+
+.fmt-web .web-chapters summary{color:var(--accent);font-size:16px}
+
+.fmt-web .web-controls{padding:9px;gap:6px;background:var(--tint)}
+
+.fmt-web .web-modes button{padding:6px 9px;border-radius:5px;color:var(--accent)}
+
+.fmt-web.web-compact details p~p{display:none}
+
+.fmt-web .web-calc{background:var(--tint);display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;padding:10px 14px;font-size:13px}
+
+.fmt-web .web-calc label,.fmt-web .web-calc input,.fmt-web .web-calc p{margin:0}
+
+.fmt-web .web-calc meter{margin:3px 0}
+
+.fmt-web .web-calc input{accent-color:var(--accent)}
+
+.fmt-web:has(.web-grid) h1{font-size:20px;margin:0 0 12px}</style><body><article class="ra-preview fmt-web web-compare"><h1>深圳低空物流示范场景研究</h1><section class="web-calc"><strong>园区配送 · 单票成本模拟</strong><label>每日订单量 <output>100 单</output><input aria-label="每日订单量" type="range" min="30" max="200" step="5" value="100"></label><label>每日固定费用  <output>1200 元</output><input type="range" min="600" max="1800" step="60" value="1200" aria-label="每日固定费用"></label><div>低空配送 <b>20.00 元 / 票</b><meter min="0" max="50"></meter></div><div>地面配送 20 元 / 票<meter min="0" max="50" value="20"></meter></div><p>两种方式成本持平 · 持平需 100 单 / 日</p><small>模拟假设 · 单票变动费用 8 元，非实测数据</small></section><div class="web-controls"><div class="web-modes"><button aria-pressed="false">阅读</button><button aria-pressed="true">对比</button><button aria-pressed="false">全文</button></div><input value="" aria-label="搜索章节或正文" placeholder="搜索章节或正文" type="search"><button>全部收起</button><small>点左侧章节切换对比</small></div><div class="web-grid"><nav><a aria-current="true" href="#section-0">报告概览</a><a aria-current="true" href="#section-1">核心结论 · 先验证时效，再验证规模</a><a aria-current="false" href="#section-2">医疗急送 · 把交接时间计入全程</a><a aria-current="false" href="#section-3">园区配送 · 日单量决定单位成本</a><a aria-current="false" href="#section-4">对照设计 · 同一路段、同一时段配对</a><a aria-current="false" href="#section-5">风险与退出条件 · 先明确何时暂停</a><a aria-current="false" href="#section-6">行动建议 · 六周内完成一次评审</a><a aria-current="false" href="#section-7">提请决策 · 扩点前需补齐的证据</a></nav><div class="web-chapters"><details id="section-0"><summary>报告概览</summary><p>医疗急送与园区配送的试点次序｜模拟决策材料。全部数值均为演示假设，不代表深圳实测数据。</p></details><details id="section-1"><summary>核心结论 · 先验证时效，再验证规模</summary><p>建议先开展两院区之间的模拟样本转运，保留地面配送作为对照。园区配送先记录订单密度和交接耗时，达到成本门槛后再安排试运。</p><p>本轮只决定是否进入验证阶段。航线审批、医疗合规与预算审批单独办理，不据此采购设备或承诺常态运营。</p></details><details hidden id="section-2"><summary>医疗急送 · 把交接时间计入全程</summary><p>以送检请求到检验科签收为计时区间。假设地面耗时 45 分钟，空中运输 12 分钟，两端交接共 15 分钟，全程可节省 18 分钟。</p><p>若交接耗时升至 25 分钟，节省时间降至 8 分钟。最先需要验证的是院内取送、复核和签收能否稳定衔接。</p></details><details hidden id="section-3"><summary>园区配送 · 日单量决定单位成本</summary><p>假设每日固定费用 1,200 元，单票变动费用 8 元，地面配送每票 20 元。按固定费用除以日单量再加变动费用计算，日均 100 单时两种方式成本持平。</p><p>日均 60 单时每票 28 元，日均 150 单时降至 16 元。比较时应计入返程、异常转运和末端交接费用，避免只统计满载时段。</p></details><details hidden id="section-4"><summary>对照设计 · 同一路段、同一时段配对</summary><p>选取两组固定起讫点，分早晚高峰与平峰记录请求、取件、交接、签收时间。每次模拟转运匹配一笔同时间段的地面订单。</p><p>按周报告中位耗时、最慢一成订单的耗时和取消率。取消或转回地面的订单保留在样本中，并单列原因。</p></details><details hidden id="section-5"><summary>风险与退出条件 · 先明确何时暂停</summary><p>若出现交接记录缺失、温控异常或许可条件不满足，立即暂停相关试点。由项目负责人核查原因，完成整改并复核后再恢复。</p><p>连续两周时效改善低于 15 分钟时，先排查交接等待与调度延误。园区订单持续低于盈亏平衡量时，暂缓扩点。</p></details><details hidden id="section-6"><summary>行动建议 · 六周内完成一次评审</summary><p>第 1—2 周由主管部门协调两家院区和一个园区核实合规条件、建立地面基线。第 3—4 周使用模拟件开展配对测试，记录异常与成本。</p><p>第 5—6 周由项目组复算时效、成本和取消率，提交继续、调整或终止三种意见。建议本次仅批准前期验证，并指定跨部门协调负责人。</p></details><details hidden id="section-7"><summary>提请决策 · 扩点前需补齐的证据</summary><p>请审议是否同意医疗场景优先、园区同步采样的次序。若同意，要求项目组提供逐单记录、异常处置台账及独立复核的成本表。</p><p>只有在合规条件齐备、时效改善稳定且异常可追溯时，才讨论扩大医疗试点。园区另需以实际可承接订单证明成本优势。</p></details></div></div></article><script>(function interact(root){
+        const input=root.querySelector('.web-controls input'),btn=root.querySelector('.web-controls > button');
+        const items=[...root.querySelectorAll('.web-chapters > details')];
+        const links=[...root.querySelectorAll('nav a')];
+        const modes=root.querySelector('.web-modes');
+        let mode='阅读',active=[0];
+        function display(){
+          const term=input.value.trim().toLowerCase();
+          root.classList.toggle('web-compare',mode==='对比');
+          links.forEach((link,i)=>{
+            const match=items[i].textContent.toLowerCase().includes(term);
+            link.hidden=!match;
+            link.setAttribute('aria-current',String(active.includes(i)));
+            items[i].hidden=!match||(!term&&mode!=='全文'&&!active.includes(i));
+            items[i].open=!items[i].hidden;
+          });
+          modes.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===mode)));
+          root.querySelector('.web-chapters').scrollTop=0;
+          sync();
+        }
+        modes.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+          mode=b.textContent;input.value='';
+          active=mode==='对比'?[active[0],active[0]===0?1:0]:[active[0]];display();
+        });
+        links.forEach((link,i)=>link.onclick=e=>{
+          e.preventDefault();input.value='';
+          if(mode==='对比'){
+            if(!active.includes(i))active=[active[1],i];
+          }else{mode='阅读';active=[i];}
+          display();
+        });
+        function sync(){
+          const visible=items.filter(x=>!x.hidden);
+          btn.textContent=visible.some(x=>x.open)?'全部收起':'全部展开';
+          btn.disabled=!visible.length;
+          root.querySelector('.web-controls small').textContent=visible.length?(mode==='对比'&&!input.value?'点左侧章节切换对比':'显示 '+visible.length+' 节'):'没有匹配章节';
+        }
+        input.oninput=display;
+        btn.onclick=()=>{const open=btn.textContent==='全部展开';items.forEach(x=>{if(!x.hidden)x.open=open});sync()};
+        items.forEach(x=>x.ontoggle=sync);input.oninput();
+        const range=root.querySelector('.web-calc input');
+        if(range){
+          const fixed=root.querySelectorAll('.web-calc input')[1];
+          fixed.oninput=range.oninput=()=>{
+            const cost=Number(fixed.value)/Number(range.value)+8;
+            root.querySelectorAll('.web-calc output')[1].textContent=fixed.value+' 元';
+            root.querySelector('output').textContent=range.value+' 单';
+            root.querySelector('.web-calc b').textContent=cost.toFixed(2)+' 元 / 票';
+            root.querySelector('meter').value=cost;
+            root.querySelector('.web-calc p').textContent=cost===20?'两种方式成本持平':('每票比地面配送'+(cost>20?'多支出':'节省')+Math.abs(cost-20).toFixed(2)+' 元');
+            root.querySelector('.web-calc p').textContent+=' · 持平需 '+Math.ceil(fixed.value/12)+' 单 / 日';
+          };range.oninput();
+        }
+      })(document.querySelector(".fmt-web"))</script></body></html>

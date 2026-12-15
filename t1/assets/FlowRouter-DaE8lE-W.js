@@ -379,6 +379,13 @@ const ENABLE_LOCAL_DEMO_CONSOLE = false;
 const showDemoConsole = ENABLE_LOCAL_DEMO_CONSOLE && location.origin === "http://127.0.0.1:8791";
 const TemplatePanel=createTemplatePanel(y);
 const {TemplateEntry,TemplateSwitch}=createTemplateComposer(y,ComposerScrollRail);
+function expertPortrait(expert) {
+  const positions={industry:"left top",policy:"right top",argument:"left bottom",strategy:"right bottom"};
+  return h.jsx("span",{className:"skill-gallery-icon","aria-hidden":true,style:{
+    backgroundImage:"url("+Et("icons/experts.jpg")+")",backgroundSize:"201% 201%",
+    backgroundPosition:positions[expert.icon],borderRadius:"50%",boxShadow:"inset 0 0 0 1px #1b37600a"
+  }});
+}
 const writingExperts = [
   {updated:"2026-12-13",name:"产业研究专家",category:"产业分析",icon:"industry",tone:"产业研究",description:"梳理产业链上下游、市场规模和关键企业，判断行业增长动力与发展趋势。"},
   {updated:"2026-12-13",name:"政策研究专家",category:"政策研究",icon:"policy",tone:"政策分析",description:"解读政策条款与适用范围，对比各地政策差异，分析对企业和产业的影响。"},
@@ -501,7 +508,7 @@ function ExpertDialog({expert,onDismiss,onSummon}) {
       h.jsxs("div",{className:"expert-body",children:[
       h.jsx("button",{type:"button",className:"expert-close","aria-label":"关闭专家详情",onClick:onDismiss,children:"×"}),
       h.jsxs("header",{children:[
-        h.jsx("span",{className:"skill-gallery-icon","data-category":expert.tone,children:h.jsx("img",{src:Et("icons/skills/"+expert.icon+".svg"),width:44,height:44,alt:""})}),
+        expertPortrait(expert),
         h.jsxs("div",{children:[
           h.jsx("h2",{id,children:expert.name}),
           h.jsx("time",{className:"expert-updated",dateTime:expert.updated,children:"最近更新 "+expert.updated})
@@ -533,8 +540,7 @@ function ExpertDialog({expert,onDismiss,onSummon}) {
 }
 function ComposerExpert({expert,onRemove}) {
   return h.jsxs("span",{className:"composer-expert",children:[
-    h.jsx("span",{className:"skill-gallery-icon","data-category":expert.tone,children:
-      h.jsx("img",{src:Et("icons/skills/"+expert.icon+".svg"),alt:"",width:16,height:16})}),
+    expertPortrait(expert),
     expert.name,
     h.jsx("button",{type:"button",className:"composer-expert-remove",title:"移除专家，保留提示词",
       "aria-label":"移除"+expert.name,onClick:onRemove,children:"×"})
@@ -588,7 +594,7 @@ function ExpertGallery({onSummon,category,setCategory}) {
         },children:[
         h.jsxs(_o,{children:[
           h.jsxs($o,{role:"heading","aria-level":3,children:[
-            h.jsx("span",{className:"skill-gallery-icon","data-category":expert.tone,children:h.jsx("img",{src:Et("icons/skills/"+expert.icon+".svg"),alt:"",width:20,height:20})}),
+            expertPortrait(expert),
             h.jsx("button",{type:"button",className:"skill-card-title-button","aria-haspopup":"dialog",onClick:()=>select(expert),children:expert.name}),
             h.jsxs("span",{className:"expert-count",children:[h.jsx(ExpertBolt,{}),expertSkills(expert).length+"个技能"]})
           ]}),
