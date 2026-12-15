@@ -1,9 +1,10 @@
 (() => {
   'use strict';
-  const {rules, rounds, steps, tabs, status} = window.GkxQR2Data;
+  const {rules, rounds, tabs, status} = window.GkxQR2Data;
   const escape = value => String(value ?? '').replace(/[&<>"']/g, key =>
     ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[key]);
   const badge = (label, tone = '') => `<span class="q2-chip" data-tone="${tone}">${escape(label)}</span>`;
+  const deliveryTitle=s=>s.phase==='failed'?'当前稿与附件':tabs.delivery;
   const final = s => s.phase === 'passed' || s.phase === 'failed';
   const roundText = r => `第 ${r.round} 轮 · ${rounds[r.round-1]} · ${escape(r.version)}`;
   const available = s => s.issues.filter(issue => issue.introduced <= s.round &&
@@ -26,7 +27,8 @@
       return draft===null || actions.safeHTML(draft)===actions.safeHTML(editor.innerHTML);
     }
     let submittedHTML;
-    let tab = 'summary', filter = '', rule = '', lastStage, lastVersion;
+    const showOpen=window.parent.QualityNetwork?.takePending?.(sessionId) && cycle.get().phase==='failed';
+    let tab=showOpen?'issues':'summary', filter=showOpen?'open':'', rule='', lastStage, lastVersion;
     let editorVersion = actions.safeHTML(report.html);
     let edited = false;
     const editorChanged = () => {
@@ -37,24 +39,21 @@
     editor.addEventListener('input', editorChanged);
 
     function summary(s) {
-      if (s.phase==='continuing') return `<section class="qa-card qa-continuing" role="status">
-        <div class="qa-section-line"><h3>正在续写关联内容</h3>${badge('续写中','active')}</div>
-        <progress aria-label="续写中"></progress>
-        <p>正在根据补充材料修订所选问题及关联章节。新版本保存后将自动送审。</p>
-        <p class="q2-muted">可在逐轮记录中查看原稿和审查结论。</p></section>`;
       const issues = available(s), open = pending(s).length;
-      const checked = s.phase === 'reviewing' ? s.checked : 6;
-      const current = (s.round - 1) * 2 + Number(s.phase === 'rewriting');
+      const checked = ['reviewing','continuing'].includes(s.phase) ? s.checked : 6;
       const results = s.history.at(-1);
-      const timeline = steps.map((label, i) => {
-        const done = i < current || (i === current && s.phase !== 'reviewing' && s.phase !== 'rewriting') || (i === 5 && final(s));
-        const state = done ? 'done' : i === current ? 'active' : final(s) ? 'skip' : 'waiting';
-        return `<li data-state="${state}" ${state === 'active' ? 'aria-current="step"' : ''}><i>${done ? '✓' : i+1}</i>${label}${state==='skip' ? '<small>未触发</small>' : ''}</li>`;
-      }).join('');
+      const timeline = window.QualityCycle.stages(s).map(({key,title,state,status},i)=>
+        `<li data-stage="${key}" data-state="${state}" ${state==='active'?'aria-current="step"':''}><i>${state==='done'?'✓':i+1}</i>${title}<small>${escape(status)}</small></li>`
+      ).join('');
+      if(s.phase==='continuing')return `<section class="qa-card qa-continuing" role="status">
+        <div class="qa-section-line"><h3>正在续写初稿</h3>${badge('续写中','active')}</div>
+        <ol class="qa-timeline">${timeline}</ol>
+        <p>正在根据补充材料修改关联内容，保存后自动送审。</p>
+        <p class="q2-muted">可在逐轮记录中查看原稿和审查结论。</p></section>`;
       const values = [s.history.length, issues.length, issues.length - open, open];
       const stats = ['审查轮次', '发现问题', '已解决', final(s) ? '遗留项' : '未解决'].map((name,i) =>
         `<div class="qa-metric"><dt>${name}</dt><dd>${values[i]}</dd></div>`).join('');
-      const note = s.phase === 'rewriting' ? '写作智能体正在修订稿件，保存新版本后自动复查。' :
+      const note = s.phase === 'rewriting' ? '质量审查未通过，已退回修改初稿。保存新版本后自动送审。' :
         s.phase === 'reviewing' ? (results ? '上一轮 ' + escape(results.version) + ' · ' + escape(results.verdict) : '正在核对稿件及引用材料。') :
         open ? '仍有 ' + open + ' 项未解决，详见遗留项附件。' : '六项规则已审完，无遗留项。';
       const list = rules.map(([id,name],i) => {
@@ -71,7 +70,7 @@
         <div class="q2-muted">${roundText(s)}</div><ol class="qa-timeline">${timeline}</ol>
         <dl class="qa-metrics">${stats}</dl><p class="qa-round-note">${note}</p>
         <div class="qa-links">${issues.length ? `<button class="qa-link" data-qa-open="${open?'open':'resolved'}">${link} ›</button>` : ''}
-        ${final(s) ? '<button class="qa-link" data-qa-delivery>查看交付文件 ›</button>' : ''}</div>
+        ${final(s) ? '<button class="qa-link" data-qa-delivery>查看'+deliveryTitle(s)+' ›</button>' : ''}</div>
         ${s.phase==='failed' ? '<button class="q2-btn qa-primary qa-resume" data-qa-continue>补充材料并续写</button>' : ''}</section>
         <section class="qa-card qa-rules"><div class="qa-section-line"><h3>六项审查规则</h3><strong>${checked}/6 · ${Math.round(checked*100/6)}%</strong></div>
         <progress max="6" value="${checked}" aria-label="本轮审查进度"></progress>${list}</section>`;
@@ -169,12 +168,12 @@
     }
 
     const fileNames = s => ({
-      report:s.phase === 'passed'?'成稿':'成稿（质审未通过）',
+      report:s.phase === 'passed'?'成稿':'当前稿（质审未通过）',
       conclusion:'质量审查结论', leftovers:'遗留项附件'
     });
     function delivery(s) {
-      if (!final(s)) return '<p class="qa-card q2-muted">审查结束后可下载成稿和质量审查结论。</p>';
-      return `<section class="qa-card qa-delivery"><div class="qa-section-line"><h3>交付文件 · ${escape(s.version)}</h3>${badge(status[s.phase],s.phase==='passed'?'ok':'warn')}</div>
+      if (!final(s)) return '<p class="qa-card q2-muted">审查通过后可下载成稿和质量审查结论。</p>';
+      return `<section class="qa-card qa-delivery"><div class="qa-section-line"><h3>${deliveryTitle(s)} · ${escape(s.version)}</h3>${badge(status[s.phase],s.phase==='passed'?'ok':'warn')}</div>
         <p class="q2-muted qa-report-title">${escape(report.title)}</p>
         ${Object.entries(fileNames(s)).filter(([key]) => key!=='leftovers'|| pending(s).length).map(([key,name])=>
           `<div class="qa-file"><i>W</i><div class="qa-file-name"><b>${name}</b><small>Word · ${escape(s.version)}</small></div>
@@ -240,7 +239,7 @@
       const opened = [...host.querySelectorAll('.qa-rule[open]')].map(el=>el.dataset.rule);
       host.innerHTML = `<div class="qr2" data-phase="${s.phase}">
         <nav class="qr2-nav" aria-label="质审面板">${Object.entries(tabs).map(([key,label])=>
-          `<button type="button" class="q2-tab" data-qa-tab="${key}" aria-pressed="${tab===key}">${label}</button>`).join('')}</nav>
+          `<button type="button" class="q2-tab" data-qa-tab="${key}" aria-pressed="${tab===key}">${key==='delivery'?deliveryTitle(s):label}</button>`).join('')}</nav>
         <div class="qa-mode q2-muted"><span>${s.task>1?'第 '+(s.task-1)+' 次续写':'首次写作'} · ${status[s.phase]}</span><span>${escape(s.version)}</span></div>
         <p class="qa-changed" ${edited?'':'hidden'}>正文已编辑，审查结果和文件对应送审版本。</p>
         <div class="qa-stack">${({summary,issues:issueList,history,delivery})[tab](s)}</div></div>`;

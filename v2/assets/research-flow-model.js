@@ -166,29 +166,27 @@ function writingRunView(model, definition, {qualityStatus,report,writingRun}) {
     summary:'已确认 '+list(definition.outline).length+' 个章节',
     items:titles(definition.outline),
   });
-  const phases = {
-    reviewing:['active','审查中','按验收标准逐项核对工作稿。'],
-    revising:['active','正在重写','写作智能体自动修改可解决的问题，保存新稿后复查。'],
-    continuing:['active','正在续写','写作智能体根据补充材料续写，保存新稿后自动送审。'],
-    incomplete:['active','可重试','本轮审查尚未完成，可按当前稿重试。'],
-    delivered:['done','审查通过','六项规则已审完，无未解决问题。'],
-    blocked:['done','质审未通过','仍有未解决问题，详见遗留项附件。'],
+  const phase=qualityStatus?.phase;
+  const editing=['revising','continuing'].includes(phase);
+  const passed=phase==='delivered', blocked=phase==='blocked';
+  const quality = {
+    id:'acceptance',title:'质量审查',
+    state:passed||blocked?'done':editing||!model.complete?'pending':'active',
+    statusLabel:passed?'审查通过':blocked?'未通过':editing?'待送审':phase==='incomplete'?'可重试':'待审查',
+    summary:passed?'六项规则已审完，无未解决问题。':blocked?'仍有未解决问题，可补充材料并续写。':
+      editing?'初稿修改完成后自动送审。':phase==='incomplete'?'审查未完成，可重试本轮。':'按验收标准逐项核对初稿。'
   };
-  const phase = phases[qualityStatus?.phase] || (model.complete
-    ? ['active','待审查','工作稿已生成，准备进行质量审查。']
-    : ['pending','待开展','工作稿生成后进行质量审查。']);
-  const quality = {id:'acceptance',title:'质量审查',state:phase[0],statusLabel:phase[1],summary:phase[2]};
-  const delivered = ['delivered','blocked'].includes(qualityStatus?.phase);
+  if(phase==='reviewing')quality.statusLabel='审查中';
   const delivery = {
-    id:'delivery', title:'报告交付', state:delivered ? 'done' : 'pending',
-    statusLabel:delivered ? '已交付' : '待交付',
-    summary:qualityStatus?.phase === 'blocked' ? '已交付成稿（质审未通过），可补充材料后续写。' :
-      delivered ? '已交付成稿和审查结论。' : '审查结束后交付成稿和审查结论。',
+    id:'delivery',title:'成稿',state:passed?'done':'pending',
+    statusLabel:passed?'已交付':'待交付',
+    summary:passed?'已交付成稿和审查结论。':'质量审查通过后直接交付。'
   };
-  const stages = model.stages.map(stage => {
-    if (stage.id === 'quality') return {...stage,title:'案例复核'};
-    if (stage.id === 'final') return {...stage,title:'编排工作稿',
-      summary:model.complete ? '已按大纲生成工作稿。' : '汇总决策摘要、行动安排和官方资料。'};
+  const stages=model.stages.map(stage=>{
+    if(stage.id==='quality')return {...stage,title:'案例复核'};
+    if(stage.id==='final')return {...stage,title:'报告初稿',state:editing?'active':stage.state,
+      summary:editing?(phase==='revising'?'已退回修改初稿，保存后重新送审。':'根据补充材料续写初稿。'):
+        model.complete?'已按大纲生成报告初稿。':'汇总决策摘要、行动安排和官方资料。'};
     return stage;
   });
   return {...model,stages:[...preflight,...stages,quality,delivery]};

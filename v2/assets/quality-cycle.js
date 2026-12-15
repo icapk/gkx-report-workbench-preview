@@ -275,5 +275,18 @@
       }
     };
   }
-  window.QualityCycle={connect,hasContinuation:(id,revision)=>!!read(keyOf(id,revision))?.tasks?.length};
+  // The same three places are used for every revision and every round.
+  function stages(s) {
+    const returning=s.phase==='rewriting', continuing=s.phase==='continuing';
+    const editing=returning||continuing, passed=s.phase==='passed', failed=s.phase==='failed';
+    return [
+      {key:'draft',title:'报告初稿',state:editing?'active':'done',
+        status:returning?'退回修改':continuing?'正在续写':s.version},
+      {key:'review',title:'质量审查',state:editing?'pending':passed?'done':failed?'blocked':'active',
+        status:editing?(continuing?'待送审':'修改后重审'):passed?'已通过':failed?'未通过':'第 '+s.round+' 轮审查'},
+      {key:'final',title:'成稿',state:passed?'done':'pending',
+        status:passed?'已交付':'待交付'}
+    ];
+  }
+  window.QualityCycle={connect,stages,hasContinuation:(id,revision)=>!!read(keyOf(id,revision))?.tasks?.length};
 })();

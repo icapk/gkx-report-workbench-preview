@@ -94,7 +94,11 @@
 .qa-timeline li[data-state=active] {color:#2552d9;font-weight:600}
 .qa-timeline li[data-state=active] i {color:#fff;background:#315ee7}
 .qa-timeline li[data-state=done]::before,.qa-timeline li[data-state=active]::before {background:#adc1fe}
-.qa-timeline small {font-size:10px;color:#8390a3}
+.qa-timeline small {font-size:11px;color:#758196}
+.qa-timeline li[data-state=active] small,.qa-timeline li[data-state=blocked] {color:#2552d9}
+.qa-timeline li[data-state=blocked] i {background:#e8eeff;color:#2552d9}
+.qa-timeline li[data-stage=draft][data-state=active] + li::before {background:#adc1fe}
+.qa-timeline li[data-stage=draft][data-state=active] + li::after {content:"";position:absolute;top:7px;left:-5px;width:6px;height:6px;border:solid #315ee7;border-width:0 0 1.5px 1.5px;transform:rotate(45deg)}
 .qr2 .q2-chip[data-tone=active] {background:#edf2ff;color:#2656da}
 .qa-rules strong {font-size:12px;color:var(--qa-blue)}
 .qa-rules progress {display:block;width:100%;margin:9px 0 6px;height:5px;appearance:none;border:0;border-radius:3px;overflow:hidden;background:#edf1f8;accent-color:#315ee7}
