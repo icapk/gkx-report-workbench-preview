@@ -1,4 +1,4 @@
-import {buildResearchFlow} from './research-flow-model.js?v=61ea86291080';
+import {buildResearchFlow} from './research-flow-model.js?v=6221b239cf02';
 import {mountResearchFlow} from './research-flow-view.js?v=s1-ui-flow-20261211';
 
 function createWritingControls(React) {
@@ -118,7 +118,7 @@ const writingStages = [
   {id:'research', title:'资料收集与分析', events:['search','tool','read','calc','insight','roundtable','search2']},
   {id:'writing', title:'分章撰写', events:['write12','table','write3','write456']},
   {id:'verify', title:'核验证据', events:['verify']},
-  {id:'draft', title:'生成报告初稿', events:['report']},
+  {id:'draft', title:'报告初稿', events:['report']},
 ];
 
 function makeWritingBoard({launch,definition,clock,snapshot,engine,quality}) {
@@ -139,19 +139,24 @@ function makeWritingBoard({launch,definition,clock,snapshot,engine,quality}) {
     let summary = selected.length > 0 ? '已完成 '+finishedCount+' / '+selected.length+' 项' : '';
     const label = event => engine?.EV[event]?.title || (/^adjust\d+$/.test(event) ? '调整计划' : '');
     if (isCurrent && label(active)) summary = label(active);
-    if (id === 'outline' && definition.outlineConfirmed) summary = '已确认 '+definition.outline.length+' 个章节';
+    if (id === 'outline' && definition.outlineConfirmed) summary = '已确认 '+(engine?.CHAPTERS?.length || definition.outline.length)+' 个章节';
     const items = id === 'outline' && definition.outlineConfirmed ? definition.outline.map(section=>section.title) :
       selected.map(event=>label(event) && label(event)+' · '+(completed.has(event) ? '已完成' : event===active ? '进行中' : '待开展')).filter(Boolean);
     return {id,title,state,summary,items};
   });
   if (quality) {
     const rows = window.QualityNetwork.nodes(quality);
-    rows.slice(reviewOnly ? 0 : 1).forEach((n,i)=>stages.push({
-      id:'quality-'+quality.task+'-'+i,title:n.title,state:n.active?'active':n.done?'done':'pending',
-      summary:n.active ? window.QualityNetwork.name(quality) : n.status,
-      items:n.active ? [window.QualityNetwork.info(quality)] : n.warn && n===rows.at(-1)
-        ? quality.issues.filter(issue=>!issue.resolved).map(issue=>issue.title) : []
-    }));
+    for (const step of rows) {
+      const active=step.state==='active';
+      const item={id:step.key,title:step.title,
+        state:step.state==='blocked'?'done':step.state,
+        summary:active?window.QualityNetwork.name(quality):step.status,
+        items:active?[window.QualityNetwork.info(quality)]:step.state==='blocked'
+          ? quality.issues.filter(issue=>!issue.resolved).map(issue=>issue.title):[]};
+      const existing=stages.findIndex(stage=>stage.id===step.key);
+      if(existing<0)stages.push(item);
+      else stages[existing]=item;
+    }
   }
   return {
     title:definition.outlineSettings?.title || launch.prompt,reportId:launch.sessionId,

@@ -1,5 +1,5 @@
 import {renderVersionPicker} from "../../preview-versions.js?v=2f23ec3ca66f";
-import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=feb9d1b2fc0a";
+import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=31635d3af666";
 import {createOutlineReview} from "./outline-review.js?v=05b5b433ee61";
 import {createKnowledgeLibrary} from "./knowledge-library.js?v=9ff6c6e29980";
 import {lookupTemplate} from "./template-library.js?v=88ba6a39fbc1";
