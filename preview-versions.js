@@ -3,6 +3,7 @@ const versions = [
   { label: "UI稿", directory: "./" },
   { label: "原型稿", directory: "./prototype/" },
   { label: "S1", directory: "./v2/" },
+  { label: "T1", directory: "./t1/" },
 ].map(({ label, directory }) => ({
   label,
   home: new URL(directory, import.meta.url).href,
