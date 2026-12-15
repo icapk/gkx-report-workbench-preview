@@ -1,4 +1,4 @@
-import {buildResearchFlow} from './research-flow-model.js?v=6221b239cf02';
+import {buildResearchFlow} from './research-flow-model.js?v=448f4c8e084c';
 import {mountResearchFlow} from './research-flow-view.js?v=s1-ui-flow-20261211';
 
 function createWritingControls(React) {
