@@ -7,11 +7,12 @@
     return requested;
   }
   const rules=['委托完成','引用可回查','事实与数据准确','关键计算正确','证据支撑结论和建议','全文口径一致'];
-  const name=s=>({reviewing:'正在质量审查',rewriting:'已退回初稿修改',continuing:'正在续写初稿',
-    passed:'审查通过，成稿已交付',failed:'质量审查未通过'})[s.phase];
+  const name=s=>({incomplete:'审查未完成',reviewing:'正在质量审查',rewriting:'已退回初稿修改',continuing:'正在续写初稿',
+    passed:'审查通过，成稿已交付',failed:'成稿已交付 · 质审未通过'})[s.phase];
   const nodes=window.QualityCycle.stages;
   const taskLabel=s=>s.task>1?'第 '+(s.task-1)+' 次续写':'首次写作';
   function info(s) {
+    if(s.phase==='incomplete')return s.reason;
     if(s.phase==='continuing')return '正在根据补充材料续写关联章节，新稿保存后自动送审';
     if(s.phase==='reviewing')return '已检查 '+s.checked+' / 6 项　·　正在核查「'+rules[s.checked]+'」';
     if(s.phase==='rewriting')return '正在修改 '+s.chosen.length+' 项问题，保存后自动送审';
@@ -142,7 +143,7 @@
       const star=make(dot,'circle',{class:'trail-star'});
       const title=make(group,'text');
       const sub=make(group,'title');
-      const activate=()=>{if(group.getAttribute('aria-disabled')!=='true')open();};
+      const activate=()=>{if(group.getAttribute('aria-disabled')!=='true')open(key);};
       group.addEventListener('click',activate);
       group.addEventListener('keydown',e=>{
         if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}
@@ -153,7 +154,7 @@
       const [initial,review,final]=nodes(s);
       const returning=s.phase==='rewriting';
       draft.dataset.reviewState=initial.state;
-      svg.dataset.flow=returning?'return':s.phase==='reviewing'?'review':s.phase==='passed'?'deliver':'idle';
+      svg.dataset.flow=returning?'return':s.phase==='reviewing'?'review':final.state==='done'?'deliver':'idle';
       for(const {key,title,status,state} of [review,final]) {
         if(!parts.has(key))parts.set(key,node(key));
         const n=parts.get(key);
@@ -165,7 +166,8 @@
         n.arrow.style.display=sending?'':'none';
         n.group.setAttribute('aria-disabled',String(pending));
         n.group.setAttribute('tabindex',pending?'-1':'0');
-        n.group.setAttribute('aria-label',title+' · '+status+(pending?'':'，查看报告'));
+        const action=state==='blocked'?'查看未解决问题':'查看报告';
+        n.group.setAttribute('aria-label',title+' · '+status+(pending?'':'，'+action));
         n.title.textContent=title;
         n.sub.textContent=title+' · '+status;
         const bright=state==='active'||(key==='final'&&!pending);
@@ -338,11 +340,11 @@
     const card=doc.createElement('section');
     card.className='q-message';
     const topButton=panel.querySelector('footer button');
-    const open=()=>{
-      pendingReport=panel.dataset.phase==='failed'?launch.sessionId:undefined;
+    const open=(target='review')=>{
+      pendingReport=target==='review'&&panel.dataset.phase==='failed'?launch.sessionId:undefined;
       if(!api.showReport(launch.sessionId))pendingReport=undefined;
     };
-    topButton.onclick=open;
+    topButton.onclick=()=>open();
     const trail=createTrail(standalone?panel:stage,standalone,open,panel);
     function alignFooter(){
       panel.style.right=(side.hasAttribute('data-fold')?0:side.offsetWidth+32)+'px';
@@ -383,9 +385,10 @@
         if(s.phase==='rewriting'&&!s.chosen.includes(item.id))continue;
         const msg=doc.createElement('p');msg.textContent=item.location+' · '+item.title+(s.phase==='failed'?'（未解决）':'');card.append(msg);
       }
-      const link=doc.createElement('button');link.type='button';link.textContent=topButton.textContent;link.onclick=open;card.append(link);
-      const meta=hist.querySelector('.a-turn:last-of-type .card .cm')||hist.querySelector('.a-turn .card .cm');
-      if(meta)meta.textContent=(s.phase==='passed'?'成稿':s.phase==='rewriting'?'报告初稿 · 修改中':'报告初稿')+' · '+s.version;
+      const link=doc.createElement('button');link.type='button';link.textContent=topButton.textContent;link.onclick=()=>open();card.append(link);
+      const meta=[...hist.querySelectorAll('.a-turn .card .cm')].at(-1);
+      if(meta)meta.textContent=(s.phase==='failed'?'成稿（质审未通过）':s.phase==='passed'?'成稿':
+        s.phase==='rewriting'?'报告初稿 · 修改中':'报告初稿')+' · '+s.version;
       hist.querySelectorAll('.ptext.closing').forEach(n=>n.textContent='');
       if(bottom)scroll.scrollTop=scroll.scrollHeight;
     }

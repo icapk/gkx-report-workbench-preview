@@ -51,14 +51,18 @@
 .qa-metric dt {font-size:11px;color:var(--qa-muted);white-space:nowrap}
 .qa-metric dd {color:#203251;font-size:20px;line-height:1.22;font-variant-numeric:tabular-nums;font-weight:650}
 .qa-round-note {font-size:12px;overflow-wrap:anywhere}
-.qa-no-leftovers {color:#126742;font-size:12px}
-.qa-file {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #edf0f4}
-.qa-file:nth-child(2) {margin-top:5px}
-.qa-file:last-child {padding-bottom:0}
-.qa-file-name {display:grid;gap:0;min-width:0}
-.qa-file-name b {font-weight:600;overflow-wrap:anywhere}
-.qa-file-name small {color:var(--qa-muted);font-size:11px}
-.qa-download {flex-shrink:0}
+.qa-downloads {position:relative;margin-left:auto}
+.qa-downloads [data-qa-files] {gap:9px;color:#284fbf}
+.qa-downloads [data-qa-files]::after {content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.4px 1.4px 0;transform:translateY(-2px) rotate(45deg)}
+.qa-downloads [aria-expanded=true]::after {transform:translateY(2px) rotate(225deg)}
+.qa-files {position:absolute;top:calc(100% + 5px);right:0;z-index:4;width:222px;padding:5px;
+  background:#fff;border:1px solid var(--qa-line);border-radius:9px;box-shadow:0 6px 22px #213b6a24}
+.qa-files .q2-muted {padding:5px 9px 7px;border-bottom:1px solid var(--qa-line);margin-bottom:3px}
+.qa-files button {display:flex;width:100%;align-items:center;justify-content:space-between;border:0;border-radius:5px;
+  padding:8px 9px;background:#fff;color:#293952;text-align:left}
+.qa-files button:hover,.qa-files button:focus-visible {background:#eff4ff;color:#254ed5}
+.qa-files button:disabled {opacity:.55;cursor:wait}
+.qa-files svg {color:var(--qa-blue)}
 .qa-rules summary,.qa-issue summary {cursor:pointer;font-weight:650}
 .qa-rules dl {margin-top:8px!important}
 .qa-rule-scope {margin-top:5px!important}
@@ -76,8 +80,9 @@
 .qa-issue-details {margin-top:8px!important}
 .qa-issue-tools {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .qr2 {padding-top:12px}
-.qr2-nav {justify-content:space-between;gap:2px}
-.qr2-nav .q2-tab {padding:5px 9px}
+.qr2-nav {gap:4px}
+.qr2-nav .q2-tab {flex:1;padding:5px 9px}
+.qr2-nav + .qa-changed:not([hidden]),.qr2-nav + .qa-changed[hidden] + .qa-stack {margin-top:10px!important}
 .qa-stack {gap:12px}
 .qa-card {border-radius:10px;padding:13px 14px}
 .qa-mode,.qa-links {display:flex;justify-content:space-between;align-items:center}
@@ -93,10 +98,10 @@
 .qa-timeline li[data-state=done] i {color:#295dec;background:#e8eeff;font-weight:700}
 .qa-timeline li[data-state=active] {color:#2552d9;font-weight:600}
 .qa-timeline li[data-state=active] i {color:#fff;background:#315ee7}
-.qa-timeline li[data-state=done]::before,.qa-timeline li[data-state=active]::before {background:#adc1fe}
+.qa-timeline li:not([data-state=pending])::before {background:#adc1fe}
 .qa-timeline small {font-size:11px;color:#758196}
 .qa-timeline li[data-state=active] small,.qa-timeline li[data-state=blocked] {color:#2552d9}
-.qa-timeline li[data-state=blocked] i {background:#e8eeff;color:#2552d9}
+.qa-timeline li[data-state=blocked] i {background:#e8eeff;color:#2552d9;font-weight:700}
 .qa-timeline li[data-stage=draft][data-state=active] + li::before {background:#adc1fe}
 .qa-timeline li[data-stage=draft][data-state=active] + li::after {content:"";position:absolute;top:7px;left:-5px;width:6px;height:6px;border:solid #315ee7;border-width:0 0 1.5px 1.5px;transform:rotate(45deg)}
 .qr2 .q2-chip[data-tone=active] {background:#edf2ff;color:#2656da}
@@ -115,10 +120,6 @@
 .qa-quote p,.qa-round-block p {margin-top:3px}
 .qa-after {background:#edf8f2;color:#19563d}
 .qa-record .q2-btn {margin-top:10px}
-.qa-file:first-of-type,.qa-report-title {margin-bottom:10px!important}
-.qa-file i {background:#315ee7;color:white;border-radius:4px;display:grid;place-items:center;font:600 13px/1 Arial;width:24px;height:28px}
-.qa-file-name {flex:1}
-.qa-no-leftovers {margin-top:8px!important}
 .qa-preview {border:0;border-radius:14px;box-shadow:0 12px 56px #0b1d4133;width:min(760px,85vw);padding:0;overflow:hidden}
 .qa-preview::backdrop {background:#17254159}
 .qa-preview header {display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e3e9f3;padding:14px 24px;color:#253958}
