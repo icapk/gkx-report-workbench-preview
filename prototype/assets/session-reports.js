@@ -6,7 +6,7 @@
   const generationDuration = 24000;
   const oldGenerationDuration = 6000;
   const home = new URL('../index.html', document.currentScript.src);
-  const detail = new URL('../detail/index.html?v=6bed0b76ccf1', document.currentScript.src);
+  const detail = new URL('../detail/index.html?v=a638e2260388', document.currentScript.src);
   // The composer can omit the report type, including on tasks saved by older versions.
   function normalizeWorkspace(workspace) {
     if (Array.isArray(workspace?.reports)) {
@@ -294,6 +294,7 @@
     if (report.seenStatus && report.seenStatus !== sidebarStatus(report)?.key) delete report.seenStatus;
     try { write(workspace); }
     catch { return false; }
+    if (state.phase === 'complete' && report.publishedReport) window.QualityCycle.connect(report.publishedReport,report.id);
     if (state.phase === 'executing' && !session.agentVisualization) scheduleClock();
     // Background progress on a seeded example must not replace the user's last task.
     if (!session.historyExample && state.definition?.consent && (before?.phase !== 'executing' || state.phase === 'complete')) {
