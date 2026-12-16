@@ -1075,9 +1075,21 @@ export function createKnowledgeLibrary(React, Menu) {
     }
     function renderCard(c) {
       const titleId=scopeId+"-collection-"+c.id;
+      const admitted=!official&&isKnowledgeAdmitted(scope,c.id);
+      const action=admitted?"移出库":"入库";
       const open=()=>{
         returnToRow.current=null;setOpenId(c.id);setFileId("");resetDetailSearch();
       };
+      function changeAdmission() {
+        const next=!isKnowledgeAdmitted("personal",c.id);
+        const destination="报告资料 → 个人知识库";
+        try {
+          setKnowledgeAdmission("personal",c.id,next);
+          notify?.(next?"已将「"+c.name+"」加入「"+destination+"」":"已从「"+destination+"」移出「"+c.name+"」，已引用的资料不受影响");
+        } catch {
+          notify?.("未能更新入库状态，请检查浏览器存储权限后重试。");
+        }
+      }
       const bytes=c.files.reduce((total,file)=>total+(file.size||0),0);
       return h("article",{key:c.id,className:"lib-card kb-gallery-card kb-material-library-card","aria-labelledby":titleId,
         onClick:event=>{
@@ -1096,6 +1108,7 @@ export function createKnowledgeLibrary(React, Menu) {
           h("span",{className:"kb-material-card-stats"},h("span",null,c.files.length+" 个文件"),
             h("span",{"aria-hidden":true},"｜"),h("span",null,formatSize(bytes))),
           !official&&h("div",{className:"kb-material-card-ops"},
+            btn(action,changeAdmission,{className:"kb-material-card-enter","data-admitted":admitted,"aria-label":action+" · "+c.name}),
             h(CollectionMenu,{collection:c,uploading:!!uploads[c.id]?.busy,onEdit:()=>setEditing(c),onDelete:()=>confirmRemoval(c),notify}))));
     }
     function fileCards(files) {
@@ -1106,6 +1119,8 @@ export function createKnowledgeLibrary(React, Menu) {
           const display=kind==="ready"?"解析完成":label;
           const transitory=!!item.uploadStage;
           const hasDownload=!!item.blob||!official&&!!fileDownloadText(item);
+          const selected=knowledgeMembership(research,scope,current,item)||knowledgeCovered(research,scope,current,item);
+          const taskLabel=selected?"移出库":"入库";
           return h("article",{key:item.id,className:"kb-file-card","data-upload-stage":item.uploadStage},
             h("div",{className:"kb-file-card-head"},
               h("div",{className:"kb-file-card-name"},knowledgeFileIcon(h,item,{alignInk:true}),h("h4",{title:item.name},item.name)),
@@ -1118,7 +1133,14 @@ export function createKnowledgeLibrary(React, Menu) {
                 className:"kb-file-card-action",disabled:!hasDownload,
                 title:item.blob?"下载原件":hasDownload?"下载"+fileDownloadLabel(item):"此文件未附原件，暂无可下载内容",
                 "aria-label":"下载"+item.name+(item.blob?"":hasDownload?"的"+fileDownloadLabel(item):"（暂无可下载内容）")}),
-              (!official||item.localSupplement)&&btn([smallIcon("delete"),"删除"],()=>confirmRemoval(current,item),{className:"kb-file-card-action","aria-label":"删除"+item.name,disabled:!!currentUpload?.busy}))));
+              (!official||item.localSupplement)&&btn([smallIcon("delete"),"删除"],()=>confirmRemoval(current,item),{className:"kb-file-card-action","aria-label":"删除"+item.name,disabled:!!currentUpload?.busy}),
+              !official&&btn(taskLabel,()=>{
+                onResearchChange?.(previous=>(toggleFileReference || toggleKnowledge)(previous||{},scope,current,item));
+                notify?.(entry ? (selected?"已移出库，返回资料选择后确认":"已入库，返回资料选择后确认")
+                  : (selected?"已从当前报告任务移出":"已入库，可在当前报告任务查看"));
+              },{className:"kb-file-task","data-selected":selected,disabled:(!ready&&!selected)||!onResearchChange,
+                title:!ready&&!selected?"解析完成后才能入库":undefined,
+                "aria-label":taskLabel+" "+item.name}))));
         }));
     }
     function details() {
