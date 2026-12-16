@@ -5,16 +5,30 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>报告详情 · 智能创作报告</title>
   <link rel="icon" href="../assets/portal-brand.png">
-  <link rel="stylesheet" href="layout.css?v=82e267c956ad">
+  <link rel="stylesheet" href="layout.css?v=d3e04b2b1bb3">
   <link rel="stylesheet" href="report-actions.css?v=0c7db3e26fca">
-  <script defer src="report-actions.js?v=00ec1a82e3ae"></script>
-  <script defer src="workspace.js?v=4a8f23f90653"></script>
+  <link rel="stylesheet" href="vendor/arco-review.css?v=947698fe9208">
+  <link id="writing-graph-style" rel="stylesheet" href="../agent-visualization/view.css?v=1f058a79ddaf" media="not all">
+  <link rel="stylesheet" href="quality-network.css?v=1786f12e4e85">
+  <link rel="stylesheet" href="quality-review.css?v=c965b66ea7fe">
+  <script defer src="quality-cycle.js?v=aa95625a907a"></script>
+  <script defer src="quality-review-data.js?v=fef53924ddaa"></script>
+  <script defer src="quality-archive.js?v=989fe0bd5118"></script>
+  <script defer src="quality-materials.js?v=b087791bf2dc"></script>
+  <script defer src="quality-supplement.js?v=f2af1ab7cf04"></script>
+  <script defer src="vendor/arco-review.js?v=1cf6bb92272a"></script>
+  <script defer src="quality-review.js?v=a290a71d725a"></script>
+  <script defer src="report-actions.js?v=67173ccfa961"></script>
+  <script defer src="../assets/report-hover-icon.js?v=b9dbbd402b52"></script>
+  <script defer src="../agent-visualization/network.js?v=75e868b2c022"></script>
+  <script defer src="workspace.js?v=9c66012153d2"></script>
 </head>
 <body>
   <main class="workspace">
     <section class="document-pane" id="detail" hidden aria-label="报告阅读区">
       <div class="tool-row">
         <div class="report-tools" id="report-tools" role="toolbar" aria-label="报告工具栏">
+          <span id="report-graph-nav" class="qa-arco"></span>
           <button data-action="toc" aria-expanded="true" aria-controls="toc"><i data-icon="list"></i>目录</button>
           <button data-action="copy"><i data-icon="copy"></i>复制</button>
           <button data-action="download" aria-haspopup="true"><i data-icon="download"></i>下载</button>
@@ -24,6 +38,7 @@
           <span class="tool-sep"></span>
           <button data-action="knowledge"><i data-icon="upload"></i>保存至知识库</button>
         </div>
+        <button id="open-quality-review" type="button" aria-controls="review-panel" aria-expanded="false" hidden>质量审查</button>
       </div>
       <div class="reading-layout" id="reading-layout">
         <aside class="toc" id="toc" aria-label="报告目录">
@@ -31,9 +46,9 @@
             <strong>目录</strong>
             <button class="icon-btn" id="close-toc" type="button" aria-label="收起目录" title="收起目录"><i data-icon="panel-close"></i></button>
           </div>
-          <nav id="toc-items" aria-label="定位到章节"></nav>
+          <nav id="toc-items" class="report-scrollbar" aria-label="定位到章节"></nav>
         </aside>
-        <div class="reader" id="reader">
+        <div class="reader report-scrollbar" id="reader">
           <div class="paper">
             <article class="report-text" id="editor" contenteditable="true" role="textbox" aria-label="报告正文" aria-multiline="true" spellcheck="false"></article>
             <section class="references" id="references" hidden aria-label="数据来源与参考文献">
@@ -45,6 +60,15 @@
         </div>
       </div>
     </section>
+    <aside id="review-panel" aria-labelledby="quality-heading" hidden>
+      <header class="quality-heading">
+        <h2 id="quality-heading">质量审查</h2>
+        <button type="button" class="icon-btn" id="close-quality-review" aria-label="收起质量审查" title="收起质量审查">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <div id="quality-review-slot"></div>
+    </aside>
     <section id="unavailable" class="detail-unavailable" hidden><h1>暂时无法打开这份报告</h1><p id="unavailable-message">请返回工作台，从所属会话打开已生成的报告。</p><button type="button" id="return-home">返回工作台</button></section>
   </main>
 </body>
