@@ -1,4 +1,4 @@
-import {getKnowledgeFileFormat, getKnowledgeFileState, knowledgeBackChevron, knowledgeFileIcon, knowledgeFileFacts, knowledgeFileStateTag, knowledgeFileMetadata, knowledgeDocumentPreview, downloadKnowledgeOriginal, listOfficialCollections, listOfficialCollectionsWithUploads, listPersonalCollections} from "./knowledge-library.js?v=aa104a6d4ff7";
+import {getKnowledgeFileFormat, getKnowledgeFileState, knowledgeBackChevron, knowledgeFileIcon, knowledgeFileFacts, knowledgeFileStateTag, knowledgeFileMetadata, knowledgeDocumentPreview, downloadKnowledgeOriginal, listOfficialCollections, listOfficialCollectionsWithUploads, listPersonalCollections} from "./knowledge-library.js?v=37e9312b4999";
 import {canUseKnowledgeFile, isKnowledgeAdmitted, knowledgeAdmissionEvent, knowledgeAdmissionStoragePrefix, knowledgeCovered, knowledgeMembership, originalKnowledgeFileId, toggleKnowledge} from "./knowledge-scope.js?v=a0b0a5076cda";
 
 const formats = ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "csv"];
@@ -496,9 +496,9 @@ export function createResearchControls(React, createPortal) {
     // The candidate list follows admission. Existing references still resolve against the full catalog.
     const base=bases.find(item=>item.id===fileView?.baseId);
     const inspectedBase=bases.find(item=>item.id===inspectedBaseId);
-    const readOnlyBase=inspectedBase && !isKnowledgeAdmitted(scope,inspectedBase.id) ? inspectedBase : null;
+    const readOnlyBase=null;
     const preview=base?.files.find(file=>file.id===fileView?.fileId);
-    const selectablePreview=Boolean(preview && isKnowledgeAdmitted(scope,base.id));
+    const selectablePreview=Boolean(preview && (scope==="official" || canUseKnowledgeFile(preview)));
     const needle=query.trim().toLocaleLowerCase();
     function revealCollection(id) {
       setExpanded(previous=>previous.includes(id)?previous:[...previous,id]);
@@ -630,7 +630,7 @@ export function createResearchControls(React, createPortal) {
       }
       const search=h("input",{ref:listFocus,className:"lib-field research-search",type:"search",value:query,
         onChange:event=>{setQuery(event.target.value);setCollapsedSearch([]);},placeholder:"搜索知识库或文件","aria-label":"搜索知识库或文件"});
-      const candidates=bases.filter(collection=>isKnowledgeAdmitted(scope,collection.id));
+      const candidates=bases;
       const matches=name=>!needle || String(name||"").toLocaleLowerCase().includes(needle);
       const matching=candidates.flatMap(collection=>{
         const full=matches(collection.name);
@@ -650,7 +650,7 @@ export function createResearchControls(React, createPortal) {
             : h("img",{src:new URL("./knowledge-folder-artwork.png?v=9d58c242b852",import.meta.url).href,width:52,height:40,alt:"",draggable:false})),
           h("div",{className:"research-empty-copy",role:"status"},
             h("h3",null,noMatch?"未找到匹配的资料":"暂无可引用的知识库"),
-            h("p",null,noMatch?"试试其他知识库或文件名称。":scope==="official"?"官方资料可用后会显示在这里。":"在知识库中点击「入库」，即可在这里选择资料。")),
+            h("p",null,noMatch?"试试其他知识库或文件名称。":scope==="official"?"官方资料可用后会显示在这里。":"在个人知识库中添加资料后，会显示在这里。")),
           noMatch&&button("清空搜索",()=>{setQuery("");setCollapsedSearch([]);listFocus.current?.focus();},
             {className:"research-link research-search-clear"}));
       }

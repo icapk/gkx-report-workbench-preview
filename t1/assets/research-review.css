@@ -50,13 +50,5 @@
   background: white;
   font-weight: 600;
 }
-.workbench-session-pane[data-pane="report"] { grid-template-rows: auto minmax(0, 1fr); }
-.workbench-session-pane > .research-result-tools {
-  justify-content: flex-end;
-  margin: 0;
-  padding: 7px 16px;
-  background: #fff;
-  border-bottom: 1px solid var(--color-border, #e1e5eb);
-}
 .generation-workspace[data-paused="true"] .generation-spinner { animation-play-state: paused; }
 .generation-workspace .research-pause { margin: 0 18px 14px; }
