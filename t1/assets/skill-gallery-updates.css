@@ -119,6 +119,8 @@
 .skill-card[data-slot="card"] {
   --skill-icon-size: 34px;
   --title-gap: 12px;
+  box-sizing: border-box;
+  block-size: 116px;
   gap: 5px;
   padding: 15px 18px 16px;
   border: 1px solid #e2e8f1;
@@ -160,8 +162,13 @@
 }
 .skill-card [data-slot="card-description"] {
   white-space: normal;
-  text-overflow: clip;
   height: auto;
+  max-block-size: 2lh;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: clip;
   overflow-wrap: anywhere;
   color: #596980;
   text-wrap: pretty;
@@ -173,8 +180,16 @@
   background: transparent;
   color: inherit;
   font: inherit;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   text-align: start;
   cursor: pointer;
+}
+.skill-card-title-button > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .skill-gallery button:not(.lib-select-trigger):focus-visible {
   outline: 2px solid var(--color-primary);
@@ -362,6 +377,7 @@
   .skill-card [data-slot="card-title"] { font-size: 15px; }
 }
 @container skill-gallery (max-width: 340px) {
+  .skill-card[data-slot="card"] { block-size: 128px; }
   .skill-card [data-slot="card-title"] {
     display: grid;
     grid-template-columns: auto minmax(0,1fr);
@@ -376,6 +392,23 @@
   .skill-task-button { transition: color .15s, background-color .15s; }
 }
 
+.skill-plaza .skill-back-to-composer {
+  border-radius: 3px;
+  line-height: 20px;
+  font-size: 13px;
+  color: #165dff;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.skill-plaza .skill-back-to-composer:hover { color: #4080ff; }
+@container skill-gallery (max-width: 680px) {
+  .skill-plaza .skill-gallery-toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
+  .skill-plaza .skill-gallery-heading { justify-content: flex-start; flex-wrap: wrap; gap: 4px 12px; }
+  .skill-plaza .skill-gallery-search .lib-field { width: 100%; }
+}
+
+/* ---------- 技能广场页面（T1）---------- */
+/* 以下规则只在技能广场页（.strategy-library-view）内生效，不影响首页 */
 .strategy-library-view > .skill-gallery {
   container: skill-gallery / inline-size;
   width: 100%;
@@ -386,170 +419,82 @@
 }
 .strategy-library-view > .skill-gallery .resource-header { top: 16px; }
 
-.expert-gallery .skill-gallery-toolbar {
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
+/* UI稿给卡片设了固定高度和两行截断；技能广场页的卡片按内容自适应 */
+.strategy-library-view .skill-card[data-slot="card"] { block-size: auto; min-width: 0; container-type: inline-size; }
+.strategy-library-view .skill-card [data-slot="card-description"] {
+  max-block-size: none; display: block; -webkit-box-orient: initial; -webkit-line-clamp: none; line-clamp: none; overflow: visible;
 }
-.gallery-type {
+.strategy-library-view .skill-card [data-slot="card-title"] { gap: 7px; }
+.strategy-library-view .skill-card-title-button { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+.strategy-library-view .skill-card-title-button > span { display: inline; overflow: visible; text-overflow: clip; white-space: normal; }
+.strategy-library-view .skill-card .skill-card-category { flex-shrink: 0; white-space: normal; }
+
+.strategy-library-view .skill-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container skill-gallery (max-width: 899px) {
+  .strategy-library-view .skill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container skill-gallery (max-width: 589px) {
+  .strategy-library-view .skill-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.strategy-library-view .gallery-type {
   display: flex;
+  flex: none;
   margin-left: auto;
   background: #f2f5fa;
   border-radius: 9px;
   padding: 3px;
   gap: 2px;
 }
-.gallery-type button, .expert-summon {
+.strategy-library-view .gallery-type button {
   padding: 5px 12px;
   border-radius: 7px;
   font-size: 14px;
   line-height: 20px;
   cursor: pointer;
   white-space: nowrap;
+  color: #596980;
 }
-.gallery-type button { color: #596980; }
-.gallery-type button:hover { color: var(--color-primary); }
-.gallery-type button[aria-pressed="true"] {
+.strategy-library-view .gallery-type button:hover { color: var(--color-primary); }
+.strategy-library-view .gallery-type button[aria-pressed="true"] {
   color: var(--color-primary);
   background: white;
   box-shadow: 0 1px 4px #24467f1a;
   font-weight: 500;
 }
-.expert-gallery .expert-card[data-slot="card"] { cursor: default; }
-.expert-card [data-slot="card-action"] { flex: none; align-self: center; }
-.expert-summon { background: var(--color-primary, #356be5); color: white; }
-.expert-summon:hover { filter: brightness(.93); }
-@media (hover:hover) and (pointer:fine) {
-  .expert-card:not(:hover):not(:focus-within) .expert-summon { opacity: 0; pointer-events: none; }
-}
-@media (prefers-reduced-motion:no-preference) {
-  .expert-summon { transition: opacity .15s; }
+.strategy-library-view .skill-gallery-toolbar .skill-gallery-filters { flex-wrap: wrap; justify-content: flex-end; }
+.strategy-library-view .skill-gallery-filters .skill-gallery-search { flex: 1 1 160px; }
+@container skill-gallery (max-width: 570px) {
+  .strategy-library-view .skill-gallery-filters .skill-gallery-search { flex-basis: 100%; }
 }
 @media (max-width: 480px) {
-  .gallery-type button, .expert-summon { padding-inline: 8px; font-size: 13px; }
+  .strategy-library-view .gallery-type button { padding-inline: 8px; font-size: 13px; }
 }
 
+.strategy-library-view .skill-gallery-icon:is([data-category="产业分析"],[data-category="创新资源"],[data-category="行业与竞争结构"]) { background: #e8f7f0 }
+.strategy-library-view .skill-gallery-icon:is([data-category="政策研究"],[data-category="组织与执行"]) { background: #fff5e5 }
+.strategy-library-view .skill-gallery-icon:is([data-category="企业对标"],[data-category="战略决策"],[data-category="综合诊断"],[data-category="科技评估"]) { background: #eef0ff }
+.strategy-library-view .skill-gallery-icon[data-category="数据检索"] { background: #e5f7f9 }
+.strategy-library-view .skill-gallery-icon[data-category="情报采集"] { background: #fff0ed }
+.strategy-library-view .skill-gallery-icon[data-category="文档处理"] { background: #eaf4ff }
 
-.expert-gallery .expert-card[data-slot="card"] { cursor:pointer; min-width:0; }
-dialog.expert-dialog {
-  margin:auto; padding:0; border:0; background:white; color:#172033;
-  width:min(640px,calc(100vw - 32px)); max-height:88dvh; overflow:auto;
-  border-radius:22px; box-shadow:0 22px 72px #14223a38;
-  font:15px/1.7 system-ui,sans-serif; overscroll-behavior:contain;
-}
-.expert-dialog::backdrop { background:rgb(17 27 46 / 28%); backdrop-filter:blur(6px); }
-.expert-body { position:relative; padding:clamp(20px,4vw,32px); }
-.expert-body button { cursor:pointer; }
-.expert-close { position:absolute; right:16px; top:16px; width:34px; height:34px; border-radius:50%; font:24px/1 system-ui; }
-.expert-close:hover { background:#eef1f6; }
-.expert-body header { display:flex; align-items:center; gap:18px; padding-right:28px; }
-.expert-body .skill-gallery-icon { --skill-icon-size:76px; border-radius:22px; }
-.expert-body h2 { font-size:20px; font-weight:650; line-height:1.4; margin:0 0 10px; }
-.expert-body .expert-summon { background:#141820; padding:6px 18px; border-radius:9px; }
-.expert-body p { margin:22px 0 14px; }
-.expert-body h3 { border-top:1px solid #e9ecf1; padding-top:20px; margin:24px 0 12px; font-size:16px; font-weight:600; display:flex; gap:6px; align-items:center; }
-.expert-example { display:flex; width:100%; align-items:center; justify-content:space-between; text-align:left; gap:16px; margin-top:10px; padding:13px 16px; border-radius:14px; background:#f6f7f9; color:#424c5d; font-size:14px; line-height:1.65; }
-.expert-example:hover,.expert-example:focus-visible { background:#edf3ff; color:#285dbf; }
-
-.expert-body .expert-updated { display:block; margin-top:10px; font-size:12px; line-height:18px; color:#69778c; font-variant-numeric:tabular-nums; }
-
-.expert-body footer { display:flex; justify-content:flex-end; margin-top:22px; }
-.expert-body footer .expert-summon { min-width:88px; padding:9px 22px; }
-.expert-body header .expert-updated { margin-top:4px; font-size:13px; }
-.composer-expert {
-  position:relative; display:inline-flex; align-items:center; gap:6px;
-  padding:4px 10px 4px 5px; margin-inline-start:5px;
-  border:1px solid #d5e4ff; border-radius:18px; background:#f2f7ff;
-  color:#284c88; font:500 13px/20px system-ui,sans-serif; white-space:nowrap;
-}
-.composer-expert .skill-gallery-icon { --skill-icon-size:22px; border-radius:50%; }
-.composer-expert-remove {
-  position:absolute; top:-6px; right:-6px; width:18px; height:18px;
-  display:grid; place-items:center; border-radius:50%; background:#52637b;
-  color:white; border:1px solid white; font:15px/1 system-ui; cursor:pointer;
-}
-.composer-expert-remove:hover { background:#24344c; }
-.composer-expert-remove:focus-visible { outline:2px solid #356be5; outline-offset:2px; }
-@media (hover:hover) and (pointer:fine) {
-  .composer-expert:not(:hover):not(:focus-within) .composer-expert-remove { opacity:0; pointer-events:none; }
+@container (max-width: 345px) {
+  .strategy-library-view .skill-card [data-slot="card-content"] { padding-inline-start: 0; }
+  .strategy-library-view .skill-card [data-slot="card-title"] { font-size: 14px; line-height: 20px; }
+  .strategy-library-view .skill-card .skill-gallery-icon { width: 26px; height: 26px; }
+  .strategy-library-view .skill-card .skill-card-category { padding-inline: 5px; }
 }
 
-.skill-gallery-filters .gallery-type { flex:none; }
-.skill-gallery-toolbar .skill-gallery-filters { flex-wrap:wrap; justify-content:flex-end; }
-.skill-gallery-filters .skill-gallery-search { flex:1 1 160px; }
-@container skill-gallery (max-width:570px) {
-  .expert-gallery .skill-gallery-toolbar { flex-direction:column; align-items:stretch; }
-  .skill-gallery-filters .skill-gallery-search { flex-basis:100%; }
-}
-.expert-card .expert-count {display:inline-flex;align-items:center;gap:2px;flex:none;white-space:nowrap;font-size:12px;font-weight:400;line-height:18px;color:#738096}
-.expert-tag-section {margin-top:22px}
-.expert-body .expert-tag-section h3 {margin:0 0 13px;padding:0;border:0;gap:7px;color:#101827;font-size:17px;line-height:24px}
-.expert-tag-section h3::before {content:"";width:3px;height:18px;border-radius:3px;background:#ffa53e}
-.expert-tag-section h3 span {font-size:13px;font-weight:400;color:#758195}
-.expert-tag-section ul {display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
-.expert-tag-section li {display:inline-flex;align-items:center;gap:6px;padding:7px 13px;max-width:100%;background:#f8f9fb;border:1px solid #e9ecf0;border-radius:12px;color:#343c4c;font-size:15px;line-height:21px}
-.expert-tag-section svg {flex:none}
+/* 技能广场标签页：技能 / MCP */
+.skill-gallery-tabs { display: flex; gap: 4px; border-bottom: 1px solid #e5e6eb; }
+.skill-gallery-tabs > button { position: relative; padding: 6px 12px 10px; color: #596980; font-size: 15px; line-height: 22px; white-space: nowrap; cursor: pointer; }
+.skill-gallery-tabs > button:hover { color: var(--color-primary); }
+.skill-gallery-tabs > button[aria-selected="true"] { color: var(--color-primary); font-weight: 600; }
+.skill-gallery-tabs > button[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 12px -1px; height: 2px; border-radius: 2px; background: var(--color-primary); }
 
-.expert-body .skill-detail-scenarios, .expert-body .skill-detail-scenarios > div { display:grid; margin:0; }
-.expert-body .skill-detail-scenarios dd { margin:0; }
-
-.expert-tag-section h3 span { display:inline-flex; align-items:center; gap:4px; }
-
-.gallery-type { flex:none; }
-.expert-gallery .skill-gallery-filters { width:min(248px,100%); }
-.skill-card .skill-card-category { white-space:normal; }
-.skill-gallery-icon:is([data-category="产业分析"],[data-category="创新资源"],[data-category="行业与竞争结构"]) {background:#e8f7f0}
-.skill-gallery-icon:is([data-category="政策研究"],[data-category="组织与执行"]) {background:#fff5e5}
-.skill-gallery-icon:is([data-category="企业对标"],[data-category="战略决策"],[data-category="综合诊断"],[data-category="科技评估"]) {background:#eef0ff}
-@container skill-gallery (max-width:570px) {
-  .expert-gallery .skill-gallery-filters {width:100%}
+/* MCP 卡片没有详情弹层，整卡不可点 */
+.strategy-library-view .skill-card.mcp-card[data-slot="card"] { cursor: default; }
+.strategy-library-view .skill-card.mcp-card .skill-card-title-button { cursor: default; }
+@media (hover: hover) {
+  .strategy-library-view .skill-card.mcp-card[data-slot="card"]:hover { border-color: #e2e8f1; box-shadow: none; }
 }
-
-.skill-gallery .skill-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
-@container skill-gallery (max-width:899px) {
-  .skill-gallery .skill-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-}
-@container skill-gallery (max-width:589px) {
-  .skill-gallery .skill-grid { grid-template-columns:minmax(0,1fr); }
-}
-.skill-gallery .skill-card[data-slot="card"] { min-width:0; container-type:inline-size; }
-.skill-gallery .skill-card [data-slot="card-title"] { gap:7px; }
-.skill-gallery .skill-card-title-button { min-width:0; overflow-wrap:anywhere; white-space:normal; }
-.skill-gallery .skill-card .skill-card-category { flex-shrink:0; }
-.skill-gallery .expert-card [data-slot="card-title"] { display:flex; align-items:center; }
-@container (max-width:345px) {
-  .skill-card [data-slot="card-content"] { padding-inline-start:0; }
-  .skill-card [data-slot="card-title"] { font-size:14px; line-height:20px; }
-  .skill-card .skill-gallery-icon { width:26px; height:26px; }
-  .skill-card .expert-summon { padding:4px 7px; font-size:13px; }
-  .skill-card [data-slot="card-header"] { gap:4px; }
-  .skill-card .skill-card-category { padding-inline:5px; }
-}
-
-dialog.expert-dialog {overflow:hidden;transition:width .22s ease}
-dialog.expert-dialog[data-expanded=true] {width:min(1040px,calc(100vw - 32px))}
-.expert-panels {display:grid;grid-template-columns:minmax(0,1fr);max-height:88dvh}
-.expert-dialog[data-expanded=true] .expert-panels {grid-template-columns:minmax(0,8fr) minmax(0,5fr)}
-.expert-panels > * {min-height:0;max-height:88dvh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.expert-outline-link {display:flex;align-items:center;gap:8px;width:100%;padding:11px 14px;border-radius:10px;background:#f2f6ff;color:#285ac0;font-size:14px;font-weight:600}
-.expert-outline-link:hover {background:#e7efff}
-.expert-outline-link span {margin-left:auto;color:#62738c;font-size:13px;font-weight:400}
-.expert-outline {border-left:1px solid #e6ebf2;background:#f8faff;animation:expert-reveal .22s ease-out}
-.expert-outline header {position:sticky;top:0;background:#f8faff;display:flex;align-items:center;justify-content:space-between;padding:22px 22px 14px;border-bottom:1px solid #e6ebf2;z-index:1}
-.expert-outline h3 {font-size:18px;font-weight:600;margin:0}
-.expert-outline button {cursor:pointer;color:#305fc2;font-size:13px}
-.expert-chapters {padding:4px 22px 20px}
-.expert-chapters details {padding:14px 0;border-bottom:1px solid #e6ebf2}
-.expert-chapters summary {cursor:pointer;font-weight:600;font-size:15px}
-.expert-chapters summary span {margin-right:8px;color:#3865b5;font-size:13px}
-.expert-chapters ol {padding:0;margin:8px 0 0 15px;list-style:none}
-.expert-chapters li {display:flex;gap:8px;color:#48586e;font-size:14px;line-height:1.6;padding:3px 0}
-.expert-chapters li span {min-width:26px;color:#75869e;font-variant-numeric:tabular-nums}
-@keyframes expert-reveal {from{opacity:0;transform:translateX(24px)}}
-@media(max-width:850px){
-  dialog.expert-dialog[data-expanded=true] {width:min(640px,calc(100vw - 32px))}
-  .expert-dialog[data-expanded=true] .expert-panels {grid-template-columns:minmax(0,1fr)}
-  .expert-dialog[data-expanded=true] .expert-body {display:none}
-  .expert-outline {border:0}
-}
-@media(prefers-reduced-motion:reduce){dialog.expert-dialog{transition:none}.expert-outline{animation:none}}
