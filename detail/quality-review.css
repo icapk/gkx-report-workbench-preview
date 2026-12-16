@@ -1,0 +1,145 @@
+/* The paper and its left-hand contents retain the original reading layout. */
+.workspace.review-open {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(400px, 32%, 440px);
+}
+#review-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-inline-start: 1px solid var(--line);
+  background: #fff;
+}
+.quality-heading {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 47px;
+  padding: 0 16px 0 20px;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+.quality-heading h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+#open-quality-review { flex: none; color: var(--blue); }
+#quality-review-slot { --qa-inset: 20px; flex: 1; min-height: 0; }
+.qa-arco { color: var(--color-text-1); font-size: 14px; line-height: 1.55; }
+.qa-arco :is(.qa-meta, small) { color: var(--color-text-2); font-size: 12px; line-height: 1.55; }
+.qa-arco .qa-meta, .qa-arco dl, .qa-arco dd, .qa-arco p { margin: 0; }
+.qa-arco h3 { font-size: 16px; line-height: 24px; font-weight: 600; margin: 0; }
+.qa-arco strong, .qa-arco b { font-weight: 600; }
+.qa-arco .qa-between, .qa-arco .qa-history-tools, .qa-arco .qa-view-meta {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px 12px;
+}
+.qa-arco .qa-action-row, .qa-arco .qa-round-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.qa-arco .qa-action-row .arco-btn, .qa-arco .qa-history-tools .arco-btn { border-radius: 5px; }
+.qa-arco .arco-btn-text { color: rgb(var(--primary-6)); }
+.qa-arco :is(.arco-tabs-header-title, .arco-collapse-item-header, .arco-menu-item):focus-visible {
+  outline: 2px solid rgb(var(--primary-6)); outline-offset: -2px;
+}
+/* Arco's justify layout fills the available height. Only the page below its tabs scrolls. */
+.qa-review { height: 100%; }
+.qa-review > .arco-tabs > .arco-tabs-header-nav {
+  flex: none; margin: 0 var(--qa-inset); background: #fff;
+}
+.qa-review > .arco-tabs > .arco-tabs-content { flex: 1; min-height: 0; padding: 0; }
+.qa-review .arco-tabs-header-title { padding-block: 12px; }
+.qa-review .qa-view {
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 18px var(--qa-inset) 24px;
+}
+.qa-review .qa-view-meta { margin-bottom: 14px; }
+.qa-review .qa-lead { margin: 6px 0 0; color: var(--color-text-2); line-height: 1.65; overflow-wrap: anywhere; }
+.qa-review .qa-heading-action { flex: none; }
+.qa-review .qa-inline-link { margin: 3px 0 0 -7px; }
+.qa-review .qa-report-actions { margin-top: 12px; }
+.qa-review .qa-facts { margin-top: 20px; padding: 12px 14px; background: var(--color-fill-1); border-radius: 5px; }
+.qa-review .qa-metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; margin-top: 8px; }
+.qa-review .qa-metrics .arco-statistic-title { margin-bottom: 1px; color: var(--color-text-2); font-size: 12px; }
+.qa-review .qa-metrics .arco-statistic-value { font-size: 20px; line-height: 26px; font-weight: 600; }
+.qa-review .qa-metrics .arco-statistic { min-width: 0; font-variant-numeric: tabular-nums; }
+.qa-review .qa-standards { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--color-border-2); }
+.qa-review .qa-rule-total { flex: none; color: var(--color-text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.qa-review .qa-rule-total strong { color: var(--color-text-1); }
+.qa-review .qa-rule-list { padding: 0; margin: 6px 0 0; list-style: none; }
+.qa-review .qa-rule-list > li { padding: 10px 0; }
+.qa-review .qa-rule-list > li + li { border-top: 1px solid var(--color-border-1); }
+.qa-review .qa-rule-list .qa-between > strong { font-size: 13px; }
+.qa-review .qa-rule-list .qa-meta { margin-top: 3px; }
+.qa-review .qa-rule-problems { margin: 6px 0 0; padding-inline-start: 18px; color: var(--color-text-2); font-size: 13px; }
+.qa-review .qa-rule-problems li::marker { color: #cb8011; }
+.qa-review .arco-collapse-item { border-color: var(--color-border-2); }
+.qa-review .arco-collapse-item-header { padding-inline-start: 0; }
+.qa-review .qa-issues .arco-collapse-item-content-box { padding: 4px 0 12px; }
+.qa-review .qa-issues .arco-collapse-item-content { background: #fff; }
+.qa-portals .qa-deliverables { min-width: 208px; }
+.qa-deliverables small { margin-left: 6px; }
+.qa-arco .qa-notice { color: #925212; font-size: 12px; margin: 0 0 10px; }
+
+.qa-review .qa-filters { display: grid; grid-template-columns: minmax(96px, 2fr) minmax(0, 3fr); gap: 8px; margin-bottom: 8px; }
+.qa-review .qa-issue-heading { min-width: 0; padding: 5px 0; line-height: 1.5; }
+.qa-review .qa-issue-heading small, .qa-arco .qa-target-list small { display: block; margin-top: 2px; }
+.qa-review .arco-collapse-item-header-title { min-width: 0; overflow-wrap: anywhere; }
+.qa-review .arco-badge-status-text { font-size: 12px; color: var(--color-text-2); }
+.qa-review .arco-collapse-item-extra { white-space: nowrap; }
+.qa-review .qa-quote { padding: 9px 12px; border-radius: 4px; background: var(--color-fill-1); font-size: 13px; overflow-wrap: anywhere; }
+.qa-review .qa-quote + .qa-quote { margin-top: 6px; }
+.qa-review .qa-quote p { margin-top: 3px; }
+.qa-review .qa-detail-list { margin: 11px 0; }
+.qa-review .qa-detail-list td { vertical-align: top; font-size: 13px; }
+.qa-review .qa-detail-list .arco-descriptions-item-label { white-space: nowrap; padding-inline-end: 12px; }
+.qa-review .qa-detail-list .arco-descriptions-item-value { overflow-wrap: anywhere; }
+.qa-review .qa-round-block p { color: var(--color-text-2); }
+.qa-review .qa-empty { margin: 12px 0; color: var(--color-text-2); font-size: 13px; }
+.qa-review .qa-history-tools { align-items: flex-start; flex-wrap: wrap; }
+.qa-review .qa-history-tools .qa-meta { margin-top: 2px; }
+.qa-review .qa-task-record { border-top: 1px solid var(--color-border-2); margin-top: 16px; padding-top: 16px; overflow-wrap: anywhere; }
+.qa-review .qa-task-record > .qa-meta { margin-top: 5px; }
+.qa-review .qa-task-record > .arco-timeline { margin: 16px 0 0; }
+.qa-review .qa-record:not(:last-child) { padding-bottom: 14px; }
+.qa-review .qa-record .arco-timeline-item-content { min-width: 0; }
+.qa-review .qa-round-block { padding-top: 8px; font-size: 13px; }
+.qa-review .qa-round-actions { margin: 6px 0 0 -7px; gap: 0 4px; }
+@property --qa-locate-fill {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffe8ad;
+}
+#editor p::highlight(qa-locate) {
+  background-color: var(--qa-locate-fill, #ffe8ad);
+}
+@media (forced-colors: active) {
+  #editor p::highlight(qa-locate) { background-color: Highlight; color: HighlightText; }
+}
+.qa-portals .qa-material-dialog { width: min(560px, calc(100vw - 32px)); }
+.qa-portals .qa-material-dialog .arco-modal-content { max-height: min(64vh, 550px); overflow: auto; }
+.qa-material-dialog .arco-modal-content > :is(h3, .qa-between, .qa-field-label) { margin-top: 16px; }
+.qa-material-dialog .arco-modal-content > :is(.qa-action-row,.qa-meta,.qa-library,.qa-file-list,.qa-target-list,.arco-textarea-wrapper) { margin-top: 7px; }
+.qa-material-dialog .qa-field-label,.qa-material-dialog h3 { display: block; font-size: 14px; font-weight: 600; }
+.qa-material-dialog :is(.qa-target-list,.qa-library) { border: 1px solid var(--color-border-2); border-radius: 5px; max-height: 185px; overflow: auto; }
+.qa-material-dialog .qa-target-list > .arco-checkbox, .qa-material-dialog .qa-library .arco-checkbox { display: flex; align-items: flex-start; margin: 0; padding: 7px 10px; }
+.qa-material-dialog .qa-target-list > .arco-checkbox + .arco-checkbox { border-top: 1px solid var(--color-border-2); }
+.qa-material-dialog .qa-target-list > .arco-checkbox-checked { background: var(--color-primary-light-1); }
+.qa-material-dialog .qa-library { padding: 8px; font-size: 13px; }
+.qa-material-dialog .qa-file-list > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 8px; background: var(--color-fill-1); }
+.qa-material-dialog .qa-file-list span { min-width: 0; overflow-wrap: anywhere; }
+.qa-material-dialog .qa-notice { margin-top: 8px; }
+
+@media (max-width: 900px) {
+  .workspace.review-open { display: flex; }
+  #review-panel { position: fixed; inset: 0 0 0 auto; z-index: 5; width: min(100%, 400px); box-shadow: -4px 0 18px #253b591a; }
+}
+@media (max-width: 430px) {
+  #quality-review-slot { --qa-inset: 16px; }
+  .qa-review .qa-facts { padding-inline: 10px; }
+}
+
+#report-graph-nav { display: inline-flex; align-items: center; margin-right: 3px; }
+#report-graph-nav .arco-btn { color: #4e5969; }
+#report-graph-nav .arco-btn:hover { color: #165dff; }

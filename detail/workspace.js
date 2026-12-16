@@ -3,12 +3,13 @@
 
   const params=new URLSearchParams(location.search);
   const sessionId=params.get('session');
+  const showGraph=params.get('view')==='graph';
   const workbench=new URL('../index.html',location.href);
   const host=window.parent;
   let sameOriginHost=false;
   try {sameOriginHost=host!==window && host.location.origin===location.origin;}catch {}
   if(params.get('embedded')!=='1' || !sameOriginHost) {
-    if(sessionId) workbench.hash='/report/'+encodeURIComponent(sessionId);
+    if(sessionId) workbench.hash=(showGraph?'/graph/':'/report/')+encodeURIComponent(sessionId);
     const navigation=sameOriginHost ? host.location : window.location;
     navigation.replace(workbench.href);
     return;
@@ -43,6 +44,26 @@
     get('return-home').addEventListener('click',()=>{
       if(known)api.openSession(sessionId);else host.location.assign(workbench.href);
     });
+    return;
+  }
+  const cycle=window.QualityCycle.connect(report,sessionId,report.html);
+  if (showGraph) {
+    get('writing-graph-style').media='all';
+    document.title=report.title+' · 可视化图谱';
+    const launch=api.launchFor(sessionId);
+    const sameRun=launch && (report.revision===launch.runId || (!launch.runId && report.revision==='original'));
+    const writing=sameRun ? {prompt:launch.prompt,template:launch.template,attachments:launch.attachments,definition:api.restore(launch)?.definition} : null;
+    const unmount=window.GkxQualityUI.mountReportGraph(document.querySelector('.workspace'),report,cycle,()=>api.showReport(sessionId),writing);
+    window.addEventListener('pagehide',event=>{if (!event.persisted) unmount();});
+    return;
+  }
+  function openReviewGraph() {
+    get('detail').hidden=true;
+    get('review-panel').hidden=true;
+    api.showReview(sessionId);
+  }
+  if (!window.QualityCycle.delivered(cycle.get())) {
+    openReviewGraph();
     return;
   }
   get('detail').hidden=false;
@@ -170,9 +191,30 @@
       if (!toc.hidden) (activeLink || get('close-toc')).focus();
     } else window.reportActions.run(button.dataset.action,button);
   });
+  const reviewPanel = get('review-panel');
+  const openReview = get('open-quality-review');
+  const closeReview = get('close-quality-review');
+  const narrowReview = window.matchMedia('(max-width:900px)');
+  function setReviewOpen(open, moveFocus = false) {
+    reviewPanel.hidden = !open;
+    openReview.hidden = open;
+    openReview.setAttribute('aria-expanded', String(open));
+    reviewPanel.parentElement.classList.toggle('review-open', open);
+    if (moveFocus) (open ? closeReview : openReview).focus({preventScroll:true});
+  }
+  window.GkxQualityReview.init(get('quality-review-slot'),{
+    report, sessionId, editor, entries, cycle, openReviewGraph, readDraft:() => localStorage.getItem(draftKey), showGraph:()=>api.showGraph(sessionId)
+  });
+  setReviewOpen(!narrowReview.matches);
+  openReview.addEventListener('click', () => setReviewOpen(true,true));
+  closeReview.addEventListener('click', () => setReviewOpen(false,true));
+  narrowReview.addEventListener('change', () => setReviewOpen(!narrowReview.matches));
+  reviewPanel.addEventListener('click', event => {
+    if (narrowReview.matches && event.target.closest('[data-qa-locate],[data-qa-after]')) setReviewOpen(false,true);
+  });
   get('close-toc').addEventListener('click', () => { setToc(false); tocToggle.focus(); });
   document.addEventListener('keydown', e => {
-    if(e.key==='Escape' && !document.querySelector('dialog[open]') && !toc.hidden) {
+    if(e.key==='Escape' && !document.querySelector('dialog[open], .qa-portals [role="dialog"][aria-modal="true"]') && !toc.hidden) {
       setToc(false); tocToggle.focus();
     }
   });
