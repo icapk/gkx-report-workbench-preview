@@ -2,8 +2,8 @@ import {dispatchExpert,judge} from "./expert-service.js?v=32253f4ffeaf";
 import {expertById} from "./expert-catalog.js?v=e2da177212ce";
 import {createExpertChip} from "./expert-chip.js?v=fc782f556a06";
 import {inferTopic, parseParagraph, removeExpert, restoreExpertDraft, serialize, summon} from "./expert-prompt.js?v=f3a93ac61e34";
-import {createExpertDetails} from "./expert-details.js?v=715aa5a887a1";
-import {createExpertGallery,sortByActivity} from "./expert-gallery.js?v=0d7903c9f419";
+import {createExpertDetails} from "./expert-details.js?v=89305d18001a";
+import {createExpertGallery,sortByActivity} from "./expert-gallery.js?v=8e896da72ec5";
 import {createTemplateLibrary} from "./report-template-library.js?v=c97afb06388b";
 import {createTemplateUpload} from "./report-template-upload.js?v=efc92e81fa76";
 import {createPreviewParts} from "./report-template-preview.js?v=a2cac036b0df";
@@ -11,13 +11,13 @@ import {createTemplatePanel} from "./report-template-panel.js?v=11847de9af2d";
 import {createTemplateComposer} from "./report-template-composer.js?v=84c559e494ce";
 import {createUseReportTemplates} from "./report-template-controller.js?v=d7c3a53a6b5d";
 import {createComposerAddMenu} from "./composer-add-menu.js?v=01497e955350";
-import {createResearchControls, composerAttachmentMeta, researchTokens, removeResearchToken, knowledgeSelection, togglePickerReference} from "./research-controls.js?v=d4a07741a16f";
+import {createResearchControls, composerAttachmentMeta, researchTokens, removeResearchToken, knowledgeSelection, togglePickerReference} from "./research-controls.js?v=85d684246c0e";
 import {researchFrom, researchAttachments, resolveSelectedLibraries} from "./research-review.js?v=2d7d02850e33";
 import {renderVersionPicker} from "../../preview-versions.js?v=024eb77af974";
 import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=f5ee4e118c8b";
 import {createOutlineReview} from "./outline-review.js?v=cde9984e8855";
 import {createMetricLibrary} from "./metric-library.js?v=535a70ea2f34";
-import {createKnowledgeLibrary} from "./knowledge-library.js?v=aa104a6d4ff7";
+import {createKnowledgeLibrary} from "./knowledge-library.js?v=37e9312b4999";
 import {lookupTemplate} from "./template-library.js?v=120a259b53f8";
 var Rx=t=>{throw TypeError(t)};var Ax=(t,n,r)=>n.has(t)||Rx("Cannot "+r);var wn=(t,n,r)=>(Ax(t,n,"read from private field"),r?r.call(t):n.get(t)),jx=(t,n,r)=>n.has(t)?Rx("Cannot add the same private member more than once"):n instanceof WeakSet?n.add(t):n.set(t,r),ph=(t,n,r,o)=>(Ax(t,n,"write to private field"),o?o.call(t,r):n.set(t,r),r);function Iz(t,n){for(var r=0;r<n.length;r++){const o=n[r];if(typeof o!="string"&&!Array.isArray(o)){for(const l in o)if(l!=="default"&&!(l in t)){const c=Object.getOwnPropertyDescriptor(o,l);c&&Object.defineProperty(t,l,c.get?c:{enumerable:!0,get:()=>o[l]})}}}return Object.freeze(Object.defineProperty(t,Symbol.toStringTag,{value:"Module"}))}function Hz(t){return t&&t.__esModule&&Object.prototype.hasOwnProperty.call(t,"default")?t.default:t}var hh={exports:{}},gc={};/**
  * @license React

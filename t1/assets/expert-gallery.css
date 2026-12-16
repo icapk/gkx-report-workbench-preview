@@ -129,7 +129,21 @@
     overflow: hidden;
   }
 }
-.expert-card-meta .expert-card-count { grid-area: 1 / 1; }
+.expert-card-meta .expert-card-count {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #738096;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
 .expert-card-meta {
   grid-area: 1 / 2;
   display: grid;
