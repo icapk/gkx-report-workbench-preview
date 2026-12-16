@@ -179,7 +179,7 @@ export function createAgentVisualizationPane(React, ReactDOM) {
     React.useLayoutEffect(() => setSlot(document.getElementById('home-workflow-slot')), []);
     if (!slot) return null;
 
-    const url = new URL('../agent-visualization/index.html?v=c50dfcbd7964', import.meta.url);
+    const url = new URL('../agent-visualization/index.html?v=2a7e2dd30ca4', import.meta.url);
     if (launch) {
       url.searchParams.set('session', launch.sessionId);
       url.searchParams.set('run', launch.runId);
@@ -198,10 +198,10 @@ export function createSessionPane(React, ReactDOM) {
     const [slot,setSlot] = React.useState(null);
     React.useLayoutEffect(() => setSlot(document.getElementById('home-workflow-slot')), []);
     if (!slot) return null;
-    const report = kind === 'report' && launch && window.sessionReports.getReport(launch.sessionId);
+    const report = (kind==='report' || kind==='graph') && launch && window.sessionReports.getReport(launch.sessionId);
     return ReactDOM.createPortal(el('section', {className:'workbench-session-pane', 'data-pane':kind, 'aria-label':title},
       report
-        ? el('iframe', {className:'workbench-report-frame', title:'报告详情', src:window.sessionReports.embeddedUrl(launch.sessionId)})
+        ? el('iframe', {className:'workbench-report-frame', title, src:window.sessionReports.embeddedUrl(launch.sessionId,kind)})
         : el('div', {className:'workbench-session-empty'}, '当前浏览器中未找到这份报告，请从左侧选择会话。')), slot);
   };
 }

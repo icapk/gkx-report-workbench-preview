@@ -21,6 +21,9 @@
     return;
   }
   var linked = !!host;
+  if (linked) window.QualityCycle = window.parent.QualityCycle;
+  var quality = null, qualityUI = null, qualityStepAt = 0, qualityChapters = [], qualityExpanded = false;
+  var reviewNodeRound = null, reviewNodeStart = 0;
   var saved = linked ? host.visualizationSnapshot(launch) : null;
   var example = !linked || launch.agentVisualization === 'outline-example';
   const experts = !example && window.parent.reportExperts;
@@ -185,7 +188,7 @@
 
     CITE = {}; CITEW = {}; CHCITES = {}; ISSUES = []; ISSUE = {}; chapterBySource = {};
     DETN = {}; DETOF = {};
-    Object.keys(DET).filter(function (id) { return !/^c\d+$/.test(id); }).forEach(function (id) {
+    Object.keys(DET).filter(function (id) { return id === 'x'; }).forEach(function (id) {
       addDetails(id, DET[id]);
     });
     chapters.forEach(function (chapter) {
@@ -275,6 +278,10 @@
     C.CHAPTERS.forEach(function (c) { ND[c.id] = mkNode(host, c.id, 'ch', 30); ND[c.id].num.textContent = c.n; });
     Object.keys(DETN).forEach(function (id) { ND[id] = mkNode(host, id, 'det', 18); });
     ND['in'] = mkNode(host, 'in', 'in', 24); C.REQS.forEach(function (r) { ND[r.id] = mkNode(host, r.id, 'req', 22); });
+    if (linked) {
+      ND.rv = mkNode(host, 'rv', 'rv', 28);
+      ND.rv.el.hidden = true;
+    }
     ND.rep = mkNode(host, 'rep', 'rep', 34); ND.x = mkNode(host, 'x', 'ext', 24); ND.r1 = mkNode(host, 'r1', 'bud', 22);
     if (hasRoundtable) {
       ND.rt = mkNode(host, 'rt', 'hub', 26); RT.seats.forEach(function (s) { ND[s.id] = mkNode(host, s.id, 'seat', 24); });
@@ -285,7 +292,7 @@
     /* 交给画布的只有“有什么”：几项研究需求、哪几类资料、按找到的先后排的资料、几章各几节、外部系统、测算结果、待核查挂在哪一章、圆桌上有谁说过什么。
        摆在哪由画布按排布的规则算。wide（横着还是竖着）和 view（内容区多大）在建画布的时候填 */
     return {
-      wide: false, view: null, reqs: C.REQS.length,
+      wide: false, view: null, reqs: C.REQS.length, tail:linked ? {review:"rv"} : null,
       groups: DEND.map(function (d) { return { id: d.id, name: d.name }; }),
       sources: ['s1', 's2', 's3'].concat(FOUND_ORDER, ['f1']).map(function (id) { return { id: id, group: TIPD[id], given: id === 's1' || id === 's2' || id === 's3', late: id === 'f1' }; }),
       chapters: C.CHAPTERS.map(function (c) { return { id: c.id, sections: c.sections.length }; }),
@@ -446,7 +453,11 @@
     card.addEventListener('focusin', sync);
     card.addEventListener('focusout', () => queueMicrotask(sync));
   }
+  var unmountConfirmedOutline=null;
   function buildSide() {
+    const retainedOutline=unmountConfirmedOutline && OLX._state().confirmed && PE?.outlineSlot;
+    if (unmountConfirmedOutline && !retainedOutline) { unmountConfirmedOutline(); unmountConfirmedOutline=null; }
+    if (qualityUI) {qualityUI.unmount();qualityUI=null;quality=null;$('task').removeAttribute('data-quality-active');}
     var metas = ['本地上传 · 2 KB', '知识库 · 政策', '案例广场'];
     var attachments = example ? null : (launch.attachments || []);
     var reportType = example ? '战略分析报告' : launch.type;
@@ -475,7 +486,7 @@
       '<div class="divider" data-pre="divider" hidden>已确认并提交研究需求</div>' +
       '<div class="a-turn" data-pre="ol" hidden><p class="ptext">报告大纲已生成，请核对后确认。</p>' + OLX.cardHtml() +
       '<div class="olx-runs"></div>' +
-      '<div class="pg olp" data-done hidden><button class="pg-head" type="button" aria-expanded="false"><span class="pg-lead"></span><span class="pg-title">已确认报告大纲</span><span class="pg-meta">6 章</span><span class="ico chev" data-i="chevron-down" data-s="16"></span></button></div></div>';
+      '<div data-confirmed-outline-slot hidden></div></div>';
     const cardTitle = esc(OLX._state().confirmed ? OLX._state().title : C.TITLE);
     const cardText = '<span class="ct">' + cardTitle + '</span><span class="cm"></span>';
     const cardMain = linked
@@ -519,7 +530,8 @@
     if (expert) showExpertDecision();
     PE.pg = PE.recog.querySelector('.pg'); PE.title = PE.recog.querySelector('.pg-title'); PE.meta = PE.recog.querySelector('.pg-meta'); PE.orb = PE.recog.querySelector('canvas.orb'); PE.rows = PE.recog.querySelectorAll('.l3-item'); PE.text = PE.recog.querySelector('.ptext');
     PE.opts = $('dockAsk').querySelectorAll('.qopt'); PE.next = $('qNext'); PE.ok = $('cfOk');
-    PE.olTurn = hist.querySelector('[data-pre="ol"]'); PE.olPg = PE.olTurn.querySelector('.olp'); PE.olHead = PE.olPg.querySelector('.pg-head'); PE.olMeta = PE.olPg.querySelector('.pg-meta'); PE.olRuns = PE.olTurn.querySelector('.olx-runs'); PE.olText = PE.olTurn.querySelector('.ptext');
+    PE.olTurn = hist.querySelector('[data-pre="ol"]'); PE.outlineSlot = PE.olTurn.querySelector('[data-confirmed-outline-slot]'); PE.olRuns = PE.olTurn.querySelector('.olx-runs'); PE.olText = PE.olTurn.querySelector('.ptext');
+    if (retainedOutline) { PE.outlineSlot.replaceWith(retainedOutline);PE.outlineSlot=retainedOutline; }
     OLX.rebind();
     dockC = {}; sideC = {};
     dirty = true;
@@ -530,7 +542,7 @@
      演示数据：六章 = 产业研究报告模板；小节名和图上下钻的小节一字不差；“依据”只用这一步真实有的东西（四项研究需求、模板、三份资料）。 */
   var OLX = (function () {
     var HOLD_P = .66, GEN_P = .6;      /* GEN_P 之前是“正在拟定大纲”（图上章节在长），之后出卡片；HOLD_P 停住等确认 */
-    var DONE_TXT = '报告大纲已生成。按四项研究需求和产业研究报告模板拟好 6 章，三份资料都排上了。';      /* 用户一动手，时间轴就停在这里等他确认 */
+    var DONE_TXT = '报告大纲已生成，请核对后确认。';      /* 用户一动手，时间轴就停在这里等他确认 */
     var ORIG = C.CHAPTERS.map(function (c) { return { id: c.id, name: c.name }; });
     var SUBN = { c1: ['研究背景', '对象界定'], c2: ['产业链全景', '关键环节'], c3: ['全国竞争格局', '区域对标', '海外市场'], c4: ['问题诊断', '机会识别'], c5: ['研究结论', '发展建议'], c6: ['证据清单', '数据来源'] };
     var NOTE = {
@@ -890,8 +902,7 @@
       EL.add.title = ST.chs.length >= 12 ? '最多 12 章' : '';
       var ro = ST.confirmed || ST.viewing || ST.busy;
       Array.prototype.forEach.call(EL.card.querySelectorAll('input.olc-in,textarea.olx-ta,.olx-title'), function (el2) { el2.readOnly = ro; if (ro) el2.setAttribute('readonly', ''); else el2.removeAttribute('readonly'); });
-      if (ST.viewing) { EL.ok.textContent = '关闭'; EL.ok.disabled = false; EL.ok.removeAttribute('disabled'); EL.save.textContent = '已确认 · 只读'; EL.err.textContent = ''; }
-      else { EL.ok.textContent = '确认大纲，开始写作'; EL.save.textContent = !linked || saveSucceeded ? '已自动保存' : '未保存'; check(); }
+      EL.ok.textContent = '确认大纲，开始写作'; EL.save.textContent = !linked || saveSucceeded ? '已自动保存' : '未保存'; check();
       renderChips();
       EL.ver.hidden = ST.vers.length < 2;
       EL.ver.innerHTML = esc(ST.vers[ST.cur].name) + ' ' + ico('chevron-down', 12);
@@ -1227,20 +1238,22 @@
       C.TITLE = ST.title.trim() || C.TITLE;
       syncOutlineGraph(ST);
       hist.querySelectorAll('.ct').forEach(function (title) { title.textContent = ST.title.trim(); });
-      if (PE && PE.olPg) { PE.olPg.hidden = false; PE.olMeta.textContent = ST.chs.length + ' 章'; }
+      showConfirmedOutline();
       if (!auto) jumpTo('outline', 1);
       cache.show = null; dirty = true;
     }
-    function view(on) {
-      if (!ST.confirmed) return;
-      ST.viewing = !!on;
-      if (on) { EL.card.setAttribute('data-view', ''); render(null); }
-      else EL.card.removeAttribute('data-view');
-      cache.show = null; dirty = true;
-    }
-    function closeView() {
-      view(false);
-      if (PE && PE.olPg) { PE.olPg.removeAttribute('data-open'); PE.olHead.setAttribute('aria-expanded', 'false'); }
+    function showConfirmedOutline() {
+      if (!PE?.outlineSlot) return;
+      PE.outlineSlot.hidden=false;
+      PE.olText.hidden=true;
+      if (unmountConfirmedOutline) return;
+      const outline={
+        title:ST.title,chapters:ST.chs,conclusion:ST.concl,
+        version:ST.vers.length>1 ? ST.vers[ST.cur].name : ''
+      };
+      unmountConfirmedOutline=window.GkxQualityUI.mountConfirmedOutline(PE.outlineSlot,outline,ST.viewing,open=>{
+        ST.viewing=open;stick=false;dirty=true;
+      });
     }
 
     /* ===== 和页面的衔接 ===== */
@@ -1254,7 +1267,7 @@
         syncSend(); dirty = true;
       }
       var reviewing = olp >= GEN_P - 1e-9 && !ST.confirmed;
-      var show = reviewing || ST.viewing;
+      var show = reviewing;
       if (cache.show !== show) {
         cache.show = show; EL.card.hidden = !show;
         if (!show) closePop();
@@ -1328,7 +1341,7 @@
       bindCard();
       PE.olRuns.innerHTML = RUNLOG.map(function (r) { return '<div class="olx-run">' + r.html + '</div>'; }).join('');
       hydrate(PE.olRuns);
-      if (ST.confirmed && PE.olPg) { PE.olPg.hidden = false; PE.olMeta.textContent = ST.chs.length + ' 章'; }
+      if (ST.confirmed) showConfirmedOutline();
       cache = { chips: cache ? cache.chips : null };
       render(null);
     }
@@ -1340,7 +1353,7 @@
     }
     function bindCard() {
       EL.card.addEventListener('click', function (e) {
-        if (ST.viewing && e.target.closest && e.target.closest('#olxOk')) { closeView(); return; }
+        if (ST.confirmed) return;
         if (e.target.closest && e.target.closest('#olxOk')) {
           if (ST.busy || EL.ok.disabled || EL.ok.hasAttribute('disabled')) return;
           if (check()) return;
@@ -1404,12 +1417,12 @@
     init();
     return {
       reset: reset, rebind: rebind, refreshExpert: refreshExpert, sync: sync, clampT: clampT, free: free, chip: chip, cardHtml: cardHtml, gate: gate,
-      view: view, runClick: runClick, thinkClick: thinkClick, mountChips: mountChips,
+      runClick: runClick, thinkClick: thinkClick, mountChips: mountChips,
       taPh: function () { return TA_PH0; },
       info: function () {
         var cn = counts();
         return {
-          on: EL ? !EL.card.hidden : false, fold: ST.fold, confirmed: ST.confirmed, busy: ST.busy, hold: ST.hold,
+          on: !!ST.viewing || (EL ? !EL.card.hidden : false), fold: ST.fold, confirmed: ST.confirmed, busy: ST.busy, hold: ST.hold,
           viewing: ST.viewing, ver: ST.cur, vers: ST.vers.map(function (v) { return v.name; }),
           chs: cn.ch, subs: cn.sub, marks: ST.chs.filter(function (c) { return c.mark; }).length,
           rem: ST.rem.length, chips: ST.confirmed ? [] : chipList(),
@@ -1613,7 +1626,7 @@
     if (dockC.ph !== ph) {      /* 底部：识别中 → 问一个问题 → 确认 → 大纲（快捷指令 + 输入框）→ 执行时的输入框 */
       $('messageComposerGroup').hidden = ph !== 'exec' && ph !== 'outline'; $('dockStatus').hidden = ph !== 'recog'; $('dockAsk').hidden = ph !== 'ask'; $('dockConfirm').hidden = ph !== 'confirm';
       sideEl.setAttribute('data-dock', ph === 'outline' ? 'exec' : ph); dockC.ph = ph; dockC.send = null; dockC.txt = null; sideC.mode = null;      /* 旧样式会把 data-dock="outline" 的输入区压扁；这一步要用输入框让 AI 改，映射成 exec */
-      ta.placeholder = ph === 'outline' ? '想怎么改大纲，直接说；也可以点上面的快捷指令' : OLX.taPh();
+      ta.placeholder = ph === 'outline' ? '想怎么改大纲？' : OLX.taPh();
       if (ph === 'outline') { sendIco.innerHTML = ico('arrow-up', 16); sendBtn.setAttribute('aria-label', '发送'); }
       if (ph === 'exec' || ph === 'outline') {
         if (ta.dataset.phase !== ph) ta.value = '';
@@ -1630,6 +1643,7 @@
   }
   function runState(i) {
     var run = tl.runs[i], ended = T >= run.t1 - 1e-9;
+    if (ended && i===tl.runs.length-1 && quality && !window.QualityCycle.delivered(quality)) return 'quality';
     return !ended ? (run.stopFrom != null && T >= run.stopFrom ? 'stopping' : 'running') : run.endKind;
   }
   var orbPre = null;
@@ -1688,15 +1702,18 @@
       });
       c.init = true;
 
-      var live = rs === 'running' || rs === 'stopping';
-      var title = rs === 'running' ? '正在思考' : rs === 'stopping' ? '正在停止…' : rs === 'stopped' ? '已停止' : '思考完成';
-      if (c.rs !== rs) { toggleAttr(G.pg, 'data-done', !live); G.title.classList.toggle('shimmer', live); c.rs = rs; }
+      const taskState=runState(run.i);
+      const hasReview=run.i===last && ended && !!quality;
+      const reviewWorking=taskState==='quality' && quality.phase!=='incomplete';
+      var live = rs === 'running' || rs === 'stopping' || reviewWorking;
+      var title = reviewWorking || rs==='running' ? '正在思考' : taskState==='quality' ? '任务中断' : rs==='stopping' ? '正在停止…' : rs==='stopped' ? '已停止' : '思考完成';
+      if (c.live !== live) { toggleAttr(G.pg, 'data-done', !live); G.title.classList.toggle('shimmer', live); c.live=live; }
       if (c.title !== title) { G.title.textContent = title; c.title = title; }
-      var meta = ended ? shown + ' 个步骤 · ' + fmtDur(run.t1 - t0, true) : fmtDur(T_ - t0);
+      var meta = hasReview ? (shown+1)+' 个步骤' : ended ? shown + ' 个步骤 · ' + fmtDur(run.t1 - t0, true) : fmtDur(T_ - t0);
       if (c.meta !== meta) { G.meta.textContent = meta; c.meta = meta; }
-      var nowTxt = live ? curTitle : '';
+      var nowTxt = reviewWorking ? window.GkxQR2Data.status[quality.phase] : live ? curTitle : '';
       if (c.now !== nowTxt) { G.now.textContent = nowTxt; c.now = nowTxt; }
-      var ov = pgOv[run.i], open = ov && ov.rs === rs ? ov.open : (live || (rs === 'stopped' && run.i === last));
+      var ov = pgOv[run.i], open = ov && ov.rs === taskState ? ov.open : (live || taskState==='quality' || (rs === 'stopped' && run.i === last));
       if (c.open !== open) { toggleAttr(G.pg, 'data-open', open); G.head.setAttribute('aria-expanded', String(open)); c.open = open; }
 
       /* 进行中只留最近 6 条，更早的收成一行 */
@@ -1771,7 +1788,10 @@
     if (tb) { var fh = Math.max(16, ($('foot').offsetHeight || 0) + 12) + 'px'; if (sideC.tbB !== fh) { $('toBottom').style.bottom = fh; sideC.tbB = fh; } }      /* 在输入区（含快捷指令）上方 12，不压快捷指令 */
   }
   function syncSend() { var ol = !!S && S.pre && S.ev.id === 'outline', st = typeof OLX !== 'undefined' && OLX && OLX._state ? OLX._state() : null, busy = ol && !!st && (st.busy || st.gen); sendBtn.classList.toggle('off', !!S && (busy || (!ta.value.trim() && (ol || (!S.pre && (S.mode === 'stopped' || S.mode === 'running')))))); }
-  function autosize() { ta.style.height = '28px'; ta.style.height = Math.min(112, Math.max(28, ta.scrollHeight)) + 'px'; }
+  function autosize() {
+    ta.style.height = '';
+    if (ta.value) ta.style.height = Math.min(112, Math.max(28, ta.scrollHeight)) + 'px';
+  }
 
   /* ===== 核下面的一句话：当前在做什么；左上角的读数 ===== */
   var nowC = {};
@@ -2085,7 +2105,7 @@
   function finStep(dt) {      /* 每一帧先算好：现在讲到第几条（i，-1 是歇着）、这一条讲了多久（tau）、它的来路亮到几成（a）、下面那一行该显示谁（show：-1 是“6 章 · 用时 …”，-2 是正在换） */
     var n = C.SUMMARY.length, loop = n * FIN_D + FIN_R, adv, away, e, k, tau, left;
     function where() { k = -1; tau = FIN.t; left = FIN_W0 - FIN.t; e = FIN.t - FIN_W0; if (e >= 0) { e %= loop; k = Math.floor(e / FIN_D); if (k >= n) { tau = e - n * FIN_D; left = FIN_R - tau; k = -1; } else { tau = e - k * FIN_D; left = FIN_D - tau; } } }
-    if (!S || S.mode !== 'done') { if (FIN.on) { FIN.on = false; FIN.i = -1; FIN.a = 0; FIN.p = 0; FIN.show = -1; FIN.rest = -1; FIN.hold = FIN.hold2 = false; FIN.pick2 = -1; } return; }
+    if (!S || S.mode !== 'done' || quality) { if (FIN.on) { FIN.on = false; FIN.i = -1; FIN.a = 0; FIN.p = 0; FIN.show = -1; FIN.rest = -1; FIN.hold = FIN.hold2 = false; FIN.pick2 = -1; } return; }
     if (!FIN.on) { FIN.on = true; FIN.t = 0; FIN.last = animT; FIN.y = 1; FIN.pick = 0; FIN.plans = {}; }
     adv = Math.max(0, animT - FIN.last); FIN.last = animT;
     away = !!sel || !!hov.ev || (!!HV.id && HV.a > 0);      /* 鼠标扫过去不算：停住了、溯源亮起来了才让 */
@@ -2190,6 +2210,41 @@
       for (j = 0; j < m; j++) { v = C.clamp(q * m - j, 0, 1); node[c.id + '.' + j] = { g: v, lg: v, st: v > 0 && v < 1 && on ? 2 : 3 }; }
     });
     node.rep = { g: pop((prep - .35) / .2), lg: C.clamp(prep / .4, 0, 1), st: 1 };
+    if (linked) {
+      var reviewed = quality && window.QualityCycle.delivered(quality);
+      const reviewing = quality?.phase === 'reviewing';
+      const round = reviewing ? quality.task + ':' + quality.round : null;
+      if (round !== reviewNodeRound) {
+        reviewNodeRound = round;
+        reviewNodeStart = wall;
+        if (!reviewing) {
+          if (TIP.id === 'rv') hideTip();
+          if (hov.node === 'rv') setHov(null,null,null,null);
+          if (MAG === 'rv') { MAG=null; stage.removeAttribute('data-near'); }
+          if (document.activeElement === ND.rv.el) ND.rv.el.blur();
+        }
+      }
+      const growth = reviewing ? (reduce ? 1 : C.clamp((wall-reviewNodeStart)/.45,0,1)) : 0;
+      if (reviewing && growth<1) dirty=true;
+      node.rv = {g:pop(growth), lg:growth, st:2, on:reviewing};
+      if (ND.rv.el.hidden === reviewing) ND.rv.el.hidden = !reviewing;
+      node.rep.st = reviewed ? 3 : 1;
+      if (quality) {
+        qualityChapters.forEach(id => { if(node[id]) node[id].flag=1; });
+        const age=wall-qualityStepAt;
+        if (!reduce && reviewing) {
+          const fromDraft=quality.checked===0 && age<.5;
+          flows.push({n:viz.chain(fromDraft?'rep':'rv',fromDraft?'rv':'rep'),u:C.clamp(age/1.2,0,1)});
+        }
+        if (!reduce && qualityChapters.length && age<1.2) {
+          flows.push({n:viz.chain('rep',qualityChapters[0]),warn:true,u:C.clamp((age-.25)/.9,0,1)});
+        }
+        if (reviewing && (qualityExpanded || hov.node==='rv')) {
+          marks.push({n:viz.chain('rep','rv'),nodot:true});hl.rv=hl.rep=1;
+          qualityChapters.forEach(id => {marks.push({n:viz.chain('rep',id),c:1,dash:true,nodot:true});hl[id]=1;});
+        }
+      }
+    }
     /* 外部系统、测算结果 */
     node.x = { g: pop((pt - .25) / .12), lg: C.clamp(pt / .3, 0, 1), on: act && ev.id === 'tool' };
     for (j = 0; j < 3; j++) node['x.' + j] = { g: C.clamp((pt - (.3 + j * .2)) / .12, 0, 1), lg: C.clamp((pt - (.3 + j * .2)) / .12, 0, 1) };
@@ -2257,7 +2312,7 @@
         if (p < .45) C.CHAPTERS.forEach(function (c) { CITE[c.id].forEach(function (sid) { flow(sid, c.id); }); });
         else C.CHAPTERS.forEach(function (c) { flow(c.id, 'rep'); });
       }
-    } else if (mode === 'done') finFlows(flows);      /* 做完以后：讲到哪条结论，信号照它的来路走一遍（正看着某条溯源链时让开） */
+    } else if (mode === 'done' && !quality) finFlows(flows);      /* 做完以后：讲到哪条结论，信号照它的来路走一遍（正看着某条溯源链时让开） */
     /* 检索的动法：弧朝着最新找到的那份资料扫出去（画布的 sweeps） */
     if (act && !S.pre && ev.id === 'search' && ps < .8) sweep = { to: FOUND_ORDER[Math.max(0, nNew - 1)] };
     else if (act && ev.id === 'search2' && p < .6) sweep = { to: 'f1' };
@@ -2522,7 +2577,13 @@
     });
     applyNode(ND.x, { state: node.x.on ? 'active' : 'done', b: '科技专题服务系统', small: '', name: '科技专题服务系统', label: node.x.g > .5, hl: !!hl.x }, pz.x.x, pz.x.y, node.x.g); P.x = pz.x;
     applyNode(ND.r1, { state: 'done', b: '复合增长率', small: pc >= 1 ? '18.2%' : '测算中', name: '测算结果：复合增长率', label: !!mark.r1 || (byHl && !!hl.r1), hl: !!hl.r1 }, pz.r1.x, pz.r1.y, node.r1.g); P.r1 = pz.r1;
-    applyNode(ND.rep, { state: mode === 'done' ? 'final' : 'feed', b: '报告初稿', small: '', name: '报告初稿', label: node.rep.g > .5, hl: !!hl.rep }, pz.rep.x, pz.rep.y, node.rep.g); P.rep = pz.rep;
+    applyNode(ND.rep, { state: (quality ? reviewed : mode === 'done') ? 'final' : 'feed', b: reviewed ? '成稿' : '报告初稿', small: quality ? quality.version : '', name: reviewed ? '成稿' : '报告初稿', label: node.rep.g > .5, hl: !!hl.rep }, pz.rep.x, pz.rep.y, node.rep.g); P.rep = pz.rep;
+    if (linked && pz.rv) {
+      const note=node.rv.on ? quality.checked+' / '+window.GkxQR2Data.rules.length+' 项' : '';
+      applyNode(ND.rv,{state:'active', b:'质量审查',small:note,name:'质量审查',label:node.rv.g>.45,hl:!!hl.rv},pz.rv.x,pz.rv.y,node.rv.g);
+      if (node.rv.g>.3) P.rv=pz.rv;
+      else delete P.rv;
+    }
     if (hasRoundtable) {
       /* 圆桌：平时只有下面一行小灰字的名字（谁在说什么，下方那句话已经说了，这里不重复）；下钻以后，主持、各个 Agent 和说过的话才各自带上名字。
          在右边的发言记录里指到某个 Agent，它临时带上名字，这时那行小灰字先让开 */
@@ -2568,7 +2629,7 @@
     updateOuts();
     jump = false;
     updateDemo();
-    if (linked) persistVisualization(false);
+    if (linked && persistVisualization(false) && S.mode==='done' && !qualityUI) attachReview();
   }
   function frame(now) {
     window.requestAnimationFrame(frame);
@@ -2648,6 +2709,8 @@
     return null;
   }
   function tipFor(id) {
+    if (id==='rv') return quality?.phase==='reviewing' ? ['质量审查','第 '+quality.round+' 轮 · '+quality.version+' · '+window.GkxQR2Data.status[quality.phase]] : null;
+
     var m, ci, c, q, s;
     if ((m = /^c(\d+)$/.exec(id))) {
       ci = +m[1] - 1; c = C.CHAPTERS[ci]; q = S.chProg[ci];
@@ -2665,6 +2728,7 @@
     if (DETN[id]) { s = DETN[id]; return [s.label, s.parent === 'x' ? '科技专题服务系统' : (C.SRC[s.parent] ? C.SRC[s.parent].name : '第 ' + s.parent.slice(1) + ' 章')]; }
     if (/^q\d$/.test(id)) { q = C.REQS[+id.slice(1) - 1]; return [q.name, S.pre && q.ask && S.prog('ask') < C.ASK.at ? '待确认' : q.value]; }
     if (id === 'r1') return ['复合增长率', S.prog('calc') >= 1 ? '2023–2026 年，18.2%' : '测算中'];
+    if (id === 'rep' && quality) return [window.QualityCycle.delivered(quality)?'成稿':'报告初稿',quality.version+' · '+window.GkxQR2Data.status[quality.phase]];
     if (id === 'rep') return ['报告初稿', S.mode === 'done' ? 'Markdown · ' + C.CHAPTERS.length + ' 章 · ' + S.stat.adopted + ' 个来源' : '正在生成'];
     if (id === 'core') return S.mode === 'done' ? ['报告初稿已生成', C.CHAPTERS.length + ' 章 · ' + S.stat.adopted + ' 个来源'] : ['Agent', '已完成 ' + S.pct + '%'];
     return null;
@@ -2693,6 +2757,10 @@
     if (!t || !P[id]) return hideTip();
     more = tipMore(id);
     html = '<b>' + esc(t[0]) + '</b>' + (t[1] ? '<span>' + esc(t[1]) + '</span>' : '') + (more ? '<em>' + esc(more) + '</em>' : '');
+    if(id==='rv' && quality?.phase==='reviewing') {
+      html += '<div class="qr-tip-checks">'+window.GkxQualityUI.reviewChecks(quality).map(c=>
+        '<div data-state="'+c.status+'">'+esc(c.name)+'<em>'+esc(c.label)+'</em></div>').join('')+'</div>';
+    }
     if (TIP.html !== html) { tipEl.innerHTML = html; TIP.html = html; TIP.w = 0; toggleAttr(tipEl, 'data-warn', /^w:/.test(id) || id === 'f1'); }
     tipEl.setAttribute('data-on', ''); TIP.id = id;
     placeTip();
@@ -2823,6 +2891,7 @@
     if (n) activate(n.getAttribute('data-id'));
   });
   function activate(id) {      /* 点一个点：直接点中它，或者点在它附近（见下面“无限画布”那一段的就近吸附） */
+    if (id==='rv') {if (quality?.phase==='reviewing') qualityUI?.inspect();return;}
     if (id === 'in') return flashInput('i:need');
     if (/^s\d+$/.test(id)) return setSel({ kind: 'src', id: id });
     if (/^c\d+$/.test(id)) return setSel({ kind: 'ch', id: id });
@@ -2848,7 +2917,7 @@
   hist.addEventListener('click', function (e) {
     var t = e.target, el;
     if (t.closest('.expert-force')) { reconsiderExpert('', true); return; }
-    if ((el = t.closest && t.closest('.olp'))) { var on2 = !el.hasAttribute('data-open'); toggleAttr(el, 'data-open', on2); PE.olHead.setAttribute('aria-expanded', String(on2)); OLX.view(on2); stick = false; dirty = true; return; }      /* 确认以后收成的那一行：点开，左边的卡片以只读的样子回来 */
+    if (t.closest('.confirmed-outline')) return;
     if (t.closest && t.closest('.olx-run')) { if (OLX.runClick(e)) return; }
     if (t.closest && t.closest('.olx-think')) { if (OLX.thinkClick(e)) return; }
     if ((el = t.closest('.l4-more'))) {
@@ -2872,7 +2941,7 @@
       pgOv[r] = { open: !isOpen, rs: runState(r) }; stick = false; dirty = true;
     }
   });
-  function download(btn) {
+  async function download(btn) {
     var outline = OLX._state();
     var title = outline.title.trim() || C.TITLE;
     var md = '# ' + title + '\n\n> 交互原型生成的报告结构，未执行真实研究，内容待补充。\n\n## 研究需求\n\n' +
@@ -2883,10 +2952,15 @@
         return (i + 1) + '. ' + c.t + (c.subs?.length ? '\n' + c.subs.map(function (s) { return '   - ' + s; }).join('\n') : '');
       }).join('\n') + '\n';
     try {
+      if (quality) {
+        if (!window.QualityCycle.delivered(quality)) return;
+        const {markdownFromReport}=await import('../assets/research-review.js?v=2d7d02850e33');
+        md=markdownFromReport({title,html:quality.html});
+      }
       var blob = new Blob([md], { type: 'text/markdown;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a');
       a.href = url; a.download = title + '.md'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    } catch (err) { /* 预览环境不让下载时，只给出反馈 */ }
+    } catch (err) { btn.title='下载失败，请重试';return; }
     btn.innerHTML = ico('check', 16);
     setTimeout(function () { btn.innerHTML = ico('download', 16); }, 1600);
   }
@@ -3087,6 +3161,35 @@
     if (saveLabel && !outline.viewing) saveLabel.textContent = saveSucceeded ? '已自动保存' : '未保存';
     return saveSucceeded;
   }
+  function attachReview() {
+    const report=host.getReport(sessionId);
+    if (!report || report.revision!==launch.runId) return;
+    const group=groups[groups.length-1], slot=document.createElement('li');
+    slot.className='l3-item';
+    slot.setAttribute('data-quality-step','');
+    group.pg.querySelector('.l3-list').append(slot);
+    const cycle=window.QualityCycle.connect(report,sessionId,report.html);
+    $('task').setAttribute('data-quality-active','');
+    qualityUI=window.GkxQualityUI.mountWritingReview(slot,$('liveQualityHud'),report,cycle,
+      ()=>host.showReport(sessionId), ()=>{
+        setTab('chat'); if(sideEl.hasAttribute('data-fold'))setFold(false);
+        pgOv[group.run.i]={rs:runState(group.run.i),open:true};
+        toggleAttr(group.pg,'data-open',true);group.head.setAttribute('aria-expanded','true');
+        group.c.open=true;stick=false;dirty=true;
+        requestAnimationFrame(()=>slot.scrollIntoView({block:'nearest'}));
+      },(next,expanded)=>{
+        if (!quality || quality.phase!==next.phase || quality.round!==next.round || quality.checked!==next.checked || quality.task!==next.task) qualityStepAt=wall;
+        quality=next;qualityExpanded=expanded;
+        const names=new Set(next.issues.filter(issue=>!issue.resolved).flatMap(issue=>[issue.location,...(issue.locations||[])]));
+        qualityChapters=C.CHAPTERS.filter(ch=>names.has(ch.name)||ch.sections.some(name=>names.has(name))).map(ch=>ch.id);
+        const delivered=window.QualityCycle.delivered(next);
+        group.card.querySelector('.card-open').disabled=!delivered;
+        group.cb.hidden=!delivered;
+        group.cm.textContent=(delivered?'成稿':'报告初稿')+' · '+next.version+' · '+window.GkxQR2Data.status[next.phase];
+        dirty=true;
+      });
+  }
+  window.addEventListener('pagehide',event=>{if(!event.persisted)qualityUI?.unmount();});
   function syncSavedQueue() {
     const latest = host.visualizationSnapshot(launch);
     if (!latest || (latest.queueVersion || '') === storedQueueVersion) return false;
@@ -3128,7 +3231,14 @@
     if (RT.fx.on !== !!(sel && sel.kind === 'rt')) { RT.fx = { on: !RT.fx.on, t: wall }; syncPad(true); }      /* 点开 / 退出圆桌：右边在“生成的内容”和“圆桌对话”之间换 */
     viz.focusOn(sel && sel.kind !== 'rep' ? sel.id : null, 0);      /* 材料、章节：拉近看更细一级；报告不拉太近 */
     if (sel && sel.kind === 'rep') viz.focusOn('rep', 150);
-    if (sel && sel.kind === 'src') viz.focusOn(sel.id, 340);
+    const record=$('sourceRecord'), src=sel?.kind==='src' && C.SRC[sel.id];
+    record.hidden=!src;
+    if (src) {
+      viz.focusOn(sel.id, viz.scale()/viz.view().z);
+      record.innerHTML='<h3>'+esc(src.name)+'</h3><p>'+esc([src.kind,src.date].filter(Boolean).join(' · '))+'</p><p>'+esc(tipMore(sel.id))+'</p>';
+      setTab('mat'); if(sideEl.hasAttribute('data-fold')) setFold(false);
+      $('matScroll').scrollTop=0;
+    }
     if (sel && sel.kind === 'ch') viz.focusOn(sel.id, 340);
     if (sel && sel.kind === 'rt') viz.focusOn('rt', rtZoom(), RT.cam);      /* 圆桌比一章铺得开，拉得没那么近 */
     NAV.vx = NAV.vy = NAV.zl = 0; viz.resetView(true);      /* 拖出去的、放大的那一部分滑回来 */

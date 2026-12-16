@@ -14,7 +14,7 @@ import {createComposerAddMenu} from "./composer-add-menu.js?v=01497e955350";
 import {createResearchControls, composerAttachmentMeta, researchTokens, removeResearchToken, knowledgeSelection, togglePickerReference} from "./research-controls.js?v=d4a07741a16f";
 import {researchFrom, researchAttachments, resolveSelectedLibraries} from "./research-review.js?v=2d7d02850e33";
 import {renderVersionPicker} from "../preview-versions.js?v=2f23ec3ca66f";
-import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=f5ee4e118c8b";
+import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=25e4ad8cdf4f";
 import {createOutlineReview} from "./outline-review.js?v=cde9984e8855";
 import {createMetricLibrary} from "./metric-library.js?v=535a70ea2f34";
 import {createKnowledgeLibrary} from "./knowledge-library.js?v=aa104a6d4ff7";
@@ -4686,9 +4686,20 @@ function tP({initialPreview=false}) {
     if(kind==="project") return {hash,kind,id,launch:null};
     const launch=lookup(id);
     if(!launch) return {hash,id,kind:"missing",launch:null};
+    if (kind==="graph" || kind==="review") {
+      const report=sessions.getReport(id);
+      if (!report) return {hash,id,kind:"missing",launch};
+      const snapshot=launch.agentVisualization && report.revision===launch.runId && sessions.visualizationSnapshot(launch);
+      if (snapshot?.outline?.confirmed && snapshot.timeline && snapshot.time>=snapshot.timeline.end-1e-6 && !snapshot.timeline.tail) return {hash,id,kind:"review-canvas",launch};
+      return {hash,id,kind:"graph",launch};
+    }
     const actual=sessions.sessionView(id);
     if (kind === "clarification" && launch.agentVisualization) return {hash,id,kind:"clarification",launch};
     const next=kind==="compose" && actual!=="report" && actual!=="generating" ? "compose" : actual || "clarification";
+    if (next==="report") {
+      const report=sessions.getReport(id);
+      if (report && !sessions.reviewFinished(report)) return {hash:sessions.hashFor("review",id),id,kind:"graph",launch};
+    }
     return {hash:sessions.hashFor(next,id),id,kind:next,launch};
   }
   const [view,setView]=y.useState(()=>resolve(location.hash || (initialPreview ? "#/clarification" : "")));
@@ -4790,8 +4801,8 @@ function tP({initialPreview=false}) {
     reset();
   }
   function showDemoComposer(seed){location.hash="";sync("");setComposerSeed(seed);}
-  const paneTitle=kind==="generating" ? "报告生成" : ["report","missing"].includes(kind) ? "报告详情" : null;
-  const visualization=kind==="visualization-example" || (kind==="clarification" && launch?.agentVisualization);
+  const paneTitle=kind==="graph" || kind==="review-canvas" ? "可视化图谱" : kind==="generating" ? "报告生成" : ["report","missing"].includes(kind) ? "报告详情" : null;
+  const visualization=kind==="review-canvas" || kind==="visualization-example" || (kind==="clarification" && launch?.agentVisualization);
   const workflow=Boolean(paneTitle) || kind==="clarification" || visualization;
   const libraryPage=kind==="settings" ? "models" : kind==="library" ? id : null;
   const headerTitle=libraryTitles[libraryPage] || paneTitle || (visualization ? "写作会话" : null);
