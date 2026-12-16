@@ -611,12 +611,7 @@ return y.useEffect(()=>{
        reviewCount>0 && h.jsx("span",{className:"rt-sidebar-pending","aria-label":reviewCount+" 个模板待确认",children:reviewCount})]}),
    h.jsxs("button",{type:"button",className:"writing-library-link","aria-current":libraryPage==="skills"?"page":undefined,
      onClick:()=>t("openLibrary","skills"),children:[h.jsx(WritingToolIcon,{name:"skills"}),"技能广场"]}),
-   h.jsxs("button",{type:"button",className:"writing-library-link","aria-current":templateSurface && expertsInView?"page":undefined,
-     onClick:()=>{
-       if(narrowSurface && projectListOpen) templateUI.dispatch({type:"TOGGLE_PROJECT_DRAWER"});
-       if(!templateSurface) t("returnToComposer");
-       jumpToExperts();
-     },children:[h.jsx(WritingToolIcon,{name:"experts"}),"召唤专家"]})
+
   ]})
  ]})]})]}),h.jsxs("header",{className:"absolute content-stretch flex items-center justify-between left-0 px-[16px] top-0 w-[1920px]","data-node-id":"1:162",children:[h.jsxs("div",{className:"content-stretch flex gap-[16px] h-[56px] items-center relative shrink-0","data-node-id":"1:163",children:[h.jsxs("div",{className:"content-stretch flex gap-[8px] h-full items-center px-[2px] py-[6px] relative shrink-0","data-node-id":"1:164",children:[h.jsx("div",{className:"relative shrink-0 size-[28px]","data-node-id":"1:165","data-name":"image 1",children:h.jsx("img",{alt:"",className:"absolute inset-0 max-w-none object-cover pointer-events-none size-full",src:BN})}),h.jsx("div",{className:"content-stretch flex flex-col items-start justify-center relative shrink-0","data-node-id":"1:166",children:h.jsx("p",{className:"[word-break:break-word] font-medium leading-[24px] not-italic relative shrink-0 text-[#1d2129] text-[16px] w-full","data-node-id":"1:167",children:"深圳国际科技信息中心"})})]}),h.jsxs("nav",{className:"content-stretch flex gap-[4px] h-full items-center relative shrink-0 w-[584px]","data-node-id":"1:168",children:[h.jsx("button",{type:"button",onClick:()=>t("navigation","首页"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:169",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:170",children:"首页"})}),h.jsx("button",{type:"button",onClick:()=>t("navigation","科学研究"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:171",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:172",children:"科学研究"})}),h.jsx("button",{type:"button",onClick:()=>t("navigation","未来教育"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:173",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:174",children:"未来教育"})}),h.jsx("button",{type:"button",onClick:()=>t("navigation","科技评价"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:175",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:176",children:"科技评价"})}),h.jsxs("button",{type:"button",onClick:()=>t("navigation","战略咨询"),className:"bg-gradient-to-b content-stretch flex flex-col from-[rgba(255,255,255,0.24)] gap-[4px] h-full items-center justify-center px-[8px] py-[9px] relative shrink-0 to-white w-[88px]","data-node-id":"1:177",children:[h.jsx("p",{className:"[word-break:break-word] font-medium leading-[22px] min-w-full not-italic relative shrink-0 text-[#165dff] text-[14px] text-center w-[min-content]","data-node-id":"1:178",children:"战略咨询"}),h.jsx("div",{className:"absolute bg-white h-[4px] left-0 top-0 w-[88px]","data-node-id":"1:179"})]}),h.jsx("button",{type:"button",onClick:()=>t("navigation","应用管理"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:180",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:181",children:"应用管理"})}),h.jsx("button",{type:"button",onClick:()=>t("navigation","集群服务"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:182",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:183",children:"集群服务"})})]})]}),h.jsx("div",{className:"flex flex-row items-center self-stretch","data-node-id":"1:184",children:h.jsxs("div",{className:"content-stretch flex gap-[16px] h-full items-center relative shrink-0",children:[h.jsxs("div",{className:"content-stretch flex items-center relative shrink-0","data-node-id":"1:185",children:[h.jsxs("button",{type:"button",onClick:()=>t("utility","工作台"),className:"content-stretch flex gap-[4px] items-center justify-center px-[11px] py-[6px] relative rounded-[22px] shrink-0","data-node-id":"1:186",children:[h.jsx("div",{className:"relative shrink-0 size-[20px]","data-node-id":"1:187",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:YN})}),h.jsx("p",{className:"[word-break:break-word] font-normal leading-[20px] not-italic relative shrink-0 text-[#4e5969] text-[14px] text-center whitespace-nowrap","data-node-id":"1:194",children:"工作台"})]}),h.jsxs("button",{type:"button",onClick:()=>t("utility","待办中心"),className:"content-stretch flex gap-[4px] items-center px-[11px] py-[6px] relative rounded-[22px] shrink-0","data-node-id":"1:195",children:[h.jsx("div",{className:"relative shrink-0 size-[20px]","data-node-id":"1:196","data-name":"待办清单",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:XN})}),h.jsx("p",{className:"[word-break:break-word] font-normal leading-[20px] not-italic relative shrink-0 text-[#4e5969] text-[14px] text-center whitespace-nowrap","data-node-id":"1:203",children:"待办中心"})]}),h.jsxs("button",{type:"button",onClick:()=>t("utility","消息中心"),className:"content-stretch flex gap-[4px] items-center px-[11px] py-[6px] relative rounded-[22px] shrink-0","data-node-id":"1:204",children:[h.jsx("div",{className:"overflow-clip relative shrink-0 size-[20px]","data-node-id":"1:205","data-name":"图标资产/导航/消息中心",children:h.jsx("div",{className:"absolute inset-[10%_19.42%_11.14%_20%]","data-node-id":"I1:205;931:28","data-name":"Group",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:FN})})}),h.jsx("p",{className:"[word-break:break-word] font-normal leading-[20px] not-italic relative shrink-0 text-[#4e5969] text-[14px] text-center whitespace-nowrap","data-node-id":"1:206",children:"消息中心"})]})]}),h.jsxs("button",{type:"button",onClick:()=>t("utility","李科"),className:"bg-[rgba(255,255,255,0.48)] content-stretch flex gap-[8px] items-center pl-[4px] pr-[8px] py-[4px] relative rounded-[30px] shrink-0","data-node-id":"1:207",children:[h.jsx("div",{className:"content-stretch flex items-center relative shrink-0","data-node-id":"1:208",children:h.jsxs("div",{className:"content-stretch flex gap-[6px] items-center relative shrink-0","data-node-id":"1:209",children:[h.jsxs("div",{className:"grid-cols-[max-content] grid-rows-[max-content] inline-grid leading-[0] place-items-start relative shrink-0","data-node-id":"1:210",children:[h.jsx("div",{className:"col-1 ml-0 mt-0 relative row-1 size-[32px]","data-node-id":"1:211",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:GN})}),h.jsxs("div",{className:"col-1 grid-cols-[max-content] grid-rows-[max-content] inline-grid ml-0 mt-0 place-items-start relative row-1","data-node-id":"1:212",children:[h.jsx("div",{className:"col-1 ml-0 mt-0 relative row-1 size-[32px]","data-node-id":"1:213",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:qN})}),h.jsx("div",{className:"col-1 grid-cols-[max-content] grid-rows-[max-content] inline-grid ml-[9px] mt-[5px] place-items-start relative row-1","data-node-id":"1:214",children:h.jsx("p",{className:"[word-break:break-word] col-1 font-medium leading-[22px] ml-0 mt-0 not-italic relative row-1 text-[14px] text-white whitespace-nowrap","data-node-id":"1:215",children:"李"})})]})]}),h.jsx("div",{className:"content-stretch flex items-center relative shrink-0","data-node-id":"1:216",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:217",children:"李科"})})]})}),h.jsx("div",{className:"relative shrink-0 size-[12px]","data-node-id":"1:218","data-name":"direction/caret-down",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:KN})})]})]})})]})]})}function Nm({value:t,label:n,focusable:r=!0}){const o=Math.min(100,Math.max(0,t));return h.jsxs("span",{className:"progress-indicator",role:"progressbar",tabIndex:r?0:void 0,"aria-label":n,"aria-valuemin":0,"aria-valuemax":100,"aria-valuenow":o,"aria-valuetext":`${o}%`,children:[h.jsx("span",{className:"report-progress-ring","aria-hidden":"true",style:{background:`conic-gradient(var(--color-primary) ${o}%, #c8d9ff 0)`}}),h.jsxs("span",{className:"progress-tooltip","aria-hidden":"true",children:["生成进度 ",o,"%"]})]})}const r4=8,Om=4,nO=2.2,aO=`#version 300 es
 in vec2 aPosition;
@@ -2172,9 +2167,9 @@ for (const skill of M1) if(skill.detail) skillDetailCopy[skill.id]=skill.detail;
 
 const galleryCategories=window.WorkbenchSkills.categories;
 
-function GalleryControls({kind,query,setQuery,type,onType,search}) {
-  const placeholder=kind==="专家"?"搜索专家、领域或场景":kind==="MCP"?"搜索 MCP、提供方或场景":"搜索技能、领域或场景";
-  return h.jsxs("div", {className:"skill-gallery-filters library-filter-controls",role:"group","aria-label":kind+"筛选",children:[
+function GalleryControls({query,setQuery,type,onType,search}) {
+  const placeholder="搜索技能、领域或场景";
+  return h.jsxs("div", {className:"skill-gallery-filters library-filter-controls",role:"group","aria-label":"技能筛选",children:[
           h.jsxs("label", {className:"skill-gallery-search", children:[
             h.jsxs("svg", {width:16,height:16,viewBox:"0 0 20 20",fill:"none",stroke:"currentColor",strokeWidth:1.7,
               strokeLinecap:"round","aria-hidden":true,children:[
@@ -2187,34 +2182,26 @@ function GalleryControls({kind,query,setQuery,type,onType,search}) {
         ]});
 }
 
-function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, tab = "skills", onTabChange, taskMcp = [], onChangeMcp }) {
+function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample }) {
   const [category, setCategory] = y.useState("全部");
   const search = y.useRef(null);
   const categoryStrip = y.useRef(null);
   const [selectedSkill, setSelectedSkill] = y.useState(null);
   const [query, setQuery] = y.useState("");
   const [type,setType]=y.useState("业务");
-  const mcp=tab==="mcp";
-  const skillCategories=["全部", ...(mcp ? (window.WorkbenchMCP?.categories || []) : galleryCategories[type])];
+  const skillCategories=["全部", ...galleryCategories[type]];
   function switchType(next){
     if(next===type) return;
     setType(next);
     setCategory("全部");
     categoryStrip.current.scrollLeft=0;
   }
-  function switchTab(next){
-    if(next===tab) return;
-    setCategory("全部");
-    categoryStrip.current.scrollLeft=0;
-    onTabChange?.(next);
-  }
   const term = query.trim().toLocaleLowerCase();
-  const appliedNames=mcp ? taskMcp : taskSkills;
-  const visibleSkills = (mcp ? (window.WorkbenchMCP?.catalog || []) : M1).filter(skill => {
-    if(!mcp && skill.type!==type) return false;
+  const appliedNames=taskSkills;
+  const visibleSkills = M1.filter(skill => {
+    if(skill.type!==type) return false;
     if (category !== "全部" && category !== skill.category) return false;
-    const terms = mcp ? [skill.name, skill.category, skill.description, skill.provider, ...skill.tags]
-      : [skill.name, skill.category, skill.description, skill.creator, ...skill.tags,
+    const terms = [skill.name, skill.category, skill.description, skill.creator, ...skill.tags,
       ...skillDetailCopy[skill.id].scenarios.flat()];
     return !term || terms.join(" ").toLocaleLowerCase().includes(term);
   });
@@ -2233,9 +2220,9 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, t
     const isOpen = selectedSkill?.name === name;
     const applied = appliedNames.includes(name);
     return h.jsxs(l$, {
-      className: "skill-card" + (mcp ? " mcp-card" : ""), "data-skill": name, role: "article", "aria-labelledby": headingId,
+      className: "skill-card", "data-skill": name, role: "article", "aria-labelledby": headingId,
       onClick: event => {
-        if (mcp || event.target.closest("button") || window.getSelection()?.toString()) return;
+        if (event.target.closest("button") || window.getSelection()?.toString()) return;
         event.currentTarget.querySelector(".skill-card-title-button")?.focus({preventScroll:true});
         setSelectedSkill(skill);
       },
@@ -2244,8 +2231,7 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, t
           h.jsxs($o, { role: "heading", "aria-level": 3, children: [
             h.jsx("span", {className:"skill-gallery-icon", "data-category":skill.category,
               children:h.jsx("img", {src:icon, alt:"", width:20, height:20})}),
-            mcp ? h.jsx("span", {id: headingId, className: "skill-card-title-button", children: name})
-              : h.jsx("button", {
+            h.jsx("button", {
               type: "button", className: "skill-card-title-button",
               "aria-label": name + "详情", "aria-haspopup": "dialog", "aria-expanded": isOpen,
               onClick: event => {
@@ -2257,7 +2243,7 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, t
             h.jsx("span", {className:"skill-card-category", children:skill.category})
           ] }),
           h.jsx(c$, { className: "skill-detail-actions", children: h.jsx(SkillToggleButton, {
-            name, applied, onChange: mcp ? onChangeMcp : onChangeSkill
+            name, applied, onChange: onChangeSkill
           }) })
         ] }),
         h.jsx(Zs, {children: h.jsx(rl, {children: description})})
@@ -2270,28 +2256,19 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, t
       h.jsxs("div", {className:"skill-gallery-toolbar", children:[
         h.jsxs("div", {className:"skill-gallery-heading", children:[
           h.jsx("h2", {"data-node-id":"7:67", children:
-            h.jsx("button", {type:"button", "data-node-id":"7:64", title:mcp?"重置 MCP 筛选":"重置技能筛选", onClick:resetFilters, children:"技能广场"})
+            h.jsx("button", {type:"button", "data-node-id":"7:64", title:"重置技能筛选", onClick:resetFilters, children:"技能广场"})
           }),
           appliedNames.length > 0 && h.jsx("span", {className:"skill-selection-count", role:"status", children:"已选 "+appliedNames.length+" 个"})
         ]}),
-        h.jsx(GalleryControls,{kind:mcp?"MCP":"技能",query,setQuery,type,onType:mcp?undefined:switchType,search})
+        h.jsx(GalleryControls,{query,setQuery,type,onType:switchType,search})
       ]}),
-      h.jsx("div", {className:"skill-gallery-tabs", role:"tablist", "aria-label":"技能广场分类", onKeyDown:event=>{
-        if(event.key!=="ArrowLeft" && event.key!=="ArrowRight") return;
-        event.preventDefault();
-        const next=tab==="mcp" ? "skills" : "mcp";
-        switchTab(next);
-        event.currentTarget.querySelector('[data-tab="'+next+'"]')?.focus();
-      }, children: [["skills","技能"],["mcp","MCP"]].map(([value,label])=>
-        h.jsx("button", {key:value, type:"button", role:"tab", "data-tab":value, "aria-selected":tab===value, tabIndex:tab===value?0:-1,
-          onClick:()=>switchTab(value), children:label}))}),
-      h.jsx(SkillCategoryStrip, {strip:categoryStrip,label:mcp?"MCP 分类":type==="业务"?"业务分类":"方法族",children:skillCategories.map(item=>
-        h.jsx("button", {type:"button","aria-pressed":item===category,onClick:()=>setCategory(item),children:item},item))},tab+type)
+      h.jsx(SkillCategoryStrip, {strip:categoryStrip,label:type==="业务"?"业务分类":"方法族",children:skillCategories.map(item=>
+        h.jsx("button", {type:"button","aria-pressed":item===category,onClick:()=>setCategory(item),children:item},item))},type)
     ]}),
     visibleSkills.length
-      ? h.jsx("section", {className:"skill-grid", "aria-label":mcp?"MCP 列表":"技能列表", children:visibleSkills.map(renderCard)})
+      ? h.jsx("section", {className:"skill-grid", "aria-label":"技能列表", children:visibleSkills.map(renderCard)})
       : h.jsxs("div", {className:"skill-search-empty", children:[
-          h.jsx("p", {role:"status", children:mcp?"没有找到匹配的 MCP":"没有找到匹配的技能"}),
+          h.jsx("p", {role:"status", children:"没有找到匹配的技能"}),
           h.jsx("button", {type:"button",onClick:resetFilters,children:"清空筛选"})
         ]}),
     selectedSkill && h.jsx(SkillDetailsDialog, {
@@ -2457,7 +2434,6 @@ function h$({onStartClarification:t,initialLaunch:n,returningToDraft=false,workf
     [taskContextId,setTaskContextId]=y.useState(composer?.sourceTaskId || null),
     composerFolderId=c.folders.find(folder=>folder.name===A)?.id,
     [taskSkills,setTaskSkills]=y.useState(()=>validTaskSkills(composer?.skills)),
-[taskMcp,setTaskMcpList]=y.useState([]),
     [research,setResearch]=y.useState(()=>composerResearchFrom(composer)),
     [pickerEntry,setPickerEntry]=y.useState(null),
     [pickerOpenRequest,setPickerOpenRequest]=y.useState(null),
@@ -2542,10 +2518,6 @@ function summonExpert(id,index) {
   else changeExpertDraft(next,true);
 }
 const expertModel={draft:expertDraft,change:changeExpertDraft,caret:writerCaret,revision:editorRevision};
-const [galleryTab,setGalleryTab]=y.useState("skills");
-function setTaskMcp(name,applied) {
-  setTaskMcpList(current=>applied ? [...current.filter(item=>item!==name),name] : current.filter(item=>item!==name));
-}
 const [templateScreen,setTemplateScreen]=y.useState(null);
 const templateAttachmentDrop=y.useRef(null);
 const reportTemplates=useReportTemplates({
@@ -2779,7 +2751,7 @@ case "returnToComposer":
   else { setPickerEntry(null); setPickerOpenRequest(null); onShowComposer(); }
   break;
 case "newProject": ma(); break;
-case"projectMode":L(pe);break;case "openLibrary": if(pe==="skills")setGalleryTab("skills"); openLibrary(pe); break;
+case"projectMode":L(pe);break;case "openLibrary": openLibrary(pe); break;
 case "group":
   if(libraryPage) {
     const target=c.folders.find(item=>item.name===pe);
@@ -2858,12 +2830,6 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
         const icon=skill?.icon?h.jsx("img",{className:"composer-skill-symbol",src:skill.icon,alt:"",width:16,height:16}):null;
         return h.jsx(ComposerToken,{kind:"task-skill-chip",name,icon,removeLabel:"从输入框移除技能「"+name+"」",onRemove:()=>setTaskSkill(name,false)},name);
       }),
-      ...taskMcp.map(name=>{
-        const server=(window.WorkbenchMCP?.catalog || []).find(item=>item.name===name);
-        const icon=server?.icon?h.jsx("img",{className:"composer-skill-symbol",src:server.icon,alt:"",width:16,height:16}):null;
-        return h.jsx(ComposerToken,{kind:"task-skill-chip task-mcp-chip",name,icon,removeLabel:"从输入框移除 MCP「"+name+"」",
-          onRemove:()=>setTaskMcp(name,false)},"mcp:"+name);
-      }),
     ],hasReferences:references.length>0,referenceStrip:h.jsx(ComposerReferenceStrip,{tokens:references,onOpen:openPicker,
       onRemove:token=>setResearch(previous=>removeResearchToken(previous,token))}),workflowActive:r,sessionHeader,outlineActive:r && !n?.agentVisualization && c.reports.some(report=>report.id===n?.sessionId && report.session?.state?.phase==="outline-review"),libraryPage,onAction:Vn,prompt:v,setPrompt:editPrompt,model:C || (modelSelection.options.length ? "请重新选择模型" : "暂无可用模型"),modelRequired:!C,project:A,projectMode:_,collapsed:I,closedGroups:me,selectedReport:X,generating:be,mobile:U,projectTree:h.jsx(s$,{workspace:c,closedGroups:me,selectedReport:libraryPage ? null : activeReportId,currentFolderId:libraryPage ? null : activeFolderId,projectMode:_,onAction:Vn,onMore:ga,onMove:Oa}),renderDropdown:(te,pe)=>te==="model" ? h.jsx(WorkbenchModelPicker,{trigger:pe,selection:modelSelection})
   :h.jsx(r$,{kind:te,trigger:pe,options:d,value:A,onChange:_e=>An(te,_e),onCreateProject:ma}),renderComposer:te=>h.jsx(I9,{disabled:r,children:te}),background:h.jsx("div",{className:"galaxy-backdrop","aria-hidden":"true",children:h.jsx(lO,{density:1.1,glowIntensity:.42,flareIntensity:1.7,starSpeed:0,mouseRepulsion:!0,clickWarp:!0,starColors:[],hueShift:140,saturation:1,starSize:.55,twinkleIntensity:.3,speed:1,rotationSpeed:.1,layers:3,direction:"forward",repulsionStrength:2,mouseInteraction:!0,intro:!0,lightMode:!0})}),resourceFeedback:!libraryPage && !r && h.jsx(ExpertGallery,{
@@ -2880,7 +2846,7 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
       openRequest:pickerOpenRequest,onRequestHandled:nonce=>setPickerOpenRequest(current=>current?.nonce===nonce?null:current),
       onOpenKnowledge:enterPickerLibrary},uploadContext),
     libraryContent:libraryPage==="skills" ? h.jsx("div",{className:"skill-gallery flex flex-col items-start",
-      "data-node-id":"7:100",children:h.jsx(SkillGallery,{taskSkills,onChangeSkill:setTaskSkill,onApplySkill:applyComposerSkill,onUseExample:useSkillExample,tab:galleryTab,onTabChange:setGalleryTab,taskMcp,onChangeMcp:setTaskMcp})})
+      "data-node-id":"7:100",children:h.jsx(SkillGallery,{taskSkills,onChangeSkill:setTaskSkill,onApplySkill:applyComposerSkill,onUseExample:useSkillExample})})
       : libraryPage==="templates" ? h.jsx(TemplateLibrary,{model:reportTemplates,
       onBack:onShowComposer,onApply:applyTemplate,onCancel:cancelTemplate,
       onUpload:file=>setTemplateScreen({kind:"upload",source:"library",file}),

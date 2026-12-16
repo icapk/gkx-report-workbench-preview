@@ -491,10 +491,3 @@
 .skill-gallery-tabs > button:hover { color: var(--color-primary); }
 .skill-gallery-tabs > button[aria-selected="true"] { color: var(--color-primary); font-weight: 600; }
 .skill-gallery-tabs > button[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 12px -1px; height: 2px; border-radius: 2px; background: var(--color-primary); }
-
-/* MCP 卡片没有详情弹层，整卡不可点 */
-.strategy-library-view .skill-card.mcp-card[data-slot="card"] { cursor: default; }
-.strategy-library-view .skill-card.mcp-card .skill-card-title-button { cursor: default; }
-@media (hover: hover) {
-  .strategy-library-view .skill-card.mcp-card[data-slot="card"]:hover { border-color: #e2e8f1; box-shadow: none; }
-}
