@@ -1,4 +1,4 @@
-import {buildResearchFlow} from '../assets/research-flow-model.js?v=6221b239cf02';
+import {buildResearchFlow} from '../assets/research-flow-model.js?v=448f4c8e084c';
 import {mountResearchFlow} from '../assets/research-flow-view.js?v=meeting-20261211';
 
 (() => {

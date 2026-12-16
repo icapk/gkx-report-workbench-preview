@@ -168,19 +168,19 @@ function writingRunView(model, definition, {qualityStatus,report,writingRun}) {
   });
   const phase=qualityStatus?.phase;
   const editing=['revising','continuing'].includes(phase);
-  const passed=phase==='delivered', blocked=phase==='blocked';
+  const delivered=phase==='delivered', failed=delivered && qualityStatus.verdict==='未通过';
   const quality = {
     id:'acceptance',title:'质量审查',
-    state:passed||blocked?'done':editing||!model.complete?'pending':'active',
-    statusLabel:passed?'审查通过':blocked?'未通过':editing?'待送审':phase==='incomplete'?'可重试':'待审查',
-    summary:passed?'六项规则已审完，无未解决问题。':blocked?'仍有未解决问题，可补充材料并续写。':
+    state:delivered?'done':editing||!model.complete?'pending':'active',
+    statusLabel:failed?'未通过':delivered?'审查通过':editing?'待送审':phase==='incomplete'?'可重试':'待审查',
+    summary:failed?'仍有未解决问题，可补充材料并续写。':delivered?'六项规则已审完，无未解决问题。':
       editing?'初稿修改完成后自动送审。':phase==='incomplete'?'审查未完成，可重试本轮。':'按验收标准逐项核对初稿。'
   };
   if(phase==='reviewing')quality.statusLabel='审查中';
   const delivery = {
-    id:'delivery',title:'成稿',state:passed?'done':'pending',
-    statusLabel:passed?'已交付':'待交付',
-    summary:passed?'已交付成稿和审查结论。':'质量审查通过后直接交付。'
+    id:'delivery',title:'成稿',state:delivered?'done':'pending',
+    statusLabel:delivered?'已交付':'待交付',
+    summary:failed?'已交付成稿（质审未通过）、审查结论和遗留项附件。':delivered?'已交付成稿和审查结论。':'审查结束后交付成稿及相应附件。'
   };
   const stages=model.stages.map(stage=>{
     if(stage.id==='quality')return {...stage,title:'案例复核'};

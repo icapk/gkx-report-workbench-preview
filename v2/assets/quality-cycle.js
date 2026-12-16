@@ -3,7 +3,7 @@
   'use strict';
   const step = 1200, rewrite = 5300, continuationDelay = 3600;
   const version = (task,round) => 'v'+task+'.'+(round-1);
-  function findings(doc, title) {
+  function findings(doc, title, round = 1, offset = 0) {
     const issues = [], blocks = [...doc.querySelectorAll('h1,h2,h3,h4,p')];
     let location = '';
     const rows = blocks.flatMap((el,index)=>{
@@ -12,10 +12,23 @@
     });
     function add(row,rule,title,evidence,suggestion,after,impact) {
       if (!row || !row.quote || issues.some(i=>i.index===row.index)) return;
-      issues.push({...row,id:'ISS-0'+(issues.length+1),rule,title,evidence,impact,suggestion,after,
-        fixable:true,locations:[row.location],kind:rule==='R1'?'缺项':'证据不足',introduced:1,resolvedRound:null,resolved:false});
+      issues.push({...row,id:'ISS-0'+(offset+issues.length+1),rule,title,evidence,impact,suggestion,after,
+        fixable:true,locations:[row.location],kind:rule==='R1'?'缺项':'证据不足',introduced:round,resolvedRound:null,resolved:false});
     }
     const field = title=>rows.find(p=>p.location===title && !p.quote.startsWith('本章回答'));
+    // A new priority rule in the revised summary also needs a usable criterion in the body.
+    if (round === 2) {
+      const lead=field('摘要'), criteria=field('比较口径与判断标准');
+      if (lead?.quote.includes('优先试点医疗急送') && lead.quote.includes('优先试点园区配送') &&
+          criteria?.quote.includes('应统一对象类型、统计时点和比较指标') && !criteria.quote.includes('签收')) {
+        add(criteria,'R1','判断标准未列出摘要新增的试点条件',
+          '修订后的摘要按场景给出优先条件，正文仍只写了通用比较方法。',
+          '在判断标准中列出两类场景各自需要核对的记录和条件。',
+          '医疗急送先核对急件签收记录和地面接续能力，园区配送先核对订单连续性和固定交接点。优先试点具备相应条件的线路。两类条件均不具备时，先补齐配送记录。',
+          '执行人员无法按正文判断哪些线路可以优先试点。');
+      }
+      return issues;
+    }
     if (rows.some(p=>p.quote.includes('医疗急送')&&p.quote.includes('园区配送'))) {
       const lead=rows.find(p=>p.quote.startsWith('首批试点宜优先选择'));
       const conclusion=rows.find(p=>p.quote.startsWith('先检查试点单位能否提供'));
@@ -175,20 +188,36 @@
     const key=keyOf(id,report.revision);
     const original=report.html||source||'';
     const doc=document.createElement('template');doc.innerHTML=original;
-    const initial=findings(doc.content,report.title);
+    let initial;
     let saved=read(key);
     if(!saved){
       saved={start:Date.now(),tasks:[]};
       try{localStorage.setItem(key,JSON.stringify(saved));}catch{}
     }
-    function at(time) {
+    function at(time, attempt=1) {
       const job=saved.tasks.at(-1);
       const previous=saved.tasks.map(t=>t.previous);
       const task=previous.length+1;
-      let start=job?.start??saved.start;
-      const all=(job?.issues||initial).map(i=>({...i}));
       const s={task,base:job?.base,auto:true,round:1,version:version(task,1),issues:[],history:[],previous,
-        note:job?.note||'',materials:job?.materials||[],checked:0,phase:'reviewing',html:job?.base||original};
+        note:job?.note||'',materials:job?.materials||[],materialRefs:job?.materialRefs||[],checked:0,phase:'reviewing',html:job?.base||original};
+      try {
+        if (!job && !doc.content.textContent.trim()) {
+          return {...s,phase:'incomplete',reason:'未读取到送审正文，请检查稿件。'};
+        }
+        return review(s,job,time);
+      } catch (error) {
+        // Retry the same snapshot without recording an extra review round.
+        const timeout=error.name==='TimeoutError';
+        if (timeout && attempt<3) return at(time,attempt+1);
+        const reason=timeout?'同一轮审查连续三次超时。':'审查执行中断。';
+        return {...s,phase:'incomplete',reason:reason+'已保留稿件和已有记录。'};
+      }
+    }
+    function review(s,job,time) {
+      const task=s.task;
+      let start=job?.start??saved.start;
+      if (!job && !initial) initial=findings(doc.content,report.title);
+      const all=(job?.issues||initial).map(i=>({...i}));
       if(job){
         start+=continuationDelay;
         if(time<start){s.phase='continuing';s.issues=all;return s;}
@@ -197,6 +226,11 @@
       for(let r=1;r<=3;r++){
         s.round=r;s.version=version(task,r);
         s.checked=Math.min(6,Math.max(0,Math.floor((time-start)/step)));
+        if (!job && r===2 && s.checked>=1) {
+          const revised=document.createElement('template');
+          revised.innerHTML=s.html;
+          all.push(...findings(revised.content,report.title,r,all.length));
+        }
         s.issues=all.filter(i=>job||r>1||Number(i.rule.slice(1))<=s.checked);
         if(s.checked<6){s.phase='reviewing';break;}
         const resolved=[];
@@ -211,7 +245,7 @@
         }
         const open=all.filter(i=>!i.resolved).map(i=>i.id);
         s.history.push({round:r,version:s.version,html:s.html,open,
-          added:r===1&&!job?open.slice():[],carried:r===1&&job?all.map(i=>i.id):[],
+          added:job?[]:all.filter(i=>i.introduced===r).map(i=>i.id),carried:r===1&&job?all.map(i=>i.id):[],
           resolved,verdict:open.length?'未通过':'通过'});
         if(!open.length){s.phase='passed';break;}
         const canFix=all.filter(i=>!i.resolved&&i.fixable&&!i.attempted);
@@ -224,26 +258,29 @@
       }
       return s;
     }
-    let current=at(Date.now()),timer;
+    let current,timer;
     const subscribers=new Set();
     function tick(force=false){
       clearTimeout(timer);
       const disk=read(key);
       if(disk && disk.tasks.length>saved.tasks.length){saved=disk;force=true;}
       const next=at(Date.now());
-      const changed=force||next.round!==current.round||next.checked!==current.checked||next.phase!==current.phase;
+      const changed=force||!current||next.round!==current.round||next.checked!==current.checked||next.phase!==current.phase;
       current=next;
       if(changed)for(const fn of subscribers)fn(current);
       if(subscribers.size&&['continuing','reviewing','rewriting'].includes(current.phase))timer=setTimeout(tick,400);
     }
     function sync(event){if(event.key===key)tick(true);}
     return {
-      get(){return at(Date.now());},
+      get(){return current || (current=at(Date.now()));},
+      retry(){if (current?.phase==='incomplete') tick(true);},
       subscribe(fn){
-        subscribers.add(fn);window.addEventListener('storage',sync);tick(true);
+        subscribers.add(fn);window.addEventListener('storage',sync);
+        if (current?.phase==='incomplete') fn(current);
+        else tick(true);
         return ()=>{subscribers.delete(fn);if(!subscribers.size){clearTimeout(timer);window.removeEventListener('storage',sync);}};
       },
-      continueWriting({ids,note='',files=[],html,version:from}){
+      continueWriting({ids,note='',files=[],materialRefs=[],html,version:from}){
         const last=read(key);
         if(last && last.tasks.length!==saved.tasks.length)throw Error('已有新任务，请刷新后查看。');
         const s=at(Date.now());
@@ -267,14 +304,15 @@
           }
           return item;
         });
-        const previous={task:s.task,version:s.version,html:s.html,history:s.history,issues:s.issues,phase:s.phase,note:s.note,materials:s.materials};
-        const next={...saved,tasks:saved.tasks.concat({previous,base:html||s.html,issues,ids,start:Date.now(),note:note.trim(),materials:files.map(f=>f.name)})};
+        const previous={task:s.task,version:s.version,html:s.html,history:s.history,issues:s.issues,phase:s.phase,note:s.note,materials:s.materials,materialRefs:s.materialRefs};
+        const next={...saved,tasks:saved.tasks.concat({previous,base:html||s.html,issues,ids,start:Date.now(),note:note.trim(),materialRefs,materials:files.map(f=>f.name)})};
         try{localStorage.setItem(key,JSON.stringify(next));}
         catch{throw Error('浏览器存储空间不足，未创建续写任务，原稿已保留。');}
         saved=next;tick(true);
       }
     };
   }
+  const delivered = s => s.phase === 'passed' || s.phase === 'failed';
   // The same three places are used for every revision and every round.
   function stages(s) {
     const returning=s.phase==='rewriting', continuing=s.phase==='continuing';
@@ -282,11 +320,11 @@
     return [
       {key:'draft',title:'报告初稿',state:editing?'active':'done',
         status:returning?'退回修改':continuing?'正在续写':s.version},
-      {key:'review',title:'质量审查',state:editing?'pending':passed?'done':failed?'blocked':'active',
-        status:editing?(continuing?'待送审':'修改后重审'):passed?'已通过':failed?'未通过':'第 '+s.round+' 轮审查'},
-      {key:'final',title:'成稿',state:passed?'done':'pending',
-        status:passed?'已交付':'待交付'}
+      {key:'review',title:'质量审查',state:editing?'pending':passed?'done':failed?'blocked':s.phase==='incomplete'?'incomplete':'active',
+        status:editing?(continuing?'待送审':'修改后重审'):passed?'已通过':failed?'未通过':s.phase==='incomplete'?'审查未完成':'第 '+s.round+' 轮审查'},
+      {key:'final',title:'成稿',state:delivered(s)?'done':'pending',
+        status:delivered(s)?'已交付':'待交付'}
     ];
   }
-  window.QualityCycle={connect,stages,hasContinuation:(id,revision)=>!!read(keyOf(id,revision))?.tasks?.length};
+  window.QualityCycle={connect,stages,delivered,hasContinuation:(id,revision)=>!!read(keyOf(id,revision))?.tasks?.length};
 })();

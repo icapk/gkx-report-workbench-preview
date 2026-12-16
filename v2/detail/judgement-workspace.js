@@ -134,7 +134,8 @@
       editor.focus({preventScroll:true});
     });
     function revealQuote(e) {
-      const quote = e.detail?.quote, range = locateRange(editor, quote);
+      const {quote, paragraph} = e.detail || {};
+      const range = locateRange(paragraph && editor.contains(paragraph) ? paragraph : editor, quote);
       if (!range) {
         window.reportActions.notify('当前版本找不到这段原文，请重新核对报告。');
         return;

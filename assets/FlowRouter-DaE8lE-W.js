@@ -1,14 +1,20 @@
+import {dispatchExpert,judge} from "./expert-service.js?v=32253f4ffeaf";
+import {expertById} from "./expert-catalog.js?v=e2da177212ce";
+import {createExpertChip} from "./expert-chip.js?v=fc782f556a06";
+import {inferTopic, parseParagraph, removeExpert, restoreExpertDraft, serialize, summon} from "./expert-prompt.js?v=f3a93ac61e34";
+import {createExpertDetails} from "./expert-details.js?v=715aa5a887a1";
+import {createExpertGallery,sortByActivity} from "./expert-gallery.js?v=0d7903c9f419";
 import {createTemplateLibrary} from "./report-template-library.js?v=c97afb06388b";
 import {createTemplateUpload} from "./report-template-upload.js?v=3284def43b86";
 import {createPreviewParts} from "./report-template-preview.js?v=a2cac036b0df";
 import {createTemplatePanel} from "./report-template-panel.js?v=11847de9af2d";
-import {createTemplateComposer} from "./report-template-composer.js?v=1f99aec18b77";
+import {createTemplateComposer} from "./report-template-composer.js?v=84c559e494ce";
 import {createUseReportTemplates} from "./report-template-controller.js?v=d7c3a53a6b5d";
-import {createComposerAddMenu} from "./composer-add-menu.js?v=50ae0cbd7ffe";
+import {createComposerAddMenu} from "./composer-add-menu.js?v=01497e955350";
 import {createResearchControls, composerAttachmentMeta, researchTokens, removeResearchToken, knowledgeSelection, togglePickerReference} from "./research-controls.js?v=d4a07741a16f";
-import {focusDomainOptions, readFocusDomains, researchFrom, researchAttachments, resolveSelectedLibraries} from "./research-review.js?v=2d7d02850e33";
+import {researchFrom, researchAttachments, resolveSelectedLibraries} from "./research-review.js?v=2d7d02850e33";
 import {renderVersionPicker} from "../preview-versions.js?v=2f23ec3ca66f";
-import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=309be049b90b";
+import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=f5ee4e118c8b";
 import {createOutlineReview} from "./outline-review.js?v=cde9984e8855";
 import {createMetricLibrary} from "./metric-library.js?v=535a70ea2f34";
 import {createKnowledgeLibrary} from "./knowledge-library.js?v=aa104a6d4ff7";
@@ -378,8 +384,12 @@ function ComposerReferenceStrip({tokens,onOpen,onRemove}) {
 const ENABLE_LOCAL_DEMO_CONSOLE = false;
 const showDemoConsole = ENABLE_LOCAL_DEMO_CONSOLE && location.origin === "http://127.0.0.1:8791";
 const TemplatePanel=createTemplatePanel(y);
-const {TemplateEntry,TemplateSwitch}=createTemplateComposer(y,ComposerScrollRail);
-function SkillCategoryStrip({strip, children}) {
+const {TemplateEntry}=createTemplateComposer(y,ComposerScrollRail,LibrarySelect);
+const {ExpertGallery,SortSegments,ExpertAvatar}=createExpertGallery(y,h,SkillCategoryStrip);
+window.reportExperts=Object.freeze({expertById,judge});
+const ExpertChip=createExpertChip(h,ExpertAvatar);
+const ExpertDetails=createExpertDetails(y,h,ExpertAvatar);
+function SkillCategoryStrip({strip, children, label="技能分类"}) {
   y.useLayoutEffect(()=>{
     const el=strip.current;
     function updateEdges(){
@@ -393,7 +403,7 @@ function SkillCategoryStrip({strip, children}) {
     el.addEventListener("scroll",updateEdges,{passive:true});
     return ()=>{observer.disconnect();el.removeEventListener("scroll",updateEdges);};
   },[]);
-  return h.jsx("div",{className:"skill-category-strip",ref:strip,role:"group","aria-label":"技能分类","data-node-id":"7:75",children});
+  return h.jsx("div",{className:"skill-category-strip",ref:strip,role:"group","aria-label":label,"data-node-id":"7:75",children});
 }
 function WorkbenchModelPane() {
   const host=y.useRef(null);
@@ -414,7 +424,7 @@ function WritingToolIcon({name}) {
     width:20,height:20,alt:"",draggable:false
   });
 }
-function tO({templateUI,onAction:t,prompt:n,setPrompt:r,model:o,modelRequired,project:c,projectMode:m,collapsed:v,closedGroups:b,selectedReport:g,resourceFeedback:x,generatedReport:S,background:C,renderDropdown:z,renderComposer:E,projectTree:T,generating:A,mobile:R,sessionHeader,outlineActive,libraryPage,libraryContent,workflowActive:M=!1,renderTokens,referenceStrip,hasReferences,researchControls,composerAddMenu,domainTags,sendingResearch}){const _=w6();
+function tO({templateUI,onAction:t,prompt:n,setPrompt:r,model:o,modelRequired,project:c,projectMode:m,collapsed:v,closedGroups:b,selectedReport:g,resourceFeedback:x,generatedReport:S,background:C,renderDropdown:z,renderComposer:E,projectTree:T,generating:A,mobile:R,sessionHeader,outlineActive,libraryPage,libraryContent,workflowActive:M=!1,renderTokens,referenceStrip,hasReferences,researchControls,composerAddMenu,sendingResearch}){const _=w6();
 const workflowOrLibrary = M || Boolean(libraryPage);
   const dockedClarification = M && !sessionHeader && !libraryPage;
   const paneRef=y.useRef(null);
@@ -425,6 +435,30 @@ const workflowOrLibrary = M || Boolean(libraryPage);
     pane.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
   }
   const templateSurface=!libraryPage && !M;
+  const [expertsInView,setExpertsInView]=y.useState(false);
+  const [expertJump,jumpToExperts]=y.useReducer(n=>n+1,0);
+  const lastJump=y.useRef(0);
+  y.useLayoutEffect(()=>{
+    const pane=paneRef.current, heading=pane?.querySelector(".expert-heading");
+    if(!templateSurface || !heading) {setExpertsInView(false);return;}
+    const update=()=>setExpertsInView(pane.scrollTop>0 &&
+      heading.getBoundingClientRect().top<pane.getBoundingClientRect().bottom);
+    if(lastJump.current!==expertJump){
+      lastJump.current=expertJump;
+      const editor=pane.querySelector('[data-node-id="7:26"]');
+      const top=pane.getBoundingClientRect().top;
+      const target=Math.min(editor.getBoundingClientRect().top-top-20,
+        heading.getBoundingClientRect().top-top-pane.clientHeight*.52);
+      pane.scrollTop=Math.max(1,pane.scrollTop+target);
+      heading.animate([{backgroundColor:"#e8f3ff"},{backgroundColor:"transparent"}],{duration:900});
+    }
+    const observer=new ResizeObserver(update);
+    observer.observe(pane);
+    observer.observe(pane.querySelector(".writing-scroll-content"));
+    pane.addEventListener("scroll",update,{passive:true});
+    update();
+    return ()=>{observer.disconnect();pane.removeEventListener("scroll",update);};
+  },[templateSurface,expertJump]);
   y.useEffect(()=>{
     if (!templateSurface) return;
     const pane=paneRef.current;
@@ -491,7 +525,7 @@ function handleViewTabKey(event) {
   document.getElementById(sidebarId+"-"+next)?.focus();
 }
 const reviewCount=templateUI.templates.filter(item=>!item.official&&item.status==="review").length;
-const sendDisabled = !n.trim() || A || modelRequired || sendingResearch;
+const sendDisabled = !templateUI.composedText.trim() || A || modelRequired || sendingResearch;
 function sendPrompt() {
   if (!sendDisabled) t("send", "");
 }
@@ -518,7 +552,7 @@ return y.useEffect(()=>{
 ]}),h.jsxs("div",{className:"grid-cols-[max-content] grid-rows-[max-content] inline-grid leading-[0] place-items-start relative shrink-0"+(templateLayout?" template-workspace":""),"data-template-open":visiblePanel,"data-project-drawer-open":narrowSurface && projectListOpen,"data-node-id":"1:67",children:[h.jsx("div",{className:"bg-[rgba(255,255,255,0.48)] border-[#e5e6eb] border-r border-solid col-1 h-[839px] ml-0 mt-0 relative rounded-bl-[8px] rounded-tl-[8px] row-1 w-[1670px]","data-node-id":"1:68"}),h.jsx("div",{className:"bg-white border-[#e5e6eb] border-r border-solid col-1 h-[839px] ml-[248px] mt-0 relative rounded-[8px] row-1 w-[1422px]","data-node-id":"1:69",ref:paneRef,"aria-label":"报告创作与资源",tabIndex:0,onScroll:L=>{const I=L.currentTarget;_(I);const Y=I.querySelector(".resource-header");I.dataset.resourceSticky=String(!!(!workflowOrLibrary&&Y&&I.scrollTop>0&&Y.getBoundingClientRect().top<=I.getBoundingClientRect().top+16.5))},children:h.jsxs("div",{className:"writing-scroll-content","data-workflow-active":workflowOrLibrary,"data-library-page":libraryPage||undefined,"data-session-pane":sessionHeader && !libraryPage ? true : undefined,"data-docked-clarification":dockedClarification||undefined,children:[
 
   libraryPage==="models" && h.jsx(WorkbenchModelPane,{}),
-  (libraryPage==="knowledge" || libraryPage==="metrics" || libraryPage==="templates") && h.jsxs("section",{className:"workbench-library-view strategy-library-view","aria-label":libraryTitles[libraryPage],children:[
+  (libraryPage==="knowledge" || libraryPage==="metrics" || libraryPage==="templates" || libraryPage==="skills") && h.jsxs("section",{className:"workbench-library-view strategy-library-view","aria-label":libraryTitles[libraryPage],children:[
    libraryPage==="metrics" && h.jsx("h1",{className:"strategy-library-title",children:libraryTitles[libraryPage]}),libraryContent
  ]},libraryPage),dockedClarification && h.jsxs("div", {
     className: "clarification-workspace",
@@ -528,15 +562,15 @@ return y.useEffect(()=>{
     ]
   }),h.jsx("div",{id:"home-workflow-slot",className:"home-workflow-slot"}),C,h.jsxs("div",{className:"absolute content-stretch flex flex-col gap-[28px] items-start leading-[0] left-[780px] top-[228px] w-[800px]","data-node-id":"1:270",children:[h.jsx("div",{className:"grid-rows-[max-content] inline-grid place-items-start relative shrink-0 w-full","data-node-id":"1:76",children:h.jsxs("div",{className:"[word-break:break-word] col-1 content-stretch flex flex-col gap-[8px] items-center justify-center ml-0 mt-0 not-italic relative row-1 w-full whitespace-nowrap","data-node-id":"1:77",children:[h.jsxs("p",{className:"font-medium leading-[0] relative shrink-0 text-[#1d2129] text-[0px]","data-node-id":"1:78",children:[h.jsx("span",{className:"leading-[28px] text-[20px]",children:"让每一项战略判断，都有"}),h.jsx(y6,{})]}),h.jsx("p",{className:"font-normal leading-[22px] relative shrink-0 text-[#86909c] text-[14px]","data-node-id":"1:79",children:"整合权威数据、系统分析结论与专业方法，支持可追溯、可审阅的战略报告创作"})]})}),h.jsx("div",{className:"grid-cols-[max-content] grid-rows-[max-content] inline-grid place-items-start relative shrink-0","data-node-id":"1:269",children:h.jsxs("div",{className:"bg-[#f2f3f5] col-1 content-stretch flex flex-col gap-[6px] items-start ml-0 mt-0 pb-[4px] pt-[6px] px-[4px] relative rounded-[16px] row-1 w-[800px]","data-node-id":"7:26",children:[z("project",h.jsxs("button",{type:"button",className:"content-stretch flex gap-[8px] items-center px-[8px] py-[3px] relative rounded-[8px] shrink-0","data-node-id":"1:260",children:[h.jsx("div",{className:"relative shrink-0 size-[20px]","data-node-id":"1:261","data-name":"文件夹",children:h.jsx("img",{alt:"",className:"project-folder-image",src:Lw})}),h.jsx("div",{className:"[word-break:break-word] flex flex-col font-normal justify-center not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:267",children:h.jsx("p",{className:"leading-[22px]",children:c})})]})),h.jsx("div",{className:"grid-cols-[max-content] grid-rows-[max-content] inline-grid place-items-start relative shrink-0","data-node-id":"1:304",children:E(h.jsxs("div",{className:"bg-white border border-[#e5e6eb] border-solid col-1 content-stretch flex flex-col h-[128px] items-start justify-between ml-0 mt-0 p-[12px] relative rounded-[12px] row-1 w-[792px]","data-node-id":"7:25",children:[h.jsx(ComposerDropZone,{onTemplate:file=>templateUI.openUpload(file,"composer"),
       onAttachments:templateUI.attachFiles,notify:templateUI.notify}),h.jsx(TemplateEntry,{
-      template:templateUI.template,prompt:n,setPrompt:r,skills:renderTokens,references:referenceStrip,
+      expertModel:templateUI.expertModel,template:templateUI.template,prompt:n,setPrompt:r,skills:renderTokens,references:referenceStrip,
       flightFrom:templateUI.flightFrom,
       onSend:sendPrompt,onOpenTemplates:()=>{
         templateUI.toggle(true);
         requestAnimationFrame(()=>paneRef.current?.closest(".template-workspace")?.querySelector(".rt-search input")?.focus({preventScroll:true}));
       },onShowTemplates:()=>templateUI.dispatch({type:"OPEN_PANEL"}),
       onCancel:templateUI.cancel,
-      placeholder:!n.length&&!renderTokens.length&&!domainTags.length&&!hasReferences?"示例：分析深圳低空经济产业链现状，识别未来三年值得重点布局的方向，并提出产业培育建议":undefined
-    }),h.jsxs("div",{className:"content-stretch flex items-center justify-between relative shrink-0 w-[768px]","data-node-id":"1:334",children:[h.jsxs("div",{className:"content-stretch flex gap-[16px] items-center relative shrink-0","data-node-id":"1:333",children:[researchControls,h.jsxs("div",{className:"composer-pick-tools",children:[composerAddMenu,z("skills",h.jsxs("button",{type:"button","aria-label":renderTokens.length?"技能，已选 "+renderTokens.length+" 个":"技能",className:"content-stretch flex gap-[4px] items-center px-[4px] py-[3px] relative rounded-[8px] shrink-0","data-node-id":"1:324",children:[h.jsx("div",{className:"relative shrink-0 size-[16px]","data-node-id":"4:26","data-name":"技能图标",children:h.jsx("div",{className:"absolute left-0 size-[16px] top-0","data-node-id":"6:26","data-name":"Skill · 拼图",children:h.jsx("div",{className:"absolute left-0 overflow-clip size-[16px] top-0","data-node-id":"6:100","data-name":"Frame",children:h.jsx("div",{className:"absolute inset-[13.75%]","data-node-id":"6:101","data-name":"skill-puzzle",children:h.jsx("div",{className:"absolute inset-[-5.17%]",children:h.jsx("img",{alt:"",className:"block max-w-none size-full",src:ZN})})})})})}),h.jsx("div",{className:"[word-break:break-word] flex flex-col font-normal justify-center leading-[0] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:320",children:h.jsx("p",{className:"leading-[22px]",children:renderTokens.length?"技能·"+renderTokens.length:"技能"})})]})),domainTags.length>0 && h.jsx("div",{className:"composer-domain-tags",role:"group","aria-label":"已选专注领域",children:domainTags}),h.jsx(TemplateSwitch,{enabled:templateUI.draft.tplMode,onToggle:templateUI.toggle})]})]}),h.jsxs("div",{className:"content-stretch flex gap-[16px] items-center relative shrink-0","data-node-id":"1:313",children:[h.jsxs("button",{type:"button",onClick:sendPrompt,"aria-label":"发送报告需求",title:sendingResearch?"正在处理资料，请稍候":undefined,disabled:sendDisabled,className:"grid-cols-[max-content] grid-rows-[max-content] inline-grid leading-[0] place-items-start relative shrink-0","data-node-id":"7:43",children:[h.jsx("div",{className:"bg-[#2a2a2a] col-1 ml-0 mt-0 relative rounded-[8px] row-1 size-[28px]","data-node-id":"1:317"}),h.jsx("div",{className:"col-1 ml-[6px] mt-[6px] relative row-1 size-[16px]","data-node-id":"8:52","data-name":"发送 / 向上箭头",children:h.jsx("div",{className:"absolute left-0 overflow-clip size-[16px] top-0","data-node-id":"8:78","data-name":"Frame",children:h.jsx("div",{className:"absolute inset-[12.5%_18.75%]","data-node-id":"8:81","data-name":"upward-arrow",children:h.jsx("div",{className:"absolute inset-[-6.67%_-8%]",children:h.jsx("img",{alt:"",className:"block max-w-none size-full",src:JN})})})})})]})]})]}) ]}))})]})})]}),h.jsx("div",{className:"skill-gallery flex flex-col items-start","data-node-id":"7:100",children:x})]})}),h.jsx("div",{id:"home-workflow-toolbar",className:"home-workflow-toolbar","data-visible":M}),templateSurface && h.jsx(TemplatePanel,{model:templateUI,onApply:templateUI.apply,onCancel:templateUI.cancel}),
+      placeholder:!n.length&&!renderTokens.length&&!hasReferences?"示例：分析深圳低空经济产业链现状，识别未来三年值得重点布局的方向，并提出产业培育建议":undefined
+    }),h.jsxs("div",{className:"content-stretch flex items-center justify-between relative shrink-0 w-[768px]","data-node-id":"1:334",children:[h.jsxs("div",{className:"content-stretch flex gap-[16px] items-center relative shrink-0","data-node-id":"1:333",children:[researchControls,h.jsxs("div",{className:"composer-pick-tools",children:[composerAddMenu,templateUI.expertChip]})]}),h.jsxs("div",{className:"content-stretch flex gap-[16px] items-center relative shrink-0","data-node-id":"1:313",children:[h.jsxs("button",{type:"button",onClick:sendPrompt,"aria-label":"发送报告需求",title:sendingResearch?"正在处理资料，请稍候":undefined,disabled:sendDisabled,className:"grid-cols-[max-content] grid-rows-[max-content] inline-grid leading-[0] place-items-start relative shrink-0","data-node-id":"7:43",children:[h.jsx("div",{className:"bg-[#2a2a2a] col-1 ml-0 mt-0 relative rounded-[8px] row-1 size-[28px]","data-node-id":"1:317"}),h.jsx("div",{className:"col-1 ml-[6px] mt-[6px] relative row-1 size-[16px]","data-node-id":"8:52","data-name":"发送 / 向上箭头",children:h.jsx("div",{className:"absolute left-0 overflow-clip size-[16px] top-0","data-node-id":"8:78","data-name":"Frame",children:h.jsx("div",{className:"absolute inset-[12.5%_18.75%]","data-node-id":"8:81","data-name":"upward-arrow",children:h.jsx("div",{className:"absolute inset-[-6.67%_-8%]",children:h.jsx("img",{alt:"",className:"block max-w-none size-full",src:JN})})})})})]})]})]}) ]}))})]})})]}),h.jsx("div",{className:"skill-gallery flex flex-col items-start","data-node-id":"7:100",children:x})]})}),h.jsx("div",{id:"home-workflow-toolbar",className:"home-workflow-toolbar","data-visible":M}),templateSurface && h.jsx(TemplatePanel,{model:templateUI,onApply:templateUI.apply,onCancel:templateUI.cancel}),
   templateSurface && h.jsx("button",{
     type:"button",className:"skill-back-to-top",title:"返回顶部","aria-label":"返回顶部",onClick:scrollToWritingTop,
     children:h.jsx("svg",{width:20,height:20,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",
@@ -574,7 +608,15 @@ return y.useEffect(()=>{
    ]}),
    h.jsxs("button",{type:"button",className:"writing-library-link","aria-current":libraryPage==="templates"?"page":undefined,
      onClick:templateUI.openLibrary,children:[h.jsx(WritingToolIcon,{name:"templates"}),"模板库",
-       reviewCount>0 && h.jsx("span",{className:"rt-sidebar-pending","aria-label":reviewCount+" 个模板待确认",children:reviewCount})]})
+       reviewCount>0 && h.jsx("span",{className:"rt-sidebar-pending","aria-label":reviewCount+" 个模板待确认",children:reviewCount})]}),
+   h.jsxs("button",{type:"button",className:"writing-library-link","aria-current":libraryPage==="skills"?"page":undefined,
+     onClick:()=>t("openLibrary","skills"),children:[h.jsx(WritingToolIcon,{name:"skills"}),"技能广场"]}),
+   h.jsxs("button",{type:"button",className:"writing-library-link","aria-current":templateSurface && expertsInView?"page":undefined,
+     onClick:()=>{
+       if(narrowSurface && projectListOpen) templateUI.dispatch({type:"TOGGLE_PROJECT_DRAWER"});
+       if(!templateSurface) t("returnToComposer");
+       jumpToExperts();
+     },children:[h.jsx(WritingToolIcon,{name:"experts"}),"召唤专家"]})
   ]})
  ]})]})]}),h.jsxs("header",{className:"absolute content-stretch flex items-center justify-between left-0 px-[16px] top-0 w-[1920px]","data-node-id":"1:162",children:[h.jsxs("div",{className:"content-stretch flex gap-[16px] h-[56px] items-center relative shrink-0","data-node-id":"1:163",children:[h.jsxs("div",{className:"content-stretch flex gap-[8px] h-full items-center px-[2px] py-[6px] relative shrink-0","data-node-id":"1:164",children:[h.jsx("div",{className:"relative shrink-0 size-[28px]","data-node-id":"1:165","data-name":"image 1",children:h.jsx("img",{alt:"",className:"absolute inset-0 max-w-none object-cover pointer-events-none size-full",src:BN})}),h.jsx("div",{className:"content-stretch flex flex-col items-start justify-center relative shrink-0","data-node-id":"1:166",children:h.jsx("p",{className:"[word-break:break-word] font-medium leading-[24px] not-italic relative shrink-0 text-[#1d2129] text-[16px] w-full","data-node-id":"1:167",children:"深圳国际科技信息中心"})})]}),h.jsxs("nav",{className:"content-stretch flex gap-[4px] h-full items-center relative shrink-0 w-[584px]","data-node-id":"1:168",children:[h.jsx("button",{type:"button",onClick:()=>t("navigation","首页"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:169",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:170",children:"首页"})}),h.jsx("button",{type:"button",onClick:()=>t("navigation","科学研究"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:171",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:172",children:"科学研究"})}),h.jsx("button",{type:"button",onClick:()=>t("navigation","未来教育"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:173",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:174",children:"未来教育"})}),h.jsx("button",{type:"button",onClick:()=>t("navigation","科技评价"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:175",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:176",children:"科技评价"})}),h.jsxs("button",{type:"button",onClick:()=>t("navigation","战略咨询"),className:"bg-gradient-to-b content-stretch flex flex-col from-[rgba(255,255,255,0.24)] gap-[4px] h-full items-center justify-center px-[8px] py-[9px] relative shrink-0 to-white w-[88px]","data-node-id":"1:177",children:[h.jsx("p",{className:"[word-break:break-word] font-medium leading-[22px] min-w-full not-italic relative shrink-0 text-[#165dff] text-[14px] text-center w-[min-content]","data-node-id":"1:178",children:"战略咨询"}),h.jsx("div",{className:"absolute bg-white h-[4px] left-0 top-0 w-[88px]","data-node-id":"1:179"})]}),h.jsx("button",{type:"button",onClick:()=>t("navigation","应用管理"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:180",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:181",children:"应用管理"})}),h.jsx("button",{type:"button",onClick:()=>t("navigation","集群服务"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:182",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:183",children:"集群服务"})})]})]}),h.jsx("div",{className:"flex flex-row items-center self-stretch","data-node-id":"1:184",children:h.jsxs("div",{className:"content-stretch flex gap-[16px] h-full items-center relative shrink-0",children:[h.jsxs("div",{className:"content-stretch flex items-center relative shrink-0","data-node-id":"1:185",children:[h.jsxs("button",{type:"button",onClick:()=>t("utility","工作台"),className:"content-stretch flex gap-[4px] items-center justify-center px-[11px] py-[6px] relative rounded-[22px] shrink-0","data-node-id":"1:186",children:[h.jsx("div",{className:"relative shrink-0 size-[20px]","data-node-id":"1:187",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:YN})}),h.jsx("p",{className:"[word-break:break-word] font-normal leading-[20px] not-italic relative shrink-0 text-[#4e5969] text-[14px] text-center whitespace-nowrap","data-node-id":"1:194",children:"工作台"})]}),h.jsxs("button",{type:"button",onClick:()=>t("utility","待办中心"),className:"content-stretch flex gap-[4px] items-center px-[11px] py-[6px] relative rounded-[22px] shrink-0","data-node-id":"1:195",children:[h.jsx("div",{className:"relative shrink-0 size-[20px]","data-node-id":"1:196","data-name":"待办清单",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:XN})}),h.jsx("p",{className:"[word-break:break-word] font-normal leading-[20px] not-italic relative shrink-0 text-[#4e5969] text-[14px] text-center whitespace-nowrap","data-node-id":"1:203",children:"待办中心"})]}),h.jsxs("button",{type:"button",onClick:()=>t("utility","消息中心"),className:"content-stretch flex gap-[4px] items-center px-[11px] py-[6px] relative rounded-[22px] shrink-0","data-node-id":"1:204",children:[h.jsx("div",{className:"overflow-clip relative shrink-0 size-[20px]","data-node-id":"1:205","data-name":"图标资产/导航/消息中心",children:h.jsx("div",{className:"absolute inset-[10%_19.42%_11.14%_20%]","data-node-id":"I1:205;931:28","data-name":"Group",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:FN})})}),h.jsx("p",{className:"[word-break:break-word] font-normal leading-[20px] not-italic relative shrink-0 text-[#4e5969] text-[14px] text-center whitespace-nowrap","data-node-id":"1:206",children:"消息中心"})]})]}),h.jsxs("button",{type:"button",onClick:()=>t("utility","李科"),className:"bg-[rgba(255,255,255,0.48)] content-stretch flex gap-[8px] items-center pl-[4px] pr-[8px] py-[4px] relative rounded-[30px] shrink-0","data-node-id":"1:207",children:[h.jsx("div",{className:"content-stretch flex items-center relative shrink-0","data-node-id":"1:208",children:h.jsxs("div",{className:"content-stretch flex gap-[6px] items-center relative shrink-0","data-node-id":"1:209",children:[h.jsxs("div",{className:"grid-cols-[max-content] grid-rows-[max-content] inline-grid leading-[0] place-items-start relative shrink-0","data-node-id":"1:210",children:[h.jsx("div",{className:"col-1 ml-0 mt-0 relative row-1 size-[32px]","data-node-id":"1:211",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:GN})}),h.jsxs("div",{className:"col-1 grid-cols-[max-content] grid-rows-[max-content] inline-grid ml-0 mt-0 place-items-start relative row-1","data-node-id":"1:212",children:[h.jsx("div",{className:"col-1 ml-0 mt-0 relative row-1 size-[32px]","data-node-id":"1:213",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:qN})}),h.jsx("div",{className:"col-1 grid-cols-[max-content] grid-rows-[max-content] inline-grid ml-[9px] mt-[5px] place-items-start relative row-1","data-node-id":"1:214",children:h.jsx("p",{className:"[word-break:break-word] col-1 font-medium leading-[22px] ml-0 mt-0 not-italic relative row-1 text-[14px] text-white whitespace-nowrap","data-node-id":"1:215",children:"李"})})]})]}),h.jsx("div",{className:"content-stretch flex items-center relative shrink-0","data-node-id":"1:216",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:217",children:"李科"})})]})}),h.jsx("div",{className:"relative shrink-0 size-[12px]","data-node-id":"1:218","data-name":"direction/caret-down",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:KN})})]})]})})]})]})}function Nm({value:t,label:n,focusable:r=!0}){const o=Math.min(100,Math.max(0,t));return h.jsxs("span",{className:"progress-indicator",role:"progressbar",tabIndex:r?0:void 0,"aria-label":n,"aria-valuemin":0,"aria-valuemax":100,"aria-valuenow":o,"aria-valuetext":`${o}%`,children:[h.jsx("span",{className:"report-progress-ring","aria-hidden":"true",style:{background:`conic-gradient(var(--color-primary) ${o}%, #c8d9ff 0)`}}),h.jsxs("span",{className:"progress-tooltip","aria-hidden":"true",children:["生成进度 ",o,"%"]})]})}const r4=8,Om=4,nO=2.2,aO=`#version 300 es
 in vec2 aPosition;
@@ -1679,136 +1721,6 @@ ${k}
 ${Zc(n)}
 `}const md=new Set;let cl=null,ag=0;const O9=1e3/30-2,k9=Math.PI*2;function V5(t){return(1-Math.cos(k9*t))/2}function qC(t){if(cl=requestAnimationFrame(qC),t-ag<O9)return;ag=t;const n=t/1e3;md.forEach(({el:r,config:o})=>{for(const l of o.oscillators){const c=(n-l.delay)/l.period,u=l.a+(l.b-l.a)*V5(c);r.style.setProperty(l.prop,l.unit==="px"?`${u.toFixed(2)}px`:u.toFixed(4))}if(o.hue){const{prop:l,range:c,period:u,continuous:d}=o.hue,m=d?n/u%1*c:-c+2*c*V5(n/u);r.style.setProperty(l,`${m.toFixed(2)}deg`)}})}function D9(){cl==null&&(ag=0,cl=requestAnimationFrame(qC))}function _9(){md.size===0&&cl!=null&&(cancelAnimationFrame(cl),cl=null)}function $9(t,n){const r={el:t,config:n};return md.add(r),D9(),()=>{md.delete(r),_9()}}function L9(){const[t,n]=y.useState(()=>typeof window>"u"||window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");return y.useEffect(()=>{if(typeof window>"u")return;const r=window.matchMedia("(prefers-color-scheme: dark)"),o=l=>{n(l.matches?"dark":"light")};return r.addEventListener("change",o),()=>r.removeEventListener("change",o)},[]),t}function P9(t,n){return t==="auto"?n:t}const KC=y.forwardRef(function({children:t,size:n="md",colorVariant:r="colorful",theme:o="dark",staticColors:l=!1,duration:c,active:u=!0,borderRadius:d,brightness:m,saturation:v,hueRange:b=30,glowSize:g=1,strength:x=1,className:S,style:C,css:z,onActivate:E,onDeactivate:T,onAnimationEnd:A,...R},M){const N=y.useId().replace(/:/g,"-"),D=L9(),k=y.useRef(null),[_,L]=y.useState(u),[I,Y]=y.useState(!1),[U,de]=y.useState(!0),[me,ue]=y.useState(null),[X,le]=y.useState({x:1,y:1});y.useEffect(()=>{if(d!=null)return;const ye=k.current;if(!ye)return;const Se=()=>{const ne=ye.firstElementChild;if(!ne)return;const ze=getComputedStyle(ne),Ne=parseFloat(ze.borderTopLeftRadius);!isNaN(Ne)&&Ne>0&&ue(Ne)};Se();const F=new MutationObserver(Se);return F.observe(ye,{childList:!0,subtree:!1}),()=>F.disconnect()},[d,t]),y.useEffect(()=>{u&&!_&&!I?L(!0):!u&&_&&!I&&Y(!0)},[u,_,I]),y.useEffect(()=>{const ye=k.current;if(!ye||typeof IntersectionObserver>"u")return;const Se=new IntersectionObserver(F=>{for(const ne of F)de(ne.isIntersecting)},{rootMargin:"256px"});return Se.observe(ye),()=>Se.disconnect()},[]),y.useEffect(()=>{if(n!=="pulse-outside"){le({x:1,y:1});return}const ye=k.current;if(!ye)return;const Se=350,F=140,ne=.35,ze=4,Ne=ut=>Math.max(ne,Math.min(ze,ut)),St=()=>{const ut=ye.firstElementChild;if(!ut)return;const Vt=ut.getBoundingClientRect();if(!Vt.width||!Vt.height)return;const Jt=+Ne(Vt.width/Se).toFixed(3),Vn=+Ne(Vt.height/F).toFixed(3);le(An=>An.x===Jt&&An.y===Vn?An:{x:Jt,y:Vn})};if(St(),typeof ResizeObserver>"u")return;const Mt=ye.firstElementChild;if(!Mt)return;const Rt=new ResizeObserver(St);return Rt.observe(Mt),()=>Rt.disconnect()},[n,t]);const Q=y.useCallback(ye=>{const Se=ye.animationName;Se.includes("fade-out")?(L(!1),Y(!1),T==null||T()):Se.includes("fade-in")&&(E==null||E()),A==null||A(ye)},[E,T,A]),ce=P9(o,D),ee=o9[n][ce],xe=r9[n],oe=n==="pulse-inner"||n==="pulse-outside",Be=d??me??xe.borderRadius,O=c??(n==="line"?3.1:oe?2.3:1.96),Z=v??ee.saturation,J=m??ee.brightness??1.3,re=n==="line"?Math.min(b,13):b,Ce=r==="mono"?!0:l,Me=y.useMemo(()=>z9({id:N,borderRadius:Be,borderWidth:xe.borderWidth,duration:O,strokeOpacity:ee.strokeOpacity,innerOpacity:ee.innerOpacity,bloomOpacity:ee.bloomOpacity,innerShadow:ee.innerShadow,size:n,colorVariant:r,staticColors:Ce,brightness:J,saturation:Z,hueRange:re,theme:ce,hairlineOpacity:ee.hairlineOpacity,glowSize:g}),[N,Be,xe.borderWidth,O,ee.strokeOpacity,ee.innerOpacity,ee.bloomOpacity,ee.innerShadow,ee.hairlineOpacity,n,r,Ce,J,Z,re,g,ce]),se=y.useMemo(()=>oe?E9(n,ce,O,re,Ce,N):null,[oe,n,ce,O,re,Ce,N]);y.useEffect(()=>{var ye;if(!se||!(_||I)||!U)return;const Se=k.current;if(Se&&!(typeof window<"u"&&(ye=window.matchMedia)!=null&&ye.call(window,"(prefers-reduced-motion: reduce)").matches))return $9(Se,se)},[se,_,I,U]);const ve=y.useCallback(ye=>{k.current=ye,typeof M=="function"?M(ye):M&&(M.current=ye)},[M]),be={...C??{},"--beam-strength":Math.max(0,Math.min(1,x)),...n==="pulse-outside"?{"--pulse-glow-sx":X.x,"--pulse-glow-sy":X.y}:{}};return h.jsxs(h.Fragment,{children:[h.jsx("style",{children:z?`${Me}
 ${z.split("{id}").join(N)}`:Me}),h.jsxs("div",{...R,ref:ve,"data-beam":N,"data-active":_&&!I?"":void 0,"data-fading":I?"":void 0,"data-paused":_&&!I&&!U?"":void 0,className:S,style:be,onAnimationEnd:Q,children:[t,h.jsx("div",{"data-beam-bloom":!0})]})]})});function I9({children:t,disabled:n=!1}){const[r,o]=y.useState(!1),l=y.useRef(null),c=UC();return y.useEffect(()=>{const u=d=>{var v,b;const m=d.target;if((v=l.current)!=null&&v.contains(m)){o(!0);return}m!=null&&m.closest('[data-slot="dropdown-menu-content"]')&&((b=l.current)!=null&&b.querySelector('[data-state="open"]'))||o(!1)};return document.addEventListener("pointerdown",u,!0),()=>document.removeEventListener("pointerdown",u,!0)},[]),h.jsx("div",{ref:l,className:"composer-beam-controller",onFocusCapture:()=>o(!0),onBlurCapture:u=>{!u.currentTarget.contains(u.relatedTarget)&&!u.currentTarget.querySelector('[data-state="open"]')&&o(!1)},children:h.jsx(KC,{className:"composer-beam",size:"md",colorVariant:"colorful",strength:.7,theme:"light",active:r&&!n&&!c,children:t})})}function Kd(t,n){if(t==null)return{};var r={},o=Object.keys(t),l,c;for(c=0;c<o.length;c++)l=o[c],!(n.indexOf(l)>=0)&&(r[l]=t[l]);return r}var H9=["color"],V9=y.forwardRef(function(t,n){var r=t.color,o=r===void 0?"currentColor":r,l=Kd(t,H9);return y.createElement("svg",Object.assign({width:"15",height:"15",viewBox:"0 0 15 15",fill:"none",xmlns:"http://www.w3.org/2000/svg"},l,{ref:n}),y.createElement("path",{d:"M11.4669 3.72684C11.7558 3.91574 11.8369 4.30308 11.648 4.59198L7.39799 11.092C7.29783 11.2452 7.13556 11.3467 6.95402 11.3699C6.77247 11.3931 6.58989 11.3355 6.45446 11.2124L3.70446 8.71241C3.44905 8.48022 3.43023 8.08494 3.66242 7.82953C3.89461 7.57412 4.28989 7.55529 4.5453 7.78749L6.75292 9.79441L10.6018 3.90792C10.7907 3.61902 11.178 3.53795 11.4669 3.72684Z",fill:o,fillRule:"evenodd",clipRule:"evenodd"}))}),B9=["color"],U9=y.forwardRef(function(t,n){var r=t.color,o=r===void 0?"currentColor":r,l=Kd(t,B9);return y.createElement("svg",Object.assign({width:"15",height:"15",viewBox:"0 0 15 15",fill:"none",xmlns:"http://www.w3.org/2000/svg"},l,{ref:n}),y.createElement("path",{d:"M6.1584 3.13508C6.35985 2.94621 6.67627 2.95642 6.86514 3.15788L10.6151 7.15788C10.7954 7.3502 10.7954 7.64949 10.6151 7.84182L6.86514 11.8418C6.67627 12.0433 6.35985 12.0535 6.1584 11.8646C5.95694 11.6757 5.94673 11.3593 6.1356 11.1579L9.565 7.49985L6.1356 3.84182C5.94673 3.64036 5.95694 3.32394 6.1584 3.13508Z",fill:o,fillRule:"evenodd",clipRule:"evenodd"}))}),Y9=["color"],X9=y.forwardRef(function(t,n){var r=t.color,o=r===void 0?"currentColor":r,l=Kd(t,Y9);return y.createElement("svg",Object.assign({width:"15",height:"15",viewBox:"0 0 15 15",fill:"none",xmlns:"http://www.w3.org/2000/svg"},l,{ref:n}),y.createElement("path",{d:"M11.7816 4.03157C12.0062 3.80702 12.0062 3.44295 11.7816 3.2184C11.5571 2.99385 11.193 2.99385 10.9685 3.2184L7.50005 6.68682L4.03164 3.2184C3.80708 2.99385 3.44301 2.99385 3.21846 3.2184C2.99391 3.44295 2.99391 3.80702 3.21846 4.03157L6.68688 7.49999L3.21846 10.9684C2.99391 11.193 2.99391 11.557 3.21846 11.7816C3.44301 12.0061 3.80708 12.0061 4.03164 11.7816L7.50005 8.31316L10.9685 11.7816C11.193 12.0061 11.5571 12.0061 11.7816 11.7816C12.0062 11.557 12.0062 11.193 11.7816 10.9684L8.31322 7.49999L11.7816 4.03157Z",fill:o,fillRule:"evenodd",clipRule:"evenodd"}))}),F9=["color"],G9=y.forwardRef(function(t,n){var r=t.color,o=r===void 0?"currentColor":r,l=Kd(t,F9);return y.createElement("svg",Object.assign({width:"15",height:"15",viewBox:"0 0 15 15",fill:"none",xmlns:"http://www.w3.org/2000/svg"},l,{ref:n}),y.createElement("path",{d:"M8 2.75C8 2.47386 7.77614 2.25 7.5 2.25C7.22386 2.25 7 2.47386 7 2.75V7H2.75C2.47386 7 2.25 7.22386 2.25 7.5C2.25 7.77614 2.47386 8 2.75 8H7V12.25C7 12.5261 7.22386 12.75 7.5 12.75C7.77614 12.75 8 12.5261 8 12.25V8H12.25C12.5261 8 12.75 7.77614 12.75 7.5C12.75 7.22386 12.5261 7 12.25 7H8V2.75Z",fill:o,fillRule:"evenodd",clipRule:"evenodd"}))});function WC({...t}){return h.jsx(I8,{"data-slot":"dropdown-menu",...t})}function q9({...t}){return h.jsx(R3,{"data-slot":"dropdown-menu-portal",...t})}function ZC({...t}){return h.jsx(V8,{"data-slot":"dropdown-menu-trigger",...t})}function QC({className:t,sideOffset:n=4,portalContainer,...r}){return h.jsx(R3,{container:portalContainer,children:h.jsx(U8,{"data-slot":"dropdown-menu-content",sideOffset:n,className:Ve("z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",t),...r})})}function _r({...t}){return h.jsx(Y8,{"data-slot":"dropdown-menu-group",...t})}function ul({className:t,inset:n,variant:r="default",...o}){return h.jsx(F8,{"data-slot":"dropdown-menu-item","data-inset":n,"data-variant":r,className:Ve("relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-8 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground data-[variant=destructive]:*:[svg]:text-destructive!",t),...o})}function K9({className:t,children:n,checked:r,...o}){return h.jsxs(G8,{"data-slot":"dropdown-menu-checkbox-item",className:Ve("relative flex cursor-default items-center gap-2 rounded-sm py-1.5 pr-2 pl-8 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",t),checked:r,...o,children:[h.jsx("span",{className:"pointer-events-none absolute left-2 flex size-3.5 items-center justify-center",children:h.jsx(W8,{children:h.jsx(V9,{className:"size-4"})})}),n]})}function B5({...t}){return h.jsx(q8,{"data-slot":"dropdown-menu-radio-group",...t})}function Zh({className:t,children:n,...r}){return h.jsx(K8,{"data-slot":"dropdown-menu-radio-item",className:Ve("relative flex cursor-default items-center gap-2 rounded-sm py-1.5 px-2 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",t),...r,children:n})}function W9({className:t,inset:n,...r}){return h.jsx(X8,{"data-slot":"dropdown-menu-label","data-inset":n,className:Ve("px-2 py-1.5 text-sm font-medium data-[inset]:pl-8",t),...r})}function Kf({className:t,...n}){return h.jsx(Z8,{"data-slot":"dropdown-menu-separator",className:Ve("-mx-1 my-1 h-px bg-border",t),...n})}function Z9({...t}){return h.jsx(Q8,{"data-slot":"dropdown-menu-sub",...t})}function Q9({className:t,inset:n,children:r,...o}){return h.jsxs(J8,{"data-slot":"dropdown-menu-sub-trigger","data-inset":n,className:Ve("flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-[inset]:pl-8 data-[state=open]:bg-accent data-[state=open]:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",t),...o,children:[r,h.jsx(U9,{className:"ml-auto size-4"})]})}function J9({className:t,...n}){return h.jsx(ej,{"data-slot":"dropdown-menu-sub-content",className:Ve("z-50 min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",t),...n})}function JC({className:t,type:n,...r}){return h.jsx("input",{type:n,"data-slot":"input",className:Ve("h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/30","focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50","aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",t),...r})}function eT(t){var n,r,o="";if(typeof t=="string"||typeof t=="number")o+=t;else if(typeof t=="object")if(Array.isArray(t)){var l=t.length;for(n=0;n<l;n++)t[n]&&(r=eT(t[n]))&&(o&&(o+=" "),o+=r)}else for(r in t)t[r]&&(o&&(o+=" "),o+=r);return o}function e$(){for(var t,n,r=0,o="",l=arguments.length;r<l;r++)(t=arguments[r])&&(n=eT(t))&&(o&&(o+=" "),o+=n);return o}const U5=t=>typeof t=="boolean"?`${t}`:t===0?"0":t,Y5=e$,z1=(t,n)=>r=>{var o;if((n==null?void 0:n.variants)==null)return Y5(t,r==null?void 0:r.class,r==null?void 0:r.className);const{variants:l,defaultVariants:c}=n,u=Object.keys(l).map(v=>{const b=r==null?void 0:r[v],g=c==null?void 0:c[v];if(b===null)return null;const x=U5(b)||U5(g);return l[v][x]}),d=r&&Object.entries(r).reduce((v,b)=>{let[g,x]=b;return x===void 0||(v[g]=x),v},{}),m=n==null||(o=n.compoundVariants)===null||o===void 0?void 0:o.reduce((v,b)=>{let{class:g,className:x,...S}=b;return Object.entries(S).every(C=>{let[z,E]=C;return Array.isArray(E)?E.includes({...c,...d}[z]):{...c,...d}[z]===E})?[...v,g,x]:v},[]);return Y5(t,u,m,r==null?void 0:r.class,r==null?void 0:r.className)};function t$({className:t,...n}){return h.jsx(aj,{"data-slot":"label",className:Ve("flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",t),...n})}function il({className:t,...n}){return h.jsx("div",{"data-slot":"field-group",className:Ve("group/field-group @container/field-group flex w-full flex-col gap-7 data-[slot=checkbox-group]:gap-3 [&>[data-slot=field-group]]:gap-4",t),...n})}const n$=z1("group/field flex w-full gap-3 data-[invalid=true]:text-destructive",{variants:{orientation:{vertical:["flex-col [&>*]:w-full [&>.sr-only]:w-auto"],horizontal:["flex-row items-center","[&>[data-slot=field-label]]:flex-auto","has-[>[data-slot=field-content]]:items-start has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px"],responsive:["flex-col @md/field-group:flex-row @md/field-group:items-center [&>*]:w-full @md/field-group:[&>*]:w-auto [&>.sr-only]:w-auto","@md/field-group:[&>[data-slot=field-label]]:flex-auto","@md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px"]}},defaultVariants:{orientation:"vertical"}});function kr({className:t,orientation:n="vertical",...r}){return h.jsx("div",{role:"group","data-slot":"field","data-orientation":n,className:Ve(n$({orientation:n}),t),...r})}function a$({className:t,...n}){return h.jsx("div",{"data-slot":"field-content",className:Ve("group/field-content flex flex-1 flex-col gap-1.5 leading-snug",t),...n})}function Dr({className:t,...n}){return h.jsx(t$,{"data-slot":"field-label",className:Ve("group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50","has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col has-[>[data-slot=field]]:rounded-md has-[>[data-slot=field]]:border [&>*]:data-[slot=field]:p-4","has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5 dark:has-data-[state=checked]:bg-primary/10",t),...n})}function i$({className:t,children:n,errors:r,...o}){const l=y.useMemo(()=>{var u;if(n)return n;if(!(r!=null&&r.length))return null;const c=[...new Map(r.map(d=>[d==null?void 0:d.message,d])).values()];return(c==null?void 0:c.length)==1?(u=c[0])==null?void 0:u.message:h.jsx("ul",{className:"ml-4 flex list-disc flex-col gap-1",children:c.map((d,m)=>(d==null?void 0:d.message)&&h.jsx("li",{children:d.message},m))})},[n,r]);return l?h.jsx("div",{role:"alert","data-slot":"field-error",className:Ve("text-sm font-normal text-destructive",t),...o,children:l}):null}
-function FocusDomainIcon({kind="target"}) {
-  const shapes = {
-    target: "M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
-    chip: "M7 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm3 4h4v4h-4zM9 3v3m6-3v3m-6 12v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3",
-    app: "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm-1 5h18m-13 0v9m3-5h6",
-    model: "M12 3 4 7.5l8 4.5 8-4.5L12 3ZM4 12l8 4.5 8-4.5M4 16.5l8 4.5 8-4.5",
-    atom: "M21 12a9 3.6 0 1 1-18 0 9 3.6 0 1 1 18 0Zm-4.5-7.8c1.7 1 .6 5.3-1.9 9.6s-5.7 7.4-7.2 6.5c-1.7-1-.6-5.3 1.9-9.6s5.7-7.4 7.2-6.5Zm-9 0c1.7-.9 4.7 2.1 7.2 6.5s3.6 8.6 1.9 9.6c-1.6.9-4.7-2.1-7.2-6.5S5.8 5.2 7.5 4.2Zm4.5 7.8h.01"
-  };
-  return h.jsxs("svg",{width:16,height:16,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.7,
-    strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":true,children:h.jsx("path",{d:shapes[kind]})});
-}
-
-function ComposerSkillPicker({trigger,taskSkills,onChange}) {
-  return h.jsx(ComposerChoicePicker,{trigger,selected:taskSkills,onChange,choices:M1,label:"选择任务技能",searchLabel:"搜索技能",empty:"没有匹配的技能"});
-}
-
-function ComposerChoicePicker({trigger, selected, onChange, choices, label, searchLabel, empty}) {
-  const [open,setOpen]=y.useState(false);
-  const [query,setQuery]=y.useState("");
-  const [collapsed,setCollapsed]=y.useState([]);
-  const [searchCollapsed,setSearchCollapsed]=y.useState([]);
-  const groupId=y.useId();
-  const searchRef=y.useRef(null);
-  const triggerRef=y.useRef(null);
-  const listRef=y.useRef(null);
-  // Wrapped chips should not move the menu anchor during consecutive selections.
-  y.useLayoutEffect(()=>{
-    if (!open) return;
-    const composer=triggerRef.current?.closest('[data-node-id="7:25"]');
-    if (!composer) return;
-    const height=composer.style.height;
-    composer.style.height=composer.getBoundingClientRect().height+"px";
-    composer.dataset.choosingComposerOptions="";
-    return ()=>{composer.style.height=height;delete composer.dataset.choosingComposerOptions;};
-  },[open]);
-  const term=query.trim().toLocaleLowerCase();
-  const matches=choices.filter(choice=>[choice.name,choice.parent,choice.category,choice.creator,choice.description,...(choice.tags || [])]
-    .join(" ").toLocaleLowerCase().includes(term));
-  const childrenByParent=new Map();
-  for (const choice of choices) {
-    if (!choice.iconKey || !choice.parent) continue;
-    if (!childrenByParent.has(choice.parent)) childrenByParent.set(choice.parent,[]);
-    childrenByParent.get(choice.parent).push(choice);
-  }
-  const groups=childrenByParent.size ? choices.filter(choice=>!choice.parent &&
-    (matches.includes(choice) || childrenByParent.get(choice.name)?.some(child=>matches.includes(child)))) : matches;
-  function changeQuery(value) {
-    setQuery(value);
-    setSearchCollapsed([]);
-  }
-  function changeOpen(next) {
-    setOpen(next);
-    if (!next) changeQuery("");
-  }
-  function fromSearch(event) {
-    if (event.key==="Escape" || event.key==="Tab") return;
-    event.stopPropagation();
-    if (event.nativeEvent.isComposing || !["ArrowUp","ArrowDown","Enter"].includes(event.key)) return;
-    event.preventDefault();
-    const rows=listRef.current.querySelectorAll('[role="menuitemcheckbox"]');
-    (event.key==="ArrowUp" ? rows[rows.length-1] : rows[0])?.focus();
-  }
-  function tabBetween(event) {
-    if (event.key!=="Tab") return;
-    const controls=[searchRef.current,...listRef.current.querySelectorAll('[role="menuitemcheckbox"],[data-domain-disclosure]')];
-    const next=controls[controls.indexOf(event.target)+(event.shiftKey ? -1 : 1)];
-    event.preventDefault();
-    if (next) next.focus();
-    else changeOpen(false);
-  }
-  function selectionRow(choice,onKeyDown) {
-    const applied=selected.includes(choice.name);
-    return h.jsx(ul,{asChild:true,role:"menuitemcheckbox","aria-checked":applied,
-      "aria-label":choice.name,"aria-description":choice.parent ? "上级领域："+choice.parent : undefined,
-      "data-domain-level":choice.iconKey ? (choice.parent?2:1) : undefined,
-      className:"skill-picker-row",textValue:choice.name,onKeyDown,
-      onSelect:event=>{event.preventDefault();onChange(choice.name,!applied);},
-      children:h.jsxs("button",{type:"button",children:[
-        h.jsx("span",{className:"skill-icon-background",children:choice.icon
-          ? h.jsx("img",{className:"skill-type-icon",src:choice.icon,alt:"",width:16,height:16})
-          : h.jsx("span",{className:"research-icon","data-domain-icon":choice.iconKey,children:h.jsx(FocusDomainIcon,{kind:choice.iconKey})})}),
-        h.jsx("span",{className:"skill-picker-name",children:choice.name}),
-        applied && h.jsx(SkillSelectionIcon,{joined:true})
-      ]})
-    },choice.id);
-  }
-  function renderChoice(choice) {
-    const children=childrenByParent.get(choice.name);
-    if (!children) return selectionRow(choice);
-    const closed=(term?searchCollapsed:collapsed).includes(choice.id);
-    const contentId=groupId+"-"+choice.id;
-    function setClosed(next) {
-      const update=term?setSearchCollapsed:setCollapsed;
-      update(current=>next ? [...current.filter(id=>id!==choice.id),choice.id] : current.filter(id=>id!==choice.id));
-    }
-    function directional(event) {
-      if (event.key!=="ArrowLeft" && event.key!=="ArrowRight") return;
-      event.preventDefault();event.stopPropagation();
-      setClosed(event.key==="ArrowLeft");
-    }
-    const action=(closed?"展开":"收起")+choice.name+"子领域";
-    return h.jsxs(h.Fragment,{children:[
-      h.jsxs("div",{className:"skill-domain-heading",children:[
-        selectionRow(choice,directional),
-        h.jsx(ul,{asChild:true,"aria-expanded":!closed,"aria-controls":contentId,"aria-label":action,
-          "data-domain-disclosure":"",className:"skill-domain-disclosure",textValue:action,onKeyDown:directional,
-          onSelect:event=>{event.preventDefault();setClosed(!closed);},
-          children:h.jsx("button",{type:"button",title:action,children:h.jsx("svg",{width:14,height:14,viewBox:"0 0 16 16",
-            fill:"none",stroke:"currentColor",strokeWidth:1.5,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":true,
-            children:h.jsx("path",{d:closed?"m6 4 4 4-4 4":"m4 6 4 4 4-4"})})})})
-      ]}),
-      h.jsx("div",{id:contentId,role:"group","aria-label":choice.name+"子领域",hidden:closed,
-        children:closed?null:children.filter(child=>matches.includes(child)).map(child=>selectionRow(child))})
-    ]},choice.id);
-  }
-  return h.jsxs(WC,{open,onOpenChange:changeOpen,modal:false,children:[
-    h.jsx(ZC,{asChild:true,ref:triggerRef,children:trigger}),
-    h.jsxs(QC,{className:"skill-picker-menu",align:"start",sideOffset:8,collisionPadding:10,loop:true,
-      "aria-label":label,"aria-labelledby":undefined,onKeyDown:tabBetween,
-      onOpenAutoFocus:event=>{event.preventDefault();searchRef.current?.focus({preventScroll:true});},
-      children:[
-        h.jsx("div",{className:"skill-picker-search",children:h.jsx(JC,{ref:searchRef,type:"search",
-          "aria-label":searchLabel,placeholder:searchLabel,value:query,onKeyDown:fromSearch,
-          onChange:event=>{changeQuery(event.target.value);listRef.current.scrollTop=0;}})}),
-        h.jsx(Kf,{}),
-        h.jsx("div",{ref:listRef,className:"skill-picker-list",children:groups.length ? groups.map(renderChoice) : h.jsx("p",{role:"status",className:"skill-picker-empty",children:empty})})
-      ]})
-  ]});
-}
-
 function availableWritingModels() {
   try { return window.WorkbenchModels?.available() || []; }
   catch { return []; }
@@ -2257,23 +2169,21 @@ function SkillDetailsDialog({skill, detail, applied, onApply, onExample, onClose
 
 const skillCategories = ["全部", ...new Set(M1.map(skill => skill.category))];
 
-function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample }) {
+function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, onReturn }) {
   const [category, setCategory] = y.useState("全部");
   const search = y.useRef(null);
   const categoryStrip = y.useRef(null);
   const [selectedSkill, setSelectedSkill] = y.useState(null);
   const [query, setQuery] = y.useState("");
-  const [sort, setSort] = y.useState("使用最多");
+  const [sort, setSort] = y.useState("综合");
   const term = query.trim().toLocaleLowerCase();
-  const visibleSkills = M1.filter(skill => {
+  const filteredSkills = M1.filter(skill => {
     if (category !== "全部" && category !== skill.category) return false;
     const terms = [skill.name, skill.category, skill.description, skill.creator, ...skill.tags,
       ...skillDetailCopy[skill.id].scenarios.flat()];
     return !term || terms.join(" ").toLocaleLowerCase().includes(term);
   });
-  visibleSkills.sort(sort === "最近更新"
-    ? (a, b) => b.updated.localeCompare(a.updated)
-    : (a, b) => b.usage - a.usage);
+  const visibleSkills = sortByActivity(filteredSkills,sort);
 
   function resetFilters() {
     setQuery("");
@@ -2326,7 +2236,8 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample })
           h.jsx("h2", {"data-node-id":"7:67", children:
             h.jsx("button", {type:"button", "data-node-id":"7:64", title:"重置技能筛选", onClick:resetFilters, children:"技能广场"})
           }),
-          taskSkills.length > 0 && h.jsx("span", {className:"skill-selection-count", role:"status", children:"已选 "+taskSkills.length+" 个"})
+          taskSkills.length > 0 && h.jsx("span", {className:"skill-selection-count", role:"status", children:"已选 "+taskSkills.length+" 个"}),
+          taskSkills.length > 0 && h.jsx("button",{type:"button",className:"skill-back-to-composer",onClick:onReturn,children:"返回报告创作 →"})
         ]}),
         h.jsxs("div", {className:"skill-gallery-filters library-filter-controls",role:"group","aria-label":"技能筛选",children:[
           h.jsxs("label", {className:"skill-gallery-search", children:[
@@ -2336,8 +2247,7 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample })
             h.jsx("input", {ref:search,type:"search",className:"lib-field","aria-label":"搜索技能、领域或场景",
               placeholder:"搜索技能、领域或场景",value:query,onChange:event=>setQuery(event.target.value)})
           ]}),
-          h.jsx(LibrarySelect, {label:"技能排序",value:sort,onValueChange:setSort,hideHeading:true,
-            options:["使用最多","最近更新"].map(choice=>({value:choice,label:choice}))})
+          h.jsx(SortSegments, {label:"技能排序",value:sort,onChange:setSort})
         ]})
       ]}),
       h.jsx(SkillCategoryStrip, {strip:categoryStrip,children:skillCategories.map(item=>
@@ -2387,15 +2297,17 @@ function gd() {
 }
 const {KnowledgeLibrary} = createKnowledgeLibrary(y,{Root:WC,Trigger:ZC,Content:QC,Item:ul,Portal:q9});
 const ResearchControls = createResearchControls(y,ml.createPortal);
-const ComposerAddMenu = createComposerAddMenu(y,{Root:WC,Trigger:ZC,Content:QC,Item:ul,Separator:Kf,Sub:Z9,SubTrigger:Q9,SubContent:J9,Portal:q9});
+const ComposerAddMenu = createComposerAddMenu(y,{Root:WC,Trigger:ZC,Content:QC,Item:ul,Separator:Kf,Sub:Z9,SubTrigger:Q9,SubContent:J9,Portal:q9,
+  icons:{skills:ZN,template:QN,plaza:Et("icons/sidebar/skills.svg")}});
 const MetricLibrary = createMetricLibrary(y);
-const libraryTitles = {knowledge:"知识库", metrics:"指标库", models:"模型管理", templates:"模板库"};
-function LibrarySelect({label, value, options, onValueChange, disabled = false, hideHeading = false}) {
+const libraryTitles = {knowledge:"知识库", metrics:"指标库", models:"模型管理", templates:"模板库", skills:"技能广场"};
+function LibrarySelect({label, value, options, onValueChange, disabled = false, hideHeading = false,
+  onFocus, menuClassName = ""}) {
   const trigger = y.useRef(null);
   const [open, setOpen] = y.useState(false);
   const [portalContainer, setPortalContainer] = y.useState(null);
   const selected = options.find(option => option.value === value);
-  const selectedLabel = selected?.label ?? "";
+  const selectedLabel = selected?.label ?? label;
 
   function changeOpen(nextOpen) {
     if (nextOpen) {
@@ -2408,14 +2320,14 @@ function LibrarySelect({label, value, options, onValueChange, disabled = false, 
   return h.jsxs(WC, {open, onOpenChange: changeOpen, modal: false, children: [
     h.jsx(ZC, {asChild: true, ref: trigger, disabled, children:
       h.jsx("button", {
-        type: "button", className: "lib-select-trigger",
-        "aria-label": label + "，" + selectedLabel,
+        type: "button", className: "lib-select-trigger", value, onFocus,
+        "aria-label": selected ? label + "，" + selectedLabel : label,
         onClick: event => { if (event.detail === 0) changeOpen(!open); },
         children: h.jsx("span", {className: "lib-select-value", children: selectedLabel})
       })
     }),
     h.jsxs(QC, {
-      portalContainer, className: "lib-select-menu", align: "start",
+      portalContainer, className: Ve("lib-select-menu", menuClassName), align: "start",
       sideOffset: 6, collisionPadding: 8, loop: true,
       "aria-label": label, "aria-labelledby": undefined,
       onEscapeKeyDown: event => { event.preventDefault(); setOpen(false); },
@@ -2424,7 +2336,7 @@ function LibrarySelect({label, value, options, onValueChange, disabled = false, 
         !hideHeading && h.jsx(Kf, {}),
         h.jsx(B5, {value, onValueChange, children: options.map(option =>
           h.jsx(Zh, {
-            value: option.value, textValue: option.label, disabled: option.disabled,
+            value: option.value, textValue: option.label, disabled: option.disabled, className: option.className,
             children: option.label
           }, option.value)
         )})
@@ -2475,6 +2387,11 @@ function LinkedLibraryFiles({files}) {
 }
 const composerSkillDraftKey = "gkx-writing-prototype:composer-skills";
 const {validTaskSkills, taskSkillFields} = window.WorkbenchSkills;
+function reopenComposer(record) {
+  if(!record || record.expertDraft || !/\[[^\[\]\n]{1,40}\]/.test(record.prompt)) return record;
+  const draft=restoreExpertDraft(record);
+  return {...record,prompt:"",expertDraft:{...draft,blocks:[parseParagraph(record.prompt)]}};
+}
 function restoredComposer(workspace, launch) {
   try {
     const draft=JSON.parse(sessionStorage.getItem(composerSkillDraftKey));
@@ -2485,7 +2402,8 @@ function restoredComposer(workspace, launch) {
       const source=workspace.reports.find(report=>report.id===draft.sourceTaskId && report.folderId===folder.id);
       if (!source) return launch;
       if (window.sessionReports.writingLocked(source)) {
-        if (window.sessionReports.sameRequest(draft,source,workspace)) return launch;
+        const prompt=[draft.prompt,serialize(restoreExpertDraft(draft).blocks)].filter(Boolean).join("\n");
+        if (window.sessionReports.sameRequest({...draft,prompt},source,workspace)) return launch;
         return {...draft,sourceTaskId:null,project:folder.name};
       }
     }
@@ -2493,15 +2411,14 @@ function restoredComposer(workspace, launch) {
   } catch {return launch;}
 }
 function composerResearchFrom(record) {
-  const research=researchFrom(record);
-  const {focusDomain, ...current}=research;
-  return {...current,focusDomains:readFocusDomains(research).slice(-1)};
+  const {focusDomain,focusDomains,...current}=researchFrom(record);
+  return current;
 }
 const {UploadFlow:TemplateUploadFlow,ComposerDropZone}=createTemplateUpload(y);
 const TemplateLibrary=createTemplateLibrary(y,LibrarySelect);
 const {Preview:TemplatePreview}=createPreviewParts(y);
 const useReportTemplates=createUseReportTemplates(y);
-function h$({onStartClarification:t,initialLaunch:n,returningToDraft=false,workflowActive:r=!1,onResetClarification:o,composerSeed:l,projectId,sessionHeader,libraryPage,onShowComposer}){const[c,setWorkspace]=y.useState(gd),[composer]=y.useState(()=>restoredComposer(c,r ? null : n)),previousLaunch=y.useRef(n),d=c.folders.map(te=>te.name),[v,b]=y.useState((composer==null?void 0:composer.prompt)||""),modelSelection=useWritingModel(composer),C=modelSelection.selected?.name || "",[A,R]=y.useState((composer==null?void 0:composer.project)||d[0]||"选择写作项目"),[_,L]=y.useState("项目"),[I,Y]=y.useState(!1),[U,de]=y.useState(()=>window.matchMedia("(max-width:760px)").matches),[me,ue]=y.useState([]),[X,le]=y.useState(""),
+function h$({onStartClarification:t,initialLaunch:n,returningToDraft=false,workflowActive:r=!1,onResetClarification:o,composerSeed:l,projectId,sessionHeader,libraryPage,onShowComposer}){const[c,setWorkspace]=y.useState(gd),[composer]=y.useState(()=>reopenComposer(restoredComposer(c,r ? null : n))),previousLaunch=y.useRef(n),d=c.folders.map(te=>te.name),[v,b]=y.useState((composer==null?void 0:composer.prompt)||""),modelSelection=useWritingModel(composer),C=modelSelection.selected?.name || "",[A,R]=y.useState((composer==null?void 0:composer.project)||d[0]||"选择写作项目"),[_,L]=y.useState("项目"),[I,Y]=y.useState(!1),[U,de]=y.useState(()=>window.matchMedia("(max-width:760px)").matches),[me,ue]=y.useState([]),[X,le]=y.useState(""),
     [taskContextId,setTaskContextId]=y.useState(composer?.sourceTaskId || null),
     composerFolderId=c.folders.find(folder=>folder.name===A)?.id,
     [taskSkills,setTaskSkills]=y.useState(()=>validTaskSkills(composer?.skills)),
@@ -2526,16 +2443,69 @@ function h$({onStartClarification:t,initialLaunch:n,returningToDraft=false,workf
       window.removeEventListener("gkx-report-updated", refreshWorkspace);
       window.removeEventListener("storage", syncStorage);
     };
-  },[]),y.useEffect(()=>{if(!r && n!==previousLaunch.current){previousLaunch.current=n;if(n && !returningToDraft)b(n.prompt)}},[n,r,returningToDraft]),y.useEffect(()=>{
+  },[]),y.useEffect(()=>{if(!r && n!==previousLaunch.current){previousLaunch.current=n;if(n && !returningToDraft){
+    const reopened=reopenComposer(n);
+    b(reopened.prompt);
+    setExpertDraft(restoreExpertDraft(reopened));
+    resetRuns();
+  }}},[n,r,returningToDraft]),y.useEffect(()=>{
     if (!l) return;
     const folder = l.folderId && gd().folders.find(item=>item.id===l.folderId);
     if (folder) R(folder.name);
-    b(l.prompt);
+    const reopened=reopenComposer(l);
+    b(reopened.prompt);
+    setExpertDraft(restoreExpertDraft(reopened));
+    resetRuns();
     setTaskSkills(validTaskSkills(l.skills));
     setResearch(composerResearchFrom(l));
     setDraftRevision(count=>count+1);
     setTaskContextId(l.sourceTaskId || null);
   },[l]),y.useEffect(()=>{const te=window.matchMedia("(max-width:760px)"),pe=()=>de(te.matches);return te.addEventListener("change",pe),()=>te.removeEventListener("change",pe)},[]),y.useEffect(()=>{var te,pe;O&&ut.current&&!ut.current.open&&(Vt.current=document.activeElement,ut.current.showModal()),!O&&((te=ut.current)!=null&&te.open)&&(ut.current.close(),(pe=Vt.current)==null||pe.focus())},[O]),y.useEffect(()=>{if(J){const te=window.setTimeout(()=>re(""),J.props?.["data-duration"]??3200);return()=>window.clearTimeout(te)}},[J]),y.useEffect(()=>{if(!be)return;const te=window.setInterval(()=>F(pe=>Math.min(100,pe+20)),400);return()=>window.clearInterval(te)},[be]),y.useEffect(()=>{if(!(!be||Se<100||!se)){ye(!1);try{localStorage.setItem("gkx-writing-prototype:last-draft",JSON.stringify(se))}catch{}Z(te=>(te==null?void 0:te.kind)==="generating"?{kind:"draft",title:"报告创作预览"}:te),re("报告草稿演示已完成")}},[Se,be,se]),y.useEffect(()=>{ne&&saveLibraryWorkspace(te=>({...te,reports:te.reports.map(pe=>pe.id===ne?{...pe,progress:Se}:pe)}))},[ne,Se]),y.useEffect(()=>{if(se&&!be)try{localStorage.setItem("gkx-writing-prototype:last-draft",JSON.stringify(se))}catch{}},[se,be]);const Jt=()=>requestAnimationFrame(()=>{var te;return(te=document.querySelector('[data-node-id="7:62"]'))==null?void 0:te.focus()});
+const expertTopic=y.useRef("");
+const [detailId,showExpert]=y.useState(null);
+const [expertDraft,setExpertDraft]=y.useState(()=>restoreExpertDraft(composer));
+const [editorRevision,resetRuns]=y.useReducer(value=>value+1,0);
+const writerCaret=y.useRef(null);
+const chosenExpert=expertById(expertDraft.expertId);
+const composedText=[v,serialize(expertDraft.blocks)].filter(Boolean).join("\n");
+function focusExpertInput(flash=false) {
+  const previousFocus=document.activeElement;
+  requestAnimationFrame(()=>{
+    const editor=document.querySelector(".expert-editor");
+    if(!editor || (previousFocus!==document.activeElement && editor.contains(document.activeElement)))return;
+    const active=editor.querySelector(".expert-block") || editor;
+    const first=active.querySelector(".expert-slot[data-empty=true] :is(input,button)");
+    const target=first || active.querySelector(".expert-text");
+    editor.closest('[data-node-id="7:26"]')?.scrollIntoView({block:"center",behavior:"instant"});
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:"nearest",behavior:"instant"});
+    if(flash) active.animate([{backgroundColor:"#e8f3ff"},{backgroundColor:"#f5f8ff"}],{duration:520});
+  });
+}
+function changeExpertDraft(next,structural=false,plain) {
+  setExpertDraft(next);
+  if(structural) {
+    writerCaret.current=null;
+    resetRuns();
+    if(plain!=null){
+      editPrompt(plain);
+      Jt();
+    } else focusExpertInput();
+  }
+}
+function summonExpert(id,index) {
+  let draft=expertDraft;
+  const topic=inferTopic({search:expertTopic.current,text:composedText});
+  if(v && !reportTemplates.draft.tpl && !draft.blocks.length){
+    draft={...draft,blocks:[parseParagraph(v),...draft.blocks]};
+    editPrompt("");
+  }
+  const next=summon(draft,id,index,topic,writerCaret.current);
+  showExpert(null);
+  if(next===draft) focusExpertInput(true);
+  else changeExpertDraft(next,true);
+}
+const expertModel={draft:expertDraft,change:changeExpertDraft,caret:writerCaret,revision:editorRevision};
 const [templateScreen,setTemplateScreen]=y.useState(null);
 const templateAttachmentDrop=y.useRef(null);
 const reportTemplates=useReportTemplates({
@@ -2559,6 +2529,10 @@ y.useLayoutEffect(()=>{
 },[composerFolderId,taskContextId]);
 const [flightFrom,setFlightFrom]=y.useState(null);
 function editPrompt(text,replacedRange) {
+  if(!reportTemplates.draft.tpl && !expertDraft.blocks.length && /\[[^\[\]\n]{1,40}\]/.test(text)) {
+    changeExpertDraft({...expertDraft,blocks:[parseParagraph(text)]},true);
+    text="";
+  }
   reportTemplates.dispatch({type:"EDIT",prompt:text,replacedRange});
 }
 function templateToast(message,undoLabel) {
@@ -2597,7 +2571,7 @@ function cancelTemplate() {
   templateToast("已取消使用「"+old.templateName+"」");
 }
 function openLibrary(page,entry=null) {
-  if (page !== "knowledge" && page !== "metrics" && page !== "templates") return;
+  if (page !== "knowledge" && page !== "metrics" && page !== "templates" && page !== "skills") return;
   setPickerEntry(entry);
   setPickerOpenRequest(null);
   if (projectId) history.replaceState({...history.state,libraryReturnProject:projectId},"",location.href);
@@ -2642,18 +2616,18 @@ function showComposer() {
   if (libraryPage) { setPickerEntry(null); onShowComposer(); }
   requestAnimationFrame(()=>{
     document.querySelector('[data-node-id="1:270"]')?.scrollIntoView({block:"center"});
-    document.querySelector('[data-node-id="7:62"]')?.focus({preventScroll:true});
+    (document.querySelector(".expert-editor .expert-text") || document.querySelector('[data-node-id="7:62"]'))?.focus({preventScroll:true});
   });
 }
 y.useEffect(()=>{
-  if (r || libraryPage) return;
+  if (r || (libraryPage && libraryPage!=="skills")) return;
   try {
     sessionStorage.setItem(composerSkillDraftKey,JSON.stringify({folderId:composerFolderId,sourceTaskId:taskContextId,
-      skills:taskSkills,prompt:v,model:C,modelId:modelSelection.id,modelMode:modelSelection.mode,research}));
+      skills:taskSkills,prompt:v,expertDraft,model:C,modelId:modelSelection.id,modelMode:modelSelection.mode,research}));
   } catch {
     try {sessionStorage.removeItem(composerSkillDraftKey);} catch {}
   }
-},[r,libraryPage,composerFolderId,taskContextId,taskSkills,v,C,modelSelection.id,modelSelection.mode,research]);
+},[r,libraryPage,composerFolderId,taskContextId,taskSkills,v,expertDraft,C,modelSelection.id,modelSelection.mode,research]);
 function applyComposerSkill(name) {
   if (!taskSkills.includes(name)) setTaskSkill(name,true);
   showComposer();
@@ -2666,7 +2640,9 @@ function setTaskSkill(name, include) {
 }
 function useSkillExample(id, text) {
   if (!skillDetailCopy[id]?.examples.includes(text)) return;
-  b(previous => previous.includes(text) ? previous : previous.trim() ? previous.trimEnd()+"\n\n"+text : text);
+  if (expertDraft.blocks.length) {
+    if (!composedText.includes(text)) setExpertDraft({...expertDraft,blocks:[...expertDraft.blocks,parseParagraph(text)]});
+  } else b(previous => previous.includes(text) ? previous : previous.trim() ? previous.trimEnd()+"\n\n"+text : text);
   showComposer();
 }
 function saveLibraryWorkspace(update) {
@@ -2703,6 +2679,7 @@ function enterProject(folderId) {
   setDraftRevision(count=>count+1);
   modelSelection.reset();
   b(""); le("");
+  writerCaret.current=null; setExpertDraft(restoreExpertDraft()); resetRuns();
   showComposer();
 }
 function beginSession(folderId) {
@@ -2713,14 +2690,6 @@ y.useEffect(()=>{
   const returningFromLibrary=history.state?.libraryReturnProject===projectId;
   if (!returningFromLibrary || projectId !== composerFolderId) enterProject(projectId);
 },[projectId]);
-function changeFocusDomain(domain, selected) {
-  setResearch(previous=>{
-    const active=readFocusDomains(previous).at(-1);
-    if(selected ? active===domain : active!==domain)return previous;
-    const {focusDomain, ...current}=previous;
-    return {...current,focusDomains:selected ? [domain] : []};
-  });
-}
 function updateComposerUploads(rows) {
   const order=uploadOrder.current;
   if(order.context!==uploadContext)uploadOrder.current={context:uploadContext,ids:[]};
@@ -2749,9 +2718,12 @@ async function submitResearch(folderId, chosenModel) {
   setSendingResearch(true);
   try {
     const selection = await resolveSelectedLibraries(research);
-    const started = t({prompt:v.trim(), attachments:researchAttachments(selection), research:selection,
+    const templateFields=reportTemplates.reportFields();
+    const expertFields=dispatchExpert({draft:expertDraft,text:v,skills:taskSkills,templateSpec:templateFields.templateSpec,
+      template:reportTemplates.template,catalog:M1});
+    const started = t({prompt:composedText.trim(), attachments:researchAttachments(selection), research:selection,
       folderId, project:A, model:chosenModel.name, modelId:chosenModel.id, modelName:chosenModel.model || chosenModel.name,
-      sourceTaskId:taskContextId, ...taskSkillFields(taskSkills),template:"不使用模板",templateSpec:null,template_id:null,template_version:null,...reportTemplates.reportFields()});
+      sourceTaskId:taskContextId, ...taskSkillFields(taskSkills),template:"不使用模板",templateSpec:null,template_id:null,template_version:null,...templateFields,...expertFields});
     if (started === false) re("本机任务草稿保存失败，请检查可用空间后重试。");
   } catch {
     re("读取知识库资料失败，请重试。");
@@ -2781,7 +2753,10 @@ case "group":
   ue(closed => closed.includes(pe) ? closed.filter(name => name !== pe) : [...closed, pe]);
   if (!r && A !== pe) { R(pe); setTaskContextId(null); setTaskSkills([]); setDraftRevision(count=>count+1); le(""); }
   break;
-case "newReport": reportTemplates.reset(); beginSession("independent"); break;
+case "newReport":
+  if (libraryPage==="skills") { if(U) Y(false); showComposer(); }
+  else { reportTemplates.reset(); beginSession("independent"); }
+  break;
 case "projectSession": reportTemplates.reset(); beginSession(pe); break;case "report": {
   const fe=gd().reports.find(report => report.id === pe);
   if (!fe) break;
@@ -2792,7 +2767,7 @@ case "projectSession": reportTemplates.reset(); beginSession(pe); break;case "re
   if (sessions.openSession(fe.id) || sessions.again(fe.id)) sessions.markStatusRead(fe.id,statusKey);
   else re("无法打开该会话，请刷新后重试。");
   break;
-}case"send":{if(be){Z({kind:"generating",title:"报告生成进度"});return}if(!v.trim()){re("请先填写报告需求"),Jt();return}const chosenModel=modelSelection.forSubmit();
+}case"send":{if(be){Z({kind:"generating",title:"报告生成进度"});return}if(!composedText.trim()){re("请先填写报告需求"),Jt();return}const chosenModel=modelSelection.forSubmit();
 if(!chosenModel){re("请选择已上架的模型后再发送");return}
 const fe=c.folders.find(Ie=>Ie.name===A);if(!fe){ma(),re("请先新建写作项目");return}submitResearch(fe.id,chosenModel);break}case"navigation":pe==="战略咨询"?re("当前页面：战略咨询 · 智能创作报告"):Z({kind:"module",title:pe});break;case"utility":Z({kind:"utility",title:pe});break}}function An(te,pe){if(te==="skills"){setTaskSkill(pe,!taskSkills.includes(pe));return}te==="project"&&pe!==A&&(R(pe),setTaskContextId(null),setTaskSkills([])),re(`已选择：${pe}`)}function ma(){St(""),Rt(""),Z({kind:"new-project",title:"新建写作项目"})}function ga(te,pe,_e){
   if (te === "edit-report") { editLinkedReport(gd().reports.find(item => item.id === _e)); return; }
@@ -2828,7 +2803,9 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
   const activeReportId = r && currentRoute && currentRoute.kind !== "project" ? currentRoute.id : taskContextId || X;
   const activeFolderId = c.reports.find(report => report.id === activeReportId)?.folderId || composerFolderId;
   const Oe=c.reports.find(te=>te.id===(O==null?void 0:O.value)),st=c.folders.find(te=>te.id===(Oe==null?void 0:Oe.folderId)),Xe=c.folders.find(te=>te.id===(O==null?void 0:O.value)),gt=c.reports.filter(te=>te.folderId===(O==null?void 0:O.value)).length;const references=composerReferenceTokens();
-  return h.jsxs(h.Fragment,{children:[h.jsx(tO,{templateUI:{...reportTemplates,skillCatalog:M1,notify:re,
+  return h.jsxs(h.Fragment,{children:[h.jsx(tO,{templateUI:{...reportTemplates,skillCatalog:M1,notify:re,composedText,expertModel,
+    expertChip:chosenExpert && h.jsx(ExpertChip,{expert:chosenExpert,
+      onDetails:showExpert,onRemove:()=>changeExpertDraft(removeExpert(expertDraft))}),
     openLibrary:()=>openLibrary("templates"),
     openUpload:(file,source="panel")=>setTemplateScreen({kind:"upload",file,source}),
     openProgress:item=>setTemplateScreen({kind:"progress",item,source:"panel"}),
@@ -2841,24 +2818,24 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
         const icon=skill?.icon?h.jsx("img",{className:"composer-skill-symbol",src:skill.icon,alt:"",width:16,height:16}):null;
         return h.jsx(ComposerToken,{kind:"task-skill-chip",name,icon,removeLabel:"从输入框移除技能「"+name+"」",onRemove:()=>setTaskSkill(name,false)},name);
       }),
-    ],domainTags:readFocusDomains(research).slice(-1).map(name=>{
-      const kind=focusDomainOptions.find(choice=>choice.name===name)?.iconKey;
-      return h.jsx(ComposerToken,{kind:"focus-domain-chip",name,removeLabel:"从输入框移除领域「"+name+"」",
-        icon:h.jsx("span",{className:"research-icon composer-domain-symbol","data-domain-icon":kind,children:h.jsx(FocusDomainIcon,{kind})}),
-        onRemove:()=>changeFocusDomain(name,false)},"domain:"+name);
-    }),hasReferences:references.length>0,referenceStrip:h.jsx(ComposerReferenceStrip,{tokens:references,onOpen:openPicker,
-      onRemove:token=>setResearch(previous=>removeResearchToken(previous,token))}),workflowActive:r,sessionHeader,outlineActive:r && !n?.agentVisualization && c.reports.some(report=>report.id===n?.sessionId && report.session?.state?.phase==="outline-review"),libraryPage,onAction:Vn,prompt:v,setPrompt:editPrompt,model:C || (modelSelection.options.length ? "请重新选择模型" : "暂无可用模型"),modelRequired:!C,project:A,projectMode:_,collapsed:I,closedGroups:me,selectedReport:X,generating:be,mobile:U,projectTree:h.jsx(s$,{workspace:c,closedGroups:me,selectedReport:libraryPage ? null : activeReportId,currentFolderId:libraryPage ? null : activeFolderId,projectMode:_,onAction:Vn,onMore:ga,onMove:Oa}),renderDropdown:(te,pe)=>te==="skills" ? h.jsx(ComposerSkillPicker,{trigger:pe,taskSkills,onChange:setTaskSkill})
-  :te==="model" ? h.jsx(WorkbenchModelPicker,{trigger:pe,selection:modelSelection})
-  :h.jsx(r$,{kind:te,trigger:pe,options:d,value:A,onChange:_e=>An(te,_e),onCreateProject:ma}),renderComposer:te=>h.jsx(I9,{disabled:r,children:te}),background:h.jsx("div",{className:"galaxy-backdrop","aria-hidden":"true",children:h.jsx(lO,{density:1.1,glowIntensity:.42,flareIntensity:1.7,starSpeed:0,mouseRepulsion:!0,clickWarp:!0,starColors:[],hueShift:140,saturation:1,starSize:.55,twinkleIntensity:.3,speed:1,rotationSpeed:.1,layers:3,direction:"forward",repulsionStrength:2,mouseInteraction:!0,intro:!0,lightMode:!0})}),resourceFeedback:h.jsx(SkillGallery,{taskSkills,onChangeSkill:setTaskSkill,onApplySkill:applyComposerSkill,onUseExample:useSkillExample}),
+    ],hasReferences:references.length>0,referenceStrip:h.jsx(ComposerReferenceStrip,{tokens:references,onOpen:openPicker,
+      onRemove:token=>setResearch(previous=>removeResearchToken(previous,token))}),workflowActive:r,sessionHeader,outlineActive:r && !n?.agentVisualization && c.reports.some(report=>report.id===n?.sessionId && report.session?.state?.phase==="outline-review"),libraryPage,onAction:Vn,prompt:v,setPrompt:editPrompt,model:C || (modelSelection.options.length ? "请重新选择模型" : "暂无可用模型"),modelRequired:!C,project:A,projectMode:_,collapsed:I,closedGroups:me,selectedReport:X,generating:be,mobile:U,projectTree:h.jsx(s$,{workspace:c,closedGroups:me,selectedReport:libraryPage ? null : activeReportId,currentFolderId:libraryPage ? null : activeFolderId,projectMode:_,onAction:Vn,onMore:ga,onMove:Oa}),renderDropdown:(te,pe)=>te==="model" ? h.jsx(WorkbenchModelPicker,{trigger:pe,selection:modelSelection})
+  :h.jsx(r$,{kind:te,trigger:pe,options:d,value:A,onChange:_e=>An(te,_e),onCreateProject:ma}),renderComposer:te=>h.jsx(I9,{disabled:r,children:te}),background:h.jsx("div",{className:"galaxy-backdrop","aria-hidden":"true",children:h.jsx(lO,{density:1.1,glowIntensity:.42,flareIntensity:1.7,starSpeed:0,mouseRepulsion:!0,clickWarp:!0,starColors:[],hueShift:140,saturation:1,starSize:.55,twinkleIntensity:.3,speed:1,rotationSpeed:.1,layers:3,direction:"forward",repulsionStrength:2,mouseInteraction:!0,intro:!0,lightMode:!0})}),resourceFeedback:!libraryPage && !r && h.jsx(ExpertGallery,{
+      onDetails:showExpert,onSummon:summonExpert,onTopic:term=>{expertTopic.current=term;}
+    }),
     composerAddMenu:h.jsx(ComposerAddMenu,{
-      choices:focusDomainOptions,selected:readFocusDomains(research).at(-1)||"",onDomainChange:changeFocusDomain,onUploadSource:chooseUploadSource,
-      triggerRef:composerAddTrigger,renderDomainIcon:kind=>h.jsx(FocusDomainIcon,{kind})
+      skills:M1,taskSkills,onSkillChange:setTaskSkill,onPlaza:()=>openLibrary("skills"),
+      templateEnabled:reportTemplates.draft.tplMode,onTemplateToggle:toggleTemplateMode,
+      onUploadSource:chooseUploadSource,
+      triggerRef:composerAddTrigger
     }),
     sendingResearch:sendingResearch || uploadingResearch,researchControls:h.jsx(ResearchControls,{value:research,onChange:setResearch,onBusyChange:setUploadingResearch,
       localUploadRef:composerLocalUpload,externalDropRef:templateAttachmentDrop,onDropAttached:item=>re("已添加附件「"+item.name+"」"),returnFocusRef:composerAddTrigger,hideTrigger:true,onComposerUploadsChange:updateComposerUploads,
       openRequest:pickerOpenRequest,onRequestHandled:nonce=>setPickerOpenRequest(current=>current?.nonce===nonce?null:current),
       onOpenKnowledge:enterPickerLibrary},uploadContext),
-    libraryContent:libraryPage==="templates" ? h.jsx(TemplateLibrary,{model:reportTemplates,
+    libraryContent:libraryPage==="skills" ? h.jsx("div",{className:"skill-gallery skill-plaza flex flex-col items-start",
+      "data-node-id":"7:100",children:h.jsx(SkillGallery,{taskSkills,onReturn:showComposer,onChangeSkill:setTaskSkill,onApplySkill:applyComposerSkill,onUseExample:useSkillExample})})
+      : libraryPage==="templates" ? h.jsx(TemplateLibrary,{model:reportTemplates,
       onBack:onShowComposer,onApply:applyTemplate,onCancel:cancelTemplate,
       onUpload:file=>setTemplateScreen({kind:"upload",source:"library",file}),
       onPreview:item=>setTemplateScreen({kind:"preview",item}),onEditor:item=>setTemplateScreen({kind:"edit",item,source:"library"}),
@@ -2868,6 +2845,7 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
       onResearchChange:pickerEntry?updatePickerSelection:setResearch,onReconcileResearch:reconcileKnowledge,onBackToPicker:returnToPicker,
       toggleFileReference:(before,scope,collection,file)=>togglePickerReference({...before,...knowledgeSelection(before)},scope,collection,file)}) : null
   }),
+  detailId && h.jsx(ExpertDetails,{id:detailId,onClose:()=>showExpert(null),onSummon:summonExpert}),
   h.jsx(TemplateUploadFlow,{screen:templateScreen,setScreen:setTemplateScreen,model:reportTemplates,
     skills:M1,onApply:applyTemplate,notify:re}),
   templateScreen?.kind==="preview"&&h.jsx(TemplatePreview,{
@@ -4694,7 +4672,7 @@ function tP({initialPreview=false}) {
   }
   function resolve(hash) {
     if (hash === "#model-management") return {hash,kind:"settings",launch:null};
-    if (hash === "#/library/metrics" || hash === "#/library/knowledge" || hash === "#/library/templates") return {hash,kind:"library",id:hash.slice("#/library/".length),launch:null};
+    if (hash === "#/library/metrics" || hash === "#/library/knowledge" || hash === "#/library/templates" || hash === "#/library/skills") return {hash,kind:"library",id:hash.slice("#/library/".length),launch:null};
     if (hash.startsWith("#template-share=")) return {hash:"",kind:"home",launch:null};
     let path=sessions.readRoute(hash);
     if(!path && hash === "#/clarification"){
@@ -4833,7 +4811,8 @@ function tP({initialPreview=false}) {
       kind,launch,title:paneTitle
     },kind+":"+id)
       : h.jsx(YL,{
-      initialLaunch:launch,embedded:true,active:workflow,onComposePreview:showDemoComposer,onConfirmUnbound:confirmUnbound,
+      // Keep the legacy preview reducer independent of visualization snapshots when reopening a draft.
+      initialLaunch:launch?.agentVisualization ? null : launch,embedded:true,active:workflow,onComposePreview:showDemoComposer,onConfirmUnbound:confirmUnbound,
       onActivate:()=>{const hash=launch?.sessionId?sessions.sessionHash(launch.sessionId):"#/clarification";location.hash=hash;sync(hash);},onExit:exit
     },launch?.runId||"preview")
   ]});

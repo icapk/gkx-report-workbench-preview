@@ -16,7 +16,6 @@
   const api=host.sessionReports;
 
   const paths = {
-    'history-chat':'<path d="M20 13a4 4 0 0 1-4 4H9l-5 4v-5a4 4 0 0 1-2-3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/><path d="M7 8h8M7 12h5"/>',
     list:'<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.5M3 12h.5M3 18h.5" stroke-width="2.8"/>',
     copy:'<rect x="8" y="7" width="12" height="15" rx="2"/><path d="M15 7V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/>',
     download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
@@ -31,7 +30,7 @@
   });
   const get = id => document.getElementById(id);
   const reader = get('reader'), editor = get('editor'), toc = get('toc'), tocItems = get('toc-items');
-  const documentPane = get('document-pane'), conversation = get('process-content');
+  const panel = get('review-panel'), openQuality = get('open-quality-review');
   const tocToggle = document.querySelector('[data-action="toc"]');
   let report;
   try {if(sessionId)report=api?.getReport(sessionId);}catch {}
@@ -50,7 +49,13 @@
   get('detail').hidden=false;
   document.title=report.title+' · 报告详情';
   const revision=String(report.revision || report.date || 'initial');
-  const draftKey='gkx-writing-detail:draft:v1:'+JSON.stringify([sessionId,revision]);
+  // Read inherited author drafts without writing back into the UI edition.
+  const documentId=JSON.stringify([sessionId,revision]);
+  const draftKey='gkx-writing-prototype:detail:draft:v1:'+documentId;
+  const inheritedDraftKey='gkx-writing-detail:draft:v1:'+documentId;
+  function readDraft() {
+    return localStorage.getItem(draftKey) ?? localStorage.getItem(inheritedDraftKey);
+  }
   let headings = [], activeLink, activeFrame, clickedScrollTop = null;
   editor.innerHTML=window.reportActions.safeHTML(report.html);
 
@@ -64,7 +69,7 @@
       b.title = b.textContent;
       b.dataset.level = heading.tagName.slice(1);
       b.addEventListener('click', () => {
-        if (window.matchMedia('(max-width:760px)').matches) setToc(false);
+        if (window.matchMedia('(max-width:940px)').matches) setToc(false);
         reader.scrollTop += heading.getBoundingClientRect().top - reader.getBoundingClientRect().top - 15;
         // Near the end several headings share the same maximum scroll position.
         clickedScrollTop = reader.scrollTop;
@@ -108,17 +113,18 @@
     catch { window.reportActions.notify('浏览器存储空间不足，当前修改仅在本页保留。'); }
     if(!toc.hidden) renderToc();
   }
-  const entries=(Array.isArray(report.sources)?report.sources:[]).map(source=>{
+  const details=Array.isArray(report.sourceDetails)?report.sourceDetails:[];
+  const entries=(Array.isArray(report.sources) && report.sources.length?report.sources:details).map(source=>{
     if(typeof source!=='string')return source;
-    return report.sourceDetails?.find(item=>item?.title===source) || source;
+    return details.find(item=>item?.title===source || item?.name===source) || source;
   });
   window.reportActions.init({editor,sessionId,revision,title:report.title,date:report.date,sources:entries,onChange:saveDraft});
   try {
-    const draft = localStorage.getItem(draftKey);
+    const draft = readDraft();
     if(draft !== null) editor.innerHTML = window.reportActions.safeHTML(draft);
   } catch {}
   renderToc();
-  if (window.matchMedia('(max-width:760px)').matches) setToc(false);
+  if (window.matchMedia('(max-width:940px)').matches) setToc(false);
   // Keep pasted material local and preserve the current document's formatting.
   editor.addEventListener('paste', event => {
     event.preventDefault();
@@ -150,30 +156,20 @@
     } else window.reportActions.run(button.dataset.action,button);
   });
   get('close-toc').addEventListener('click', () => { setToc(false); tocToggle.focus(); });
-  function showDocument(open) {
-    documentPane.hidden = !open;
-    get('detail').classList.toggle('conversation-only', !open);
-    const card = conversation.querySelector('.ph-file-open');
-    card.setAttribute('aria-expanded', String(open));
-    if (open) {
-      get('close-report').focus({preventScroll:true});
-      highlightSection();
-    } else card.focus({preventScroll:true});
+  function setQuality(open) {
+    panel.hidden=!open;
+    openQuality.hidden=open;
+    get('detail').classList.toggle('review-collapsed',!open);
+    (open?get('close-quality-review'):openQuality).focus({preventScroll:true});
   }
-  const launch = api.launchFor(sessionId);
-  const state = launch && api.restore(launch);
-  const generation = api.generationFor(sessionId);
-  window.renderProcessHistory(conversation, report, {
-    request: launch?.prompt,
-    definition: state?.definition,
-    durationMs: generation?.durationMs,
-    openReport: () => showDocument(true),
-    downloadReport: (format, anchor) => window.reportActions.run(format, anchor)
+  openQuality.addEventListener('click',()=>setQuality(true));
+  get('close-quality-review').addEventListener('click',()=>setQuality(false));
+  window.addEventListener('gkx-open-report',()=>editor.focus({preventScroll:true}));
+  window.GkxQualityReview.init(get('quality-review-slot'),{
+    report,sessionId,editor,entries,readDraft
   });
-  window.addEventListener('gkx-open-report', () => { if (documentPane.hidden) showDocument(true); });
-  get('close-report').addEventListener('click', () => showDocument(false));
   document.addEventListener('keydown', e => {
-    if(e.key==='Escape' && !documentPane.hidden && !document.querySelector('dialog[open]') && !toc.hidden) {
+    if(e.key==='Escape' && !document.querySelector('dialog[open]') && !toc.hidden) {
       setToc(false); tocToggle.focus();
     }
   });

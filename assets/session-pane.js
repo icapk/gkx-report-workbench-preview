@@ -179,7 +179,7 @@ export function createAgentVisualizationPane(React, ReactDOM) {
     React.useLayoutEffect(() => setSlot(document.getElementById('home-workflow-slot')), []);
     if (!slot) return null;
 
-    const url = new URL('../agent-visualization/index.html?v=cb9a717c54c4', import.meta.url);
+    const url = new URL('../agent-visualization/index.html?v=c50dfcbd7964', import.meta.url);
     if (launch) {
       url.searchParams.set('session', launch.sessionId);
       url.searchParams.set('run', launch.runId);

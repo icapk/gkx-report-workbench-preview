@@ -290,11 +290,11 @@
     }
     notify('已复制报告正文');
   }
-  function exportRoot(html) {
+  function exportRoot(html, includeReportSources = true) {
     const paper=preview(html); paper.classList.add('ra-export');
     const refs=node('div','ra-references');
     const hasSourceSection=[...paper.querySelectorAll('h1,h2,h3,h4,strong')].some(el=>el.textContent.trim()==='数据来源与参考文献');
-    const names=(sources||[]).map((_,i)=>sourceName(i+1));
+    const names=includeReportSources ? (sources||[]).map((_,i)=>sourceName(i+1)) : [];
     if (names.length && !(hasSourceSection && names.every(name=>paper.textContent.includes(name)))) {
       const label=node('p'); label.append(node('strong','','数据来源与参考文献')); refs.append(label);
       names.forEach((name,i)=>refs.append(node('p','',(i+1)+'. '+name)));
@@ -316,8 +316,8 @@
     const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('图表转换失败。')),'image/png'));
     return {bytes:new Uint8Array(await blob.arrayBuffer()), ratio:canvas.height/canvas.width};
   }
-  async function wordBlob(html, documentTitle) {
-    const D=await loadLibrary('docx.js','docx'); const paper=exportRoot(html);
+  async function wordBlob(html, documentTitle, includeReportSources = true) {
+    const D=await loadLibrary('docx.js','docx'); const paper=exportRoot(html,includeReportSources);
     try {
       function runs(element,styles = {}) {
         if(element.nodeType===Node.TEXT_NODE) return [new D.TextRun({text:element.nodeValue,...styles})];
@@ -370,8 +370,25 @@
   async function makeWord(html = editor.innerHTML, documentTitle = title) {
     const blob=await wordBlob(html,documentTitle); download(blob,documentTitle+'.docx'); notify('已生成 Word 文档');
   }
-  async function capturePages() {
-    const raster=await loadLibrary('html-to-image.js','htmlToImage'), paper=exportRoot(editor.innerHTML);
+  async function downloadQualitySnapshot(html, documentTitle) {
+    try {
+      const blob=await wordBlob(html,documentTitle,false);
+      download(blob,documentTitle+'.docx');
+      notify('已生成 Word 文档');
+    } catch(error) { notify(error.message || '文件下载未完成，请重试。'); }
+  }
+  function editorExport() {
+    const label=editor.dataset.exportLabel;
+    if (!label) return [editor.innerHTML,title];
+    const copy=editor.cloneNode(true);
+    if (!copy.querySelector('h1')) copy.prepend(node('h1','',title));
+    const heading=copy.querySelector('h1');
+    if (label.includes('质审未通过') && !heading.textContent.includes('质审未通过')) heading.append('（质审未通过）');
+    heading.after(node('p','',label));
+    return [copy.innerHTML,title+' · '+label];
+  }
+  async function capturePages(html) {
+    const raster=await loadLibrary('html-to-image.js','htmlToImage'), paper=exportRoot(html);
     try {
       await Promise.all([...paper.querySelectorAll('img')].map(img=>img.decode?.().catch(()=>{}))); await document.fonts?.ready;
       const width=paper.clientWidth, pageHeight=Math.round(width*297/210), margin=52;
@@ -424,8 +441,8 @@
     offsets.slice(1).forEach(n=>add(String(n).padStart(10,'0')+' 00000 n \n'));
     add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');return new Blob(parts,{type:'application/pdf'});
   }
-  async function makePDF() {
-    notify('正在生成 PDF…'); const pages=await capturePages(); download(pdfFromPages(pages),title+'.pdf'); notify('已生成 PDF 文档');
+  async function makePDF(html, documentTitle) {
+    notify('正在生成 PDF…'); const pages=await capturePages(html); download(pdfFromPages(pages),documentTitle+'.pdf'); notify('已生成 PDF 文档');
   }
   function hideSelection() { selectionBar?.remove(); selectionBar=null; }
   function showSelection() {
@@ -487,8 +504,8 @@
       switch(action){
         case 'copy':return await copyReport();
         case 'download':return downloadMenu(anchor);
-        case 'docx':return await makeWord();
-        case 'pdf':return await makePDF();
+        case 'docx':return await makeWord(...editorExport());
+        case 'pdf':return await makePDF(...editorExport());
         case 'new-version':return saveVersion();
         case 'versions':return listVersions();
         case 'knowledge':return await knowledge();
@@ -513,5 +530,5 @@
     document.addEventListener('scroll',e=>{if(!selectionBar?.contains(e.target))hideSelection();if(menu)removeMenu();},true);
     window.addEventListener('resize',()=>{removeMenu();hideSelection();});
   }
-  window.reportActions={init,run,notify,safeHTML:sanitiseHTML};
+  window.reportActions={init,run,notify,download,wordBlob,downloadQualitySnapshot,safeHTML:sanitiseHTML};
 })();
