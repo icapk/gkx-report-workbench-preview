@@ -1,6 +1,5 @@
 const sections = [
   {id:"upload", name:"上传文件", icon:"upload"},
-  {id:"domains", name:"专注领域", icon:"target"},
   {id:"skills", name:"技能", icon:"skills"}
 ];
 const sources = [
@@ -10,15 +9,14 @@ const sources = [
 ];
 
 export function createComposerAddMenu(React, {Root,Trigger,Content,Item,Separator,Sub,SubTrigger,SubContent,Portal,icons}) {
-  const {createElement:h,useState,useEffect,useLayoutEffect,useRef,useId}=React;
+  const {createElement:h,useState,useEffect,useLayoutEffect,useRef}=React;
   const paths={
     plus:"M12 5v14M5 12h14", close:"m6 6 12 12M18 6 6 18", next:"m9 5 7 7-7 7",
-    back:"m15 5-7 7 7 7", down:"m5 9 7 7 7-7", check:"m5 12 4.4 4.4L19 7",
+    back:"m15 5-7 7 7 7", check:"m5 12 4.4 4.4L19 7",
     upload:"M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9Zm0 0v6h6m-7 9v-6m-3 3 3-3 3 3",
     local:"M3 4h18v13H3Zm5 16h8m-4-3v3",
     book:"M3 4h5v15H3zm7 0h4v15h-4zm6 2 3-1 3 13-3 1Z",
     personal:"M4 3h14a2 2 0 0 1 2 2v15H6a2 2 0 0 1-2-2Zm0 15a2 2 0 0 1 2-2h14M8 7h7m-7 4h5",
-    target:"M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"
   };
   function glyph(name) {
     if(icons[name])return h("span",{className:"composer-add-icon"},h("img",{src:icons[name],alt:"",width:13,height:13}));
@@ -26,14 +24,13 @@ export function createComposerAddMenu(React, {Root,Trigger,Content,Item,Separato
       strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":true},h("path",{d:paths[name]}));
   }
 
-  return function ComposerAddMenu({choices,selected,onDomainChange,onUploadSource,renderDomainIcon,triggerRef,
+  return function ComposerAddMenu({onUploadSource,triggerRef,
     skills,taskSkills,onSkillChange,onPlaza,openPickerRef,templateEnabled,onTemplateToggle}) {
     const [open,setOpen]=useState(false),[pane,setPane]=useState(null);
     const [directSkills,setDirectSkills]=useState(false);
     const [compact,setCompact]=useState(()=>window.matchMedia("(max-width: 560px)").matches);
-    const [query,setQuery]=useState(""),[collapsed,setCollapsed]=useState([]),[searchCollapsed,setSearchCollapsed]=useState([]);
+    const [query,setQuery]=useState("");
     const rootPanel=useRef(null),searchRef=useRef(null),options=useRef(null),returnTo=useRef(null),skipRestore=useRef(false);
-    const groupId=useId();
     React.useImperativeHandle(openPickerRef,()=>()=>{
       changeOpen(true);
       setDirectSkills(true);
@@ -65,7 +62,7 @@ export function createComposerAddMenu(React, {Root,Trigger,Content,Item,Separato
       }
     },[open,pane,compact,directSkills]);
     function changeQuery(text) {
-      setQuery(text);setSearchCollapsed([]);
+      setQuery(text);
       if(options.current)options.current.scrollTop=0;
     }
     function changeOpen(next) {
@@ -83,49 +80,12 @@ export function createComposerAddMenu(React, {Root,Trigger,Content,Item,Separato
         onUploadSource(source.id);
       }},glyph(source.icon),source.name));
     }
-    function selectDomain(choice) {
-      const active=selected===choice.name;
-      return h(Item,{key:choice.id,role:"menuitemradio","aria-checked":active,"aria-label":choice.name,
-        "aria-description":choice.parent?"上级领域："+choice.parent:undefined,textValue:choice.name,
-        className:"skill-picker-row composer-domain-choice","data-domain-level":choice.parent?2:1,
-        onSelect:()=>onDomainChange(choice.name,true)},
-        h("span",{className:"skill-icon-background","data-domain-icon":choice.iconKey},renderDomainIcon(choice.iconKey)),
-        h("span",{className:"skill-picker-name"},choice.name),
-        active && glyph("check"));
-    }
-    function domainRows() {
-      const term=query.trim().toLocaleLowerCase();
-      const matches=name=>name.toLocaleLowerCase().includes(term);
-      const rows=[];
-      for(const choice of choices.filter(item=>!item.parent)) {
-        const children=choices.filter(item=>item.parent===choice.name);
-        const visible=children.filter(item=>matches(choice.name)||matches(item.name));
-        if(!matches(choice.name) && !visible.length)continue;
-        if(!children.length){rows.push(selectDomain(choice));continue;}
-        const closed=(term?searchCollapsed:collapsed).includes(choice.id),contentId=groupId+"-"+choice.id;
-        const action=(closed?"展开":"收起")+choice.name+"子领域";
-        function setClosed(next) {
-          const update=term?setSearchCollapsed:setCollapsed;
-          update(current=>next?[...current.filter(id=>id!==choice.id),choice.id]:current.filter(id=>id!==choice.id));
-        }
-        rows.push(h(React.Fragment,{key:choice.id},
-          h("div",{className:"skill-domain-heading",onKeyDown:event=>{
-            if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
-            event.preventDefault();event.stopPropagation();setClosed(event.key==="ArrowLeft");
-          }},selectDomain(choice),
-            h(Item,{className:"skill-domain-disclosure","data-domain-disclosure":"","aria-label":action,
-              "aria-expanded":!closed,"aria-controls":contentId,title:action,textValue:action,
-              onSelect:event=>{event.preventDefault();setClosed(!closed);}},glyph(closed?"next":"down"))),
-          h("div",{id:contentId,role:"group","aria-label":choice.name+"子领域",hidden:closed},!closed&&visible.map(selectDomain))));
-      }
-      return searchableRows("搜索领域",rows,"没有匹配的领域");
-    }
     function searchKeys(event) {
       if(event.key==="Tab" || event.key==="Escape")return;
       event.stopPropagation();
       if(event.nativeEvent.isComposing || !["ArrowDown","ArrowUp","Enter"].includes(event.key))return;
       event.preventDefault();
-      const entries=options.current.parentElement.querySelectorAll('[role="menuitemradio"],[role="menuitemcheckbox"],.skill-plaza-entry');
+      const entries=options.current.parentElement.querySelectorAll('[role="menuitemcheckbox"],.skill-plaza-entry');
       (event.key==="ArrowUp"?entries[entries.length-1]:entries[0])?.focus();
     }
     function searchableRows(label,rows,empty) {
@@ -153,16 +113,15 @@ export function createComposerAddMenu(React, {Root,Trigger,Content,Item,Separato
           h("img",{src:icons.plaza,width:16,height:16,alt:""}),"前往技能广场",h("span",{"aria-hidden":true},"→")));
     }
     function paneRows(id) {
-      if(id==="skills")return skillRows();
-      return id==="upload"?sourceRows():domainRows();
+      return id==="skills" ? skillRows() : sourceRows();
     }
     function panelKeys(event) {
       if(!event.currentTarget.contains(event.target))return;
       if(compact&&pane&&!directSkills && event.key==="ArrowLeft" && event.target!==searchRef.current) {
         event.preventDefault();event.stopPropagation();goBack();return;
       }
-      if(event.key!=="Tab" || !["domains","skills"].includes(pane) || !event.currentTarget.contains(searchRef.current))return;
-      const items=[...event.currentTarget.querySelectorAll('[data-composer-back],input,[role="menuitemradio"],[data-domain-disclosure],[role="menuitemcheckbox"],.skill-plaza-entry')];
+      if(event.key!=="Tab" || pane!=="skills" || !event.currentTarget.contains(searchRef.current))return;
+      const items=[...event.currentTarget.querySelectorAll('[data-composer-back],input,[role="menuitemcheckbox"],.skill-plaza-entry')];
       const next=items[items.indexOf(event.target)+(event.shiftKey?-1:1)];
       event.preventDefault();
       if(next)next.focus();
@@ -194,8 +153,8 @@ export function createComposerAddMenu(React, {Root,Trigger,Content,Item,Separato
         h(Item,{"data-composer-back":"",className:"composer-add-row composer-add-back","aria-label":"返回添加菜单",
           onSelect:event=>{event.preventDefault();goBack();}},glyph("back"),inlinePane.name),
         h(Separator,null),paneRows(pane));
-      const [upload,domains,skill]=sections;
-      return h(React.Fragment,null,sectionRow(upload),sectionRow(domains),h(Separator,null),sectionRow(skill),
+      const [upload,skill]=sections;
+      return h(React.Fragment,null,sectionRow(upload),h(Separator,null),sectionRow(skill),
         h(Item,{role:"menuitemcheckbox","aria-checked":templateEnabled,className:"composer-add-row report-template-switch",
           textValue:"运用模板",onSelect:()=>{
             skipRestore.current=!templateEnabled;

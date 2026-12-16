@@ -960,12 +960,9 @@ ol,ul{padding:0;list-style:none}
 /* 召唤专家。首次判断与执行过程同属一轮，折叠过程时保留判断结果。 */
 .hist>.u-turn+.a-turn:has(>.expert-result){margin-top:0}
 .u-meta:has(.expert-tag) .mi{max-width:100%;white-space:normal;overflow-wrap:anywhere}
-.expert-avatar{display:inline-grid;place-items:center;flex:none;border-radius:4px}
 .expert-tag .expert-avatar{width:14px;height:14px}
-.expert-tag img{width:10px;height:10px}
 .expert-source{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:12px;line-height:20px;color:var(--t3)}
 .expert-source .expert-avatar{width:16px;height:16px}
-.expert-source img{width:11px;height:11px}
 
 .expert-result{
   display:flex;flex-direction:column;gap:6px;
@@ -973,8 +970,7 @@ ol,ul{padding:0;list-style:none}
   background:#fff;color:var(--t2);font-size:12px;line-height:20px;overflow-wrap:anywhere
 }
 .expert-head{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:8px}
-.expert-head .expert-avatar{width:22px;height:22px;border-radius:6px}
-.expert-head img{width:14px;height:14px}
+.expert-head .expert-avatar{width:22px;height:22px}
 .expert-head strong{font-size:13px;font-weight:500;color:var(--t1)}
 .expert-badge,.expert-tasks span{padding:0 6px;border-radius:4px;background:var(--fill)}
 .expert-badge{white-space:nowrap}

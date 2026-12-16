@@ -6,7 +6,7 @@ export function createExpertChip(h, ExpertAvatar) {
       children:[
         h.jsxs("button", {type:"button", className:"expert-chip-name", "aria-haspopup":"dialog",
           onClick:() => onDetails(expert.id), children:[
-            h.jsx(ExpertAvatar,{expert,size:20,background:expert.accent}),
+            h.jsx(ExpertAvatar,{expert,size:20}),
             h.jsx("span",{children:expert.name})
           ]}),
         h.jsx("button", {type:"button", className:"expert-chip-remove",

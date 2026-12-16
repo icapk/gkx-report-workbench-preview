@@ -1,6 +1,6 @@
-import {EXPERTS} from "./expert-catalog.js?v=7f3b916e3663";
+import {EXPERTS, EXPERT_CATEGORIES} from "./expert-catalog.js?v=e2da177212ce";
 
-const categories = ["全部", "产业研究", "风险评估", "政策研究", "竞争分析"];
+const categories = ["全部", ...EXPERT_CATEGORIES];
 const sortChoices = ["综合", "最新", "最热"];
 const explanations = [
   ["技能", "单项能力，比如引用核验、产业链分析"],
@@ -19,7 +19,7 @@ function matchingExperts(term) {
   if (!term) return EXPERTS;
   const query = term.toLocaleLowerCase();
   return EXPERTS.filter(item =>
-    [item.name, item.intro, item.pos, item.kw, item.group, item.cat, ...item.scenes.flat(), ...item.skills]
+    [item.name, item.intro, item.pos, item.kw, item.category, item.group, item.cat, ...item.scenes.flat(), ...item.skills]
       .some(text => text.toLocaleLowerCase().includes(query)));
 }
 
@@ -32,13 +32,9 @@ export function createExpertGallery(React, h, SkillCategoryStrip) {
     });
   }
 
-  function ExpertAvatar({expert, size = 34, background = expert.tint}) {
-    const iconSize = size <= 22 ? 13 : Math.round(size * .59);
-    return h.jsx("span", {className:"expert-avatar", "aria-hidden":true,
-      style:{width:size, height:size, backgroundColor:background, color:expert.accent,
-        borderRadius:size <= 22 ? "50%" : Math.round(size * .29)},
-      children:h.jsx("img", {src:"./icons/skills/"+expert.icon+".svg", alt:"", width:iconSize, height:iconSize})
-    });
+  function ExpertAvatar({expert, size = 34}) {
+    return h.jsx("span", {className:"expert-avatar", "aria-hidden":true, "data-portrait":expert.id,
+      style:{width:size, height:size}});
   }
 
   function ExpertHelp() {
@@ -104,7 +100,7 @@ export function createExpertGallery(React, h, SkillCategoryStrip) {
     const matches = matchingExperts(term);
     // A topic without a direct expert match is still useful as a research subject.
     const topic = matches.length ? "" : term;
-    const filtered = (topic ? EXPERTS : matches).filter(item => category === "全部" || item.group === category);
+    const filtered = (topic ? EXPERTS : matches).filter(item => category === "全部" || item.category === category);
     const visible = sortByActivity(filtered, sort);
     React.useEffect(() => { onTopic(topic); }, [topic, onTopic]);
 
@@ -135,7 +131,7 @@ export function createExpertGallery(React, h, SkillCategoryStrip) {
         h.jsx(SkillCategoryStrip, {strip,label:"专家分类",children:categories.map(choice =>
           h.jsx("button", {type:"button","aria-pressed":choice === category,onClick:() => setCategory(choice),children:choice},choice))})
       ]}),
-      topic && h.jsxs("div", {className:"expert-topic", role:"status", children:[
+      topic && visible.length > 0 && h.jsxs("div", {className:"expert-topic", role:"status", children:[
         h.jsx("span", {children:"没有专家直接匹配「"+topic+"」。专家按研究方法划分，下面每位召唤后都能研究这个主题。"}),
         h.jsx("button", {type:"button", onClick:clearSearch, children:"清空搜索"})
       ]}),
@@ -143,7 +139,7 @@ export function createExpertGallery(React, h, SkillCategoryStrip) {
         ? h.jsx("section", {className:"expert-grid", "aria-label":"专家列表",
             children:visible.map(expert => h.jsx(ExpertCard, {expert,onDetails,onSummon}, expert.id))})
         : h.jsxs("div", {className:"skill-search-empty expert-empty", children:[
-            h.jsx("p", {role:"status", children:"「"+category+"」分类下没有找到「"+term+"」相关的专家"}),
+            h.jsx("p", {role:"status", children:term ? "没有找到匹配的专家" : "该分类下暂无专家"}),
             h.jsx("button", {type:"button", onClick:() => {
               clearSearch();
               setCategory("全部");

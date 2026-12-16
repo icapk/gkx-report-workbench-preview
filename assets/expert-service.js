@@ -1,7 +1,7 @@
 // Local implementation of the six-field V1.3.2 dispatch contract. Do not treat
 // suggested skills as the user's own manual selections.
-import {expertById} from "./expert-catalog.js?v=7f3b916e3663";
-import {serialize, TOPICS} from "./expert-prompt.js?v=6536da7e1d06";
+import {expertById} from "./expert-catalog.js?v=e2da177212ce";
+import {serialize, TOPICS} from "./expert-prompt.js?v=f3a93ac61e34";
 
 const domains = {
   industry: [
