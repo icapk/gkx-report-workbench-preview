@@ -101,7 +101,6 @@
 }
 .expert-card button:focus-visible { outline: 2px solid #165dff; outline-offset: 2px; }
 .expert-card-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.expert-avatar { display: inline-grid; flex: none; place-items: center; }
 .expert-card-name, .expert-card p {
   overflow: hidden;
   white-space: nowrap;

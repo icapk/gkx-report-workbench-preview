@@ -1,4 +1,4 @@
-import {createExpertEditor} from "./expert-editor.js?v=5167b3f17188";
+import {createExpertEditor} from "./expert-editor.js?v=161ce7ab3d7a";
 
 export function createTemplateComposer(React, ComposerScrollRail, LibrarySelect) {
   const ExpertEditor = createExpertEditor(React, LibrarySelect);

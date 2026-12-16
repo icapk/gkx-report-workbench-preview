@@ -151,7 +151,6 @@
 .expert-chip button { cursor: pointer; height: 100%; border-radius: inherit; }
 .expert-chip button:focus-visible { outline: 2px solid #165dff; outline-offset: -2px; }
 .expert-chip-name { display: inline-flex; align-items: center; min-width: 0; gap: 6px; padding: 0 2px 0 7px; }
-.expert-chip-name .expert-avatar img { filter: brightness(0) invert(1); }
 .expert-chip-name span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .expert-chip .expert-chip-remove {
   display: grid;

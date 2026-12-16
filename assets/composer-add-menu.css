@@ -69,7 +69,6 @@
 .composer-add-back { font-weight: 600; }
 .composer-add-search { width: 100%; font: inherit; font-size: 14px; }
 .composer-add-search:focus { outline: none; border-color: var(--color-primary, #165dff); }
-.composer-domain-choice[aria-checked="true"] > svg:last-child { color: var(--color-primary,#165dff); }
 @media (any-pointer: coarse) {
   .composer-add-panel.skill-picker-menu .skill-picker-list { max-height: 176px; }
   .composer-add-trigger { width: 36px; height: 36px; }

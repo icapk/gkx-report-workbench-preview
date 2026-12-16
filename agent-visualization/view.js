@@ -397,7 +397,7 @@
   /* ===== 右侧对话列 ===== */
   var rows = {}, groups = [], sideC = {};
   function expertAvatar() {
-    return '<span class="expert-avatar" style="background:' + expert.tint + '"><img alt="" src="../icons/skills/' + expert.icon + '.svg"></span>';
+    return '<span class="expert-avatar" data-portrait="' + esc(expert.id) + '" aria-hidden="true"></span>';
   }
   function showExpertDecision() {
     const result = launch.expertResult;
