@@ -290,11 +290,11 @@
     }
     notify('已复制报告正文');
   }
-  function exportRoot(html) {
+  function exportRoot(html, includeReportSources = true) {
     const paper=preview(html); paper.classList.add('ra-export');
     const refs=node('div','ra-references');
     const hasSourceSection=[...paper.querySelectorAll('h1,h2,h3,h4,strong')].some(el=>el.textContent.trim()==='数据来源与参考文献');
-    const names=(sources||[]).map((_,i)=>sourceName(i+1));
+    const names=includeReportSources ? (sources||[]).map((_,i)=>sourceName(i+1)) : [];
     if (names.length && !(hasSourceSection && names.every(name=>paper.textContent.includes(name)))) {
       const label=node('p'); label.append(node('strong','','数据来源与参考文献')); refs.append(label);
       names.forEach((name,i)=>refs.append(node('p','',(i+1)+'. '+name)));
@@ -316,8 +316,8 @@
     const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('图表转换失败。')),'image/png'));
     return {bytes:new Uint8Array(await blob.arrayBuffer()), ratio:canvas.height/canvas.width};
   }
-  async function wordBlob(html, documentTitle) {
-    const D=await loadLibrary('docx.js','docx'); const paper=exportRoot(html);
+  async function wordBlob(html, documentTitle, includeReportSources = true) {
+    const D=await loadLibrary('docx.js','docx'); const paper=exportRoot(html,includeReportSources);
     try {
       function runs(element,styles = {}) {
         if(element.nodeType===Node.TEXT_NODE) return [new D.TextRun({text:element.nodeValue,...styles})];
@@ -513,5 +513,14 @@
     document.addEventListener('scroll',e=>{if(!selectionBar?.contains(e.target))hideSelection();if(menu)removeMenu();},true);
     window.addEventListener('resize',()=>{removeMenu();hideSelection();});
   }
-  window.reportActions={init,run,notify,safeHTML:sanitiseHTML};
+  async function downloadQualitySnapshot(html, documentTitle) {
+    try {
+      const file = await wordBlob(html,documentTitle,false);
+      download(file,documentTitle+'.docx');
+      notify('已生成 Word 文档');
+    } catch (error) {
+      notify(error.message || '文件下载失败，请重试。');
+    }
+  }
+  window.reportActions={init,run,notify,download,wordBlob,downloadQualitySnapshot,safeHTML:sanitiseHTML};
 })();

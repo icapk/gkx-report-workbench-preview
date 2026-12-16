@@ -22,18 +22,18 @@ i[data-icon] svg{width:16px;height:16px;display:block}
 .reading-layout{min-height:0;flex:1;display:flex;position:relative}
 .reader{flex:1;min-width:0;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
 @media (pointer: fine) and (forced-colors: none) {
-  .reader::-webkit-scrollbar { width: 10px; height: 10px; }
-  .reader::-webkit-scrollbar-track,
-  .reader::-webkit-scrollbar-corner { background: transparent; }
-  .reader::-webkit-scrollbar-thumb {
+  .report-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; }
+  .report-scrollbar::-webkit-scrollbar-track,
+  .report-scrollbar::-webkit-scrollbar-corner { background: transparent; }
+  .report-scrollbar::-webkit-scrollbar-thumb {
     border: 3px solid transparent;
     border-radius: 999px;
     background: #c9cdd4;
     background-clip: padding-box;
   }
-  .reader::-webkit-scrollbar-thumb:hover { background-color: #909aaa; }
+  .report-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #909aaa; }
   @supports not selector(::-webkit-scrollbar) {
-    .reader { scrollbar-width: thin; scrollbar-color: #c9cdd4 transparent; }
+    .report-scrollbar { scrollbar-width: thin; scrollbar-color: #c9cdd4 transparent; }
   }
 }
 .paper{max-width:1240px;margin:0 auto;padding:24px clamp(17px,1.8vw,36px) 60px}
@@ -85,8 +85,6 @@ i[data-icon] svg{width:16px;height:16px;display:block}
   padding: 0 6px 12px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #c9cdd4 transparent;
 }
 #toc-items button {
   display: block;
