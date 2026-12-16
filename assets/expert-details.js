@@ -19,12 +19,6 @@ export function createExpertDetails(React, h, ExpertAvatar) {
       h.jsx("span", {className:"expert-example-slot",children:part},i) : part);
   }
 
-  function SkillBolt() {
-    return h.jsx("svg", {width:16, height:16, viewBox:"0 0 24 24", stroke:"currentColor",
-      strokeWidth:1.7, strokeLinejoin:"round", fill:"none", "aria-hidden":true,
-      children:h.jsx("path", {d:"M13.5 2.5a.7.7 0 0 0-1.2-.5L3.7 12.4a1 1 0 0 0 .8 1.6h6v7.5a.7.7 0 0 0 1.2.5l8.6-10.4a1 1 0 0 0-.8-1.6h-6Z"})});
-  }
-
   function Workflow({expert, expanded, panelId, trigger, onToggle}) {
     return h.jsxs("section", {children:[
       h.jsxs("div", {className:"expert-workflow-heading",children:[
@@ -133,9 +127,9 @@ export function createExpertDetails(React, h, ExpertAvatar) {
             ]}),
             h.jsx(Workflow,{expert,expanded,panelId,trigger,onToggle:toggleOutline},id),
             h.jsxs("section",{children:[
-              h.jsxs("h3",{children:["包含技能", h.jsxs("small",{children:[h.jsx(SkillBolt,{}),expert.skills.length+"个技能"]})]}),
+              h.jsxs("h3",{children:["包含技能", h.jsx("small",{children:expert.skills.length+" 个"})]}),
               h.jsx("div",{className:"expert-skills",children:expert.skills.map(name =>
-                h.jsxs("span",{children:[h.jsx(SkillBolt,{}),name]},name))})
+                h.jsx("span",{children:name},name))})
             ]})
           ]})
         ]}),

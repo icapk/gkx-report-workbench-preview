@@ -59,7 +59,7 @@
 .expert-detail-body section { padding: 4px 0 16px; }
 .expert-detail-body section + section { padding-top: 16px; border-top: 1px solid #f2f3f5; }
 .expert-details h3 { font-size: 14px; font-weight: 600; line-height: 22px; margin-bottom: 10px; }
-.expert-details small { margin-left: 8px; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 400; color: #758195; }
+.expert-details small { margin-left: 8px; font-size: 12px; font-weight: 400; color: #86909c; }
 .expert-example {
   display: flex;
   align-items: center;
@@ -164,18 +164,7 @@
 .expert-chapters ol { padding-left: 14px; margin-top: 8px; list-style: none; }
 .expert-chapters li { display: flex; gap: 8px; font-size: 13px; line-height: 22px; padding: 3px 0; color: #4e5969; }
 .expert-chapters li span { flex: 0 0 26px; color: #758397; font-variant-numeric: tabular-nums; }
-.expert-skills span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  background: #f8f9fb;
-  border: 1px solid #e9ecf0;
-  border-radius: 12px;
-  color: #343c4c;
-  font-size: 13px;
-  line-height: 20px;
-}
+.expert-skills span { padding: 1px 8px; line-height: 22px; border-radius: 5px; background: #f1f3f7; color: #536176; }
 .expert-details footer { grid-area: 2 / 1; display: flex; justify-content: end; padding: 14px var(--inset) 20px; border-top: 1px solid #f2f3f5; }
 .expert-details footer button {
   text-align: center;
