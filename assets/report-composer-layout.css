@@ -112,7 +112,7 @@
 
 .composer-domain-tags { display: contents; }
 
-.composer-pick-tools :is(.composer-add-trigger, [data-node-id="1:324"]) {
+.composer-pick-tools .composer-add-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -126,9 +126,8 @@
 }
 .composer-pick-tools .composer-add-trigger { padding: 0; }
 .composer-pick-tools .composer-add-trigger svg { width: 18px; height: 18px; }
-.composer-pick-tools [data-node-id="1:324"] { padding-inline: 8px; }
-.composer-pick-tools :is(.composer-add-trigger, [data-node-id="1:324"]):is(:hover, [aria-expanded="true"]) { background: #e8eaed; }
-.composer-pick-tools :is(.composer-add-trigger, [data-node-id="1:324"]):focus-visible { outline: 2px solid #798596; outline-offset: -2px; }
+.composer-pick-tools .composer-add-trigger:is(:hover, [aria-expanded="true"]) { background: #e8eaed; }
+.composer-pick-tools .composer-add-trigger:focus-visible { outline: 2px solid #798596; outline-offset: -2px; }
 
 .composer-domain-tags .focus-domain-chip {
   display: inline-flex;

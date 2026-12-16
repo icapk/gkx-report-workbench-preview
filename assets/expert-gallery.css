@@ -1,0 +1,196 @@
+.activity-sort {
+  display: flex;
+  gap: 2px;
+  flex: none;
+  height: 34px;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: #f2f3f5;
+}
+.activity-sort button {
+  border-radius: 6px;
+  padding: 0 12px;
+  height: 28px;
+  line-height: 28px;
+  color: #4e5969;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.activity-sort button:hover { color: #1d2129; }
+.activity-sort button[aria-pressed="true"] {
+  color: #165dff;
+  background: white;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgb(29 33 41 / 8%);
+}
+
+.expert-header .skill-gallery-heading { gap: 6px; justify-content: start; }
+.expert-heading { color: #1d2129; border-radius: 4px; }
+.expert-help { position: relative; }
+.expert-help > button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: #86909c;
+  cursor: help;
+}
+.expert-help > button:is(:hover,:focus-visible) { color: #4e5969; }
+.expert-help dl {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 8px);
+  left: -8px;
+  width: min(320px, 100cqi - 96px);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #e5e6eb;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px rgb(29 33 41 / 8%);
+  background: #fff;
+  color: #4e5969;
+  font-size: 13px;
+  line-height: 20px;
+  grid-template-columns: auto 1fr;
+  gap: 6px 10px;
+  display: none;
+}
+.expert-help dl::before { content:""; position:absolute; inset:-9px 0 100%; }
+.expert-help dt { font-weight: 500; color: #1d2129; }
+.expert-help dd { margin: 0; }
+.expert-help:is(:focus-within,:hover) dl:not([hidden]) { display: grid; }
+.expert-topic {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: -4px;
+  color: #4e5969;
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.expert-topic button { flex: none; color: #165dff; cursor: pointer; }
+.expert-empty { padding-block: 48px; color: #86909c; overflow-wrap: anywhere; }
+.expert-empty button { margin-top: 6px; color: #165dff; }
+
+.expert-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  gap: 14px;
+}
+.expert-card {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 12px;
+  min-width: 0;
+  padding: 15px 18px 16px;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #e2e8f1;
+  border-radius: 12px;
+}
+.expert-card:is(:hover,:has(:focus-visible)) {
+  background: #f7faff;
+  border-color: #acc8ff;
+  box-shadow: 0 3px 10px rgb(22 93 255 / 7%);
+}
+.expert-card button:focus-visible { outline: 2px solid #165dff; outline-offset: 2px; }
+.expert-card-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.expert-avatar { display: inline-grid; flex: none; place-items: center; }
+.expert-card-name, .expert-card p {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.expert-card-name {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  cursor: pointer;
+  color: #1d2129;
+  border-radius: 3px;
+}
+.expert-card p { grid-column: 1 / -1; padding-inline-start: 46px; }
+.expert-card-intro { margin-top: 5px; font-size: 14px; line-height: 22px; color: #596980; }
+.expert-card-example { margin-top: 2px; font-size: 13px; line-height: 20px; color: #758397; }
+.expert-card-meta .expert-card-count { grid-area: 1 / 1; }
+.expert-card-meta {
+  grid-area: 1 / 2;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  line-height: 20px;
+  color: #67778d;
+  white-space: nowrap;
+}
+.expert-card-usage, .expert-summon { grid-area: 1 / 2; justify-self: end; }
+.expert-card-usage { opacity: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
+.expert-summon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--color-primary, #165dff);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.expert-summon img { filter: brightness(0) invert(1); }
+.expert-summon:hover { background: #0e50df; }
+.expert-summon:active { background: #0e42ba; }
+@media (hover: hover) and (pointer: fine) {
+  .expert-card:is(:not(:hover),[data-quiet="true"]):not(:has(:focus-visible)) {
+    .expert-summon { opacity: 0; pointer-events: none; }
+    .expert-card-usage { opacity: 1; }
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .expert-card { transition: border-color .15s, background-color .15s, box-shadow .15s; }
+  .expert-card-usage { transition: opacity .08s ease-out; }
+  .expert-card:is(:hover,:has(:focus-visible)) .expert-card-usage { transition-duration: 0s; }
+  .expert-card:not(:hover,:has(:focus-visible)) .expert-card-usage { transition-delay: .1s; }
+  .expert-summon { transition: opacity .15s ease-out, background-color .12s; }
+}
+@container skill-gallery (max-width: 860px) {
+  .expert-card p { padding-inline-start: 0; }
+}
+@container skill-gallery (max-width: 800px) {
+  .expert-card { padding-inline: 12px; column-gap: 8px; }
+  .expert-card-top { gap: 8px; }
+  .expert-card-name { font-size: 15px; }
+  .expert-card-example { font-size: 12px; }
+  .expert-summon img { display: none; }
+}
+@container skill-gallery (max-width: 730px) {
+  .expert-card { grid-template-columns: minmax(0, 1fr); padding-block: 10px; }
+  .expert-card-intro { margin-top: 4px; line-height: 20px; }
+  .expert-card-example { margin-top: 0; line-height: 18px; }
+  .expert-card-meta { grid-area: auto; margin-top: 4px; }
+  @media (hover: hover) and (pointer: fine) {
+    .expert-summon { height: 24px; }
+  }
+}
+@container skill-gallery (max-width: 460px) {
+  .activity-sort button { padding-inline: 7px; }
+  .expert-grid { gap: 10px; }
+}
+@container skill-gallery (max-width: 390px) {
+  .expert-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* When the template dock resizes, the decorative backdrop must not let
+   the browser scroll the entire composer and expert grid sideways. */
+.strategy-workspace .writing-scroll-content:has(> .skill-gallery .expert-header) {
+  overflow-x: clip;
+}
