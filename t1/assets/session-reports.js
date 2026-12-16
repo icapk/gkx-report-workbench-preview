@@ -5,8 +5,9 @@
   const composerKey = 'gkx-writing-prototype:composer-skills';
   const generationDuration = 24000;
   const oldGenerationDuration = 6000;
+  const queueHolds = new Map();
   const home = new URL('../index.html', document.currentScript.src);
-  const detail = new URL('../detail/index.html?v=6bed0b76ccf1', document.currentScript.src);
+  const detail = new URL('../detail/index.html?v=5b4d05201fe0', document.currentScript.src);
   // The composer can omit the report type, including on tasks saved by older versions.
   function normalizeWorkspace(workspace) {
     if (Array.isArray(workspace?.reports)) {
@@ -108,6 +109,7 @@
     const fileKeys = files => files.map(file=>[file.id || '',file.name || '',file.text || '',file.source || '']);
     const previous = makeLaunch(workspace,report);
     if (!previous || input.prompt.trim() !== previous.prompt.trim()) return false;
+    if ((input.expertId || input.expertDraft?.expertId || null) !== previous.expertId) return false;
     if (['type','model','template','template_id','template_version'].some(key=>input[key] != null && input[key]!==previous[key])) return false;
     const researchKey = (value = {}) => JSON.stringify([
       value.focusDomain || '', value.autoCall !== false,
@@ -130,6 +132,7 @@
       template_id: report.template_id, template_version: report.template_version,
       ...window.WorkbenchSkills.taskSkillFields(report.skills, report.skillSnapshots),
       sourceTaskId: report.id, sessionId: report.id, runId: report.session?.runId,
+      expertId:report.expertId || null, expertResult:report.expertResult || null,
       agentVisualization: report.session?.agentVisualization
     };
   }
@@ -154,7 +157,8 @@
     for (const edit of session.edits || []) history.push({role:'user',title:'调整任务信息',text:edit});
     const definition = state?.definition || (!session.runId && report.draft?.taskDefinition);
     if (definition?.consent) history.push({role:'user',title:'已确认研究任务',items:definition.fields.map(f => f.name+'：'+(f.value || f.unresolved || '未提供'))});
-    if (definition?.outlineConfirmed) history.push({role:'user',title:'已确认报告大纲',items:definition.outline.map(section=>section.title)});
+    if (definition?.outlineConfirmed && Array.isArray(definition.outline)) history.push({role:'user',title:'已确认报告大纲',items:definition.outline.map(section=>section.title)});
+    for (const text of definition?.supplements || []) history.push({role:'user',title:'补充写作要求',text});
     if (state?.phase === 'complete' || (!session.runId && report.draft)) history.push({role:'assistant',title:'报告已生成',text:report.draft?.title || report.title});
     return history;
   }
@@ -175,7 +179,8 @@
     const caption = input.prompt.trim().split(/\n/)[0] || input.attachments?.[0]?.name || '写作会话';
     const files = input.attachments || [];
     const report = {
-      ...previous, ...input, id, type:input.type || source?.type || '战略分析报告', title:previous?.title || caption.slice(0,40),
+      ...previous, ...input, expertId:input.expertId || null, expertResult:input.expertResult || null,
+      id, type:input.type || source?.type || '战略分析报告', title:previous?.title || caption.slice(0,40),
       folderId:project.id, progress:0, notified:false, updatedAt:ts,
       attachments:files.filter(file=>file.source!=='knowledge'),
       knowledgeFiles:files.filter(file=>file.source==='knowledge'),
@@ -233,7 +238,7 @@
     const session = row(load(), launch.sessionId)?.session;
     return session?.runId === launch.runId ? session.visualizationSnapshot : null;
   }
-  function save(launch,state,visualizationSnapshot) {
+  function save(launch,state,visualizationSnapshot,queueVersion) {
     if (!launch?.sessionId || !launch.runId) return true;
     const workspace = load(), report = row(workspace,launch.sessionId);
     if (!report || report.session?.runId !== launch.runId) return false;
@@ -242,14 +247,25 @@
     if (finishedWriting(report)) return state.phase === 'complete';
     if (before?.phase === 'cancelled') return false;
     if (visualizationSnapshot && session.agentVisualization) {
+      if (queueVersion !== undefined && queueVersion !== (session.visualizationSnapshot?.queueVersion || '')) return false;
       if (['executing','complete'].includes(state.phase) && !state.definition?.outlineConfirmed) return false;
       if (before?.phase === 'executing' && !['executing','complete'].includes(state.phase)) return false;
       session.visualizationSnapshot = visualizationSnapshot;
+      if (report.expertId && report.expertId === launch.expertId && visualizationSnapshot.expertResult)
+        report.expertResult = visualizationSnapshot.expertResult;
       if (state.phase === 'complete') session.executionDurationMs = visualizationSnapshot.executionDurationMs;
       if (state.phase === 'executing' && !session.executionStartedAt) session.executionStartedAt = Date.now();
     } else if (before?.phase === 'executing') {
       if (!['executing','complete'].includes(state.phase) || !isGenerating(report)) return false;
       const clock = runningClock(report, Date.now());
+      const steps = window.sessionOutline.writingSteps(before.definition).length || 1;
+      const toStep = percent => Math.floor(percent * steps / 100);
+      if (session.pendingMessages?.length && (clock.progress >= 100 || toStep(clock.progress) > toStep(before.executionProgress || 0))) {
+        if (queueHolds.get(report.id)?.()) return true;
+        consumeMessage(report, 0, clock);
+        write(workspace);
+        return true;
+      }
       if (clock.progress <= (before.executionProgress || 0) && clock.progress < 100) return true;
       session.executionStartedAt = clock.startedAt;
       // A running job is immutable. Use its saved definition even if an old tab sends a stale snapshot.
@@ -328,6 +344,33 @@
     const elapsed = Math.floor(((session.executionPausedAt ?? now) - startedAt) * 100 / durationMs);
     return {startedAt,durationMs,progress:Math.min(100,Math.max(0,stored,elapsed))};
   }
+  function consumeMessage(report, index, clock) {
+    const session = report.session, state = session.state;
+    const [message] = session.pendingMessages.splice(index, 1);
+    const progress = Math.min(99, clock.progress);
+    state.definition.supplements = [...(state.definition.supplements || []), message.text];
+    state.executionProgress = report.progress = progress;
+    session.replanUntil = Date.now() + 2200;
+    session.executionStartedAt = session.replanUntil - progress * clock.durationMs / 100;
+    delete session.executionPausedAt;
+  }
+  function changeQueue(id, runId, items, immediateId) {
+    const workspace = load(), report = row(workspace, id);
+    if (report?.session?.runId !== runId || !isGenerating(report)) return false;
+    const session = report.session;
+    if (immediateId) {
+      const index = (session.pendingMessages || []).findIndex(item => item.id === immediateId);
+      if (index < 0) return false;
+      consumeMessage(report, index, runningClock(report, Date.now()));
+    } else session.pendingMessages = items;
+    write(workspace);
+    scheduleClock();
+    return true;
+  }
+  function holdQueue(id, getHold) {
+    if (getHold) queueHolds.set(id, getHold);
+    else queueHolds.delete(id);
+  }
   function generationFor(id) {
     const report = row(load(),id);
     if (!report) return null;
@@ -335,6 +378,8 @@
     const phase = finishedWriting(report) ? 'complete' : session?.state?.phase || (session ? 'processing' : 'idle');
     const clock = isGenerating(report) ? runningClock(report,Date.now()) : null;
     return {id, runId:session?.runId || null, phase, paused: Boolean(clock && session.executionPausedAt != null),
+      pendingMessages:session?.pendingMessages || [], supplements:session?.state?.definition?.supplements || [],
+      replanning:clock && Date.now() < session.replanUntil,
       progress:clock ? Math.min(99,clock.progress) : phase === 'complete' ? 100 : report.progress || 0,
       startedAt:clock?.startedAt ?? session?.executionStartedAt ?? null,
       durationMs:clock?.durationMs ?? session?.executionDurationMs ?? (session?.executionStartedAt ? oldGenerationDuration : null)};
@@ -432,9 +477,6 @@
     const hash=hashFor(kind,id);
     if(document.getElementById('root')) {
       if(location.hash !== hash) location.hash=hash;
-      else if (kind === 'report') {
-        document.querySelector('.workbench-report-frame')?.contentWindow?.dispatchEvent(new Event('gkx-open-report'));
-      }
     } else {
       const url=new URL(home); url.hash=hash; location.assign(url.href);
     }
@@ -463,5 +505,5 @@
     sessionStorage.removeItem('gkx-writing-prototype:clarification-launch');
     return navigate('compose',id);
   }
-  window.sessionReports = {normalizeWorkspace,resumeGeneration:scheduleClock,setGenerationPaused,begin,save,cancelOutline,restore,visualizationSnapshot,getReport,generationFor,launchFor,openSession,returnToSession,showReport,again,openProject,embeddedUrl,readRoute,hashFor,sessionView,routeId,sessionHash,writingLocked,finishedWriting,sidebarStatus,markStatusRead,sameRequest,historyFor:timeline};
+  window.sessionReports = {normalizeWorkspace,resumeGeneration:scheduleClock,setGenerationPaused,changeQueue,holdQueue,begin,save,cancelOutline,restore,visualizationSnapshot,getReport,generationFor,launchFor,openSession,returnToSession,showReport,again,openProject,embeddedUrl,readRoute,hashFor,sessionView,routeId,sessionHash,writingLocked,finishedWriting,sidebarStatus,markStatusRead,sameRequest,historyFor:timeline};
 })();
