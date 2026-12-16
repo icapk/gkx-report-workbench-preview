@@ -1,11 +1,8 @@
-export function createTemplateComposer(React, ComposerScrollRail) {
-  const el = React.createElement;
+import {createExpertEditor} from "./expert-editor.js?v=5167b3f17188";
 
-  function TemplateSwitch({enabled, onToggle}) {
-    return el("button", {type:"button", className:"report-template-switch", role:"switch",
-      "aria-checked":enabled, onClick:() => onToggle(!enabled)},
-    "运用模板", el("span", {className:"report-template-track","aria-hidden":true}));
-  }
+export function createTemplateComposer(React, ComposerScrollRail, LibrarySelect) {
+  const ExpertEditor = createExpertEditor(React, LibrarySelect);
+  const el = React.createElement;
 
   function TemplateToken({template,onShowTemplates,onCancel}) {
     return el("span", {className:"report-template-token"},
@@ -19,7 +16,7 @@ export function createTemplateComposer(React, ComposerScrollRail) {
         "aria-label":"取消使用「"+template.name+"」",onClick:onCancel},"×"));
   }
 
-  function TemplateEntry({prompt, setPrompt, template, skills = [], references,
+  function TemplateEntry({expertModel, prompt, setPrompt, template, skills = [], references,
     placeholder, onSend, onOpenTemplates, onShowTemplates, onCancel, flightFrom}) {
     const textarea = React.useRef(null);
     const editor = React.useRef(null);
@@ -105,19 +102,29 @@ export function createTemplateComposer(React, ComposerScrollRail) {
       setPrompt(value,previous?.prompt === prompt ? previous.range : undefined);
     }
 
+    function rememberCaret(event) {
+      if (!currentTemplate && expertModel) {
+        expertModel.caret.current = {block:0,part:0,offset:event.currentTarget.selectionEnd};
+      }
+    }
+
+    const rich = !!expertModel?.draft.blocks.length;
+    function writingArea(content) {
+      return rich ? el(ExpertEditor,{model:expertModel,onSend},content) : content;
+    }
     const input = el("textarea",{ref:textarea,"data-node-id":"7:62","aria-label":"报告需求",value:prompt,
       className:"prompt-input font-normal leading-[22px] text-[#1d2129] text-[14px]",rows:3,placeholder,
-      onChange:change,onKeyDown:keyDown
+      onChange:change,onKeyDown:keyDown,onSelect:rememberCaret,onFocus:rememberCaret,onClick:rememberCaret,onKeyUp:rememberCaret
     });
 
     if (!template) return el(React.Fragment,null,references,
-      el("div",{className:"composer-entry-line","data-node-id":"7:63"},tagRail,input));
+      el("div",{className:"composer-entry-line"+(rich?" expert-entry":""),"data-node-id":"7:63"},tagRail,writingArea(!rich || prompt ? input : null)));
 
     return el(React.Fragment,null,references,
-      el("div",{className:"composer-entry-line report-template-entry","data-node-id":"7:63",ref:editor},
+      el("div",{className:"composer-entry-line report-template-entry"+(rich?" expert-entry":""),"data-node-id":"7:63",ref:editor},
         tagRail,
-        el("div",{className:"report-template-writing-surface"},input)));
+        writingArea(el("div",{className:"report-template-writing-surface"},input))));
   }
 
-  return {TemplateSwitch,TemplateEntry};
+  return {TemplateEntry};
 }

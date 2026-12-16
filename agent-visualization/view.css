@@ -956,3 +956,33 @@ ol,ul{padding:0;list-style:none}
 .load-error{margin:0;padding:24px;color:var(--t2)}
 
 .u-files:empty{display:none}
+
+/* 召唤专家。首次判断与执行过程同属一轮，折叠过程时保留判断结果。 */
+.hist>.u-turn+.a-turn:has(>.expert-result){margin-top:0}
+.u-meta:has(.expert-tag) .mi{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.expert-avatar{display:inline-grid;place-items:center;flex:none;border-radius:4px}
+.expert-tag .expert-avatar{width:14px;height:14px}
+.expert-tag img{width:10px;height:10px}
+.expert-source{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:12px;line-height:20px;color:var(--t3)}
+.expert-source .expert-avatar{width:16px;height:16px}
+.expert-source img{width:11px;height:11px}
+
+.expert-result{
+  display:flex;flex-direction:column;gap:6px;
+  padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+  background:#fff;color:var(--t2);font-size:12px;line-height:20px;overflow-wrap:anywhere
+}
+.expert-head{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:8px}
+.expert-head .expert-avatar{width:22px;height:22px;border-radius:6px}
+.expert-head img{width:14px;height:14px}
+.expert-head strong{font-size:13px;font-weight:500;color:var(--t1)}
+.expert-badge,.expert-tasks span{padding:0 6px;border-radius:4px;background:var(--fill)}
+.expert-badge{white-space:nowrap}
+.expert-result[data-relevance=high] .expert-badge{color:#0e8a5f;background:#e8f7f0}
+.expert-result[data-relevance=partial] .expert-badge{color:var(--pri);background:var(--pri-l)}
+.expert-result[data-relevance=unclear] .expert-badge{color:#b86e00;background:#fff5e5}
+.expert-tasks{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.expert-tasks b,.expert-note{font-weight:400;color:var(--t3)}
+.expert-force{align-self:flex-start;min-height:26px;padding:0 10px;border:1px solid var(--line);border-radius:6px;color:var(--t1)}
+.expert-force:hover{border-color:#b7c9f2;color:var(--pri)}
+.expert-force:focus-visible{outline:2px solid var(--t1);outline-offset:1px}

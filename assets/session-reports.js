@@ -109,6 +109,7 @@
     const fileKeys = files => files.map(file=>[file.id || '',file.name || '',file.text || '',file.source || '']);
     const previous = makeLaunch(workspace,report);
     if (!previous || input.prompt.trim() !== previous.prompt.trim()) return false;
+    if ((input.expertId || input.expertDraft?.expertId || null) !== previous.expertId) return false;
     if (['type','model','template','template_id','template_version'].some(key=>input[key] != null && input[key]!==previous[key])) return false;
     const researchKey = (value = {}) => JSON.stringify([
       value.focusDomain || '', value.autoCall !== false,
@@ -131,6 +132,7 @@
       template_id: report.template_id, template_version: report.template_version,
       ...window.WorkbenchSkills.taskSkillFields(report.skills, report.skillSnapshots),
       sourceTaskId: report.id, sessionId: report.id, runId: report.session?.runId,
+      expertId:report.expertId || null, expertResult:report.expertResult || null,
       agentVisualization: report.session?.agentVisualization
     };
   }
@@ -177,7 +179,8 @@
     const caption = input.prompt.trim().split(/\n/)[0] || input.attachments?.[0]?.name || '写作会话';
     const files = input.attachments || [];
     const report = {
-      ...previous, ...input, id, type:input.type || source?.type || '战略分析报告', title:previous?.title || caption.slice(0,40),
+      ...previous, ...input, expertId:input.expertId || null, expertResult:input.expertResult || null,
+      id, type:input.type || source?.type || '战略分析报告', title:previous?.title || caption.slice(0,40),
       folderId:project.id, progress:0, notified:false, updatedAt:ts,
       attachments:files.filter(file=>file.source!=='knowledge'),
       knowledgeFiles:files.filter(file=>file.source==='knowledge'),
@@ -248,6 +251,8 @@
       if (['executing','complete'].includes(state.phase) && !state.definition?.outlineConfirmed) return false;
       if (before?.phase === 'executing' && !['executing','complete'].includes(state.phase)) return false;
       session.visualizationSnapshot = visualizationSnapshot;
+      if (report.expertId && report.expertId === launch.expertId && visualizationSnapshot.expertResult)
+        report.expertResult = visualizationSnapshot.expertResult;
       if (state.phase === 'complete') session.executionDurationMs = visualizationSnapshot.executionDurationMs;
       if (state.phase === 'executing' && !session.executionStartedAt) session.executionStartedAt = Date.now();
     } else if (before?.phase === 'executing') {

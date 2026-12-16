@@ -23,12 +23,30 @@
   var linked = !!host;
   var saved = linked ? host.visualizationSnapshot(launch) : null;
   var example = !linked || launch.agentVisualization === 'outline-example';
+  const experts = !example && window.parent.reportExperts;
+  const expert = experts && launch.expertResult && experts.expertById(launch.expertId);
+  const relevanceLabels = { high: '高度相关', partial: '部分相关', unrelated: '不相关', unclear: '待澄清' };
   if (!example) {
     C.NEED = launch.prompt;
     C.TITLE = Array.from(launch.prompt.trim().split(/\n/)[0] || '研究报告').slice(0, 25).join('');
     C.REQS[0].value = C.TITLE;
     C.REQS[1].value = '未限定';
     C.REQS[2].value = '未限定';
+  }
+  // Keep the original question on reload even after its answer has changed the judgment.
+  const askObject = expert && (saved?.askObject ?? launch.expertResult.relevance === 'unclear');
+  if (askObject) {
+    const subject = { industry: '产业', risk: '项目', policy: '政策', compete: '竞争领域' }[expert.id];
+    C.ASK.q = '你希望研究哪个' + subject + '？';
+    C.ASK.opts = {
+      industry: ['低空经济产业链', '固态电池市场规模', '新能源汽车产业发展趋势'],
+      risk: ['供应链中断风险', '新项目技术风险', '市场扩张合规风险'],
+      policy: ['产业扶持政策', '地方补贴政策', '项目申报政策'],
+      compete: ['竞品定位', '主要竞争对手', '市场份额变化']
+    }[expert.id].concat('填写其他答案');
+    ownReq().name = '研究对象';
+    C.ASK.pick = 0;
+    ownReq().value = C.ASK.opts[0];
   }
   if (saved) {
     C.ASK.pick = saved.pick;
@@ -378,6 +396,40 @@
 
   /* ===== 右侧对话列 ===== */
   var rows = {}, groups = [], sideC = {};
+  function expertAvatar() {
+    return '<span class="expert-avatar" style="background:' + expert.tint + '"><img alt="" src="../icons/skills/' + expert.icon + '.svg"></span>';
+  }
+  function showExpertDecision() {
+    const result = launch.expertResult;
+    const rel = result.relevance;
+    const title = {
+      high: expert.name + '已接手', partial: expert.name + '负责部分内容',
+      unrelated: '本次没有调用' + expert.name, unclear: '先确认需求，再决定是否调用' + expert.name
+    }[rel];
+    const card = PE.recog.querySelector('.expert-result');
+    card.dataset.relevance = rel;
+    card.innerHTML = '<div class="expert-head">' + expertAvatar() + '<strong>' + esc(title) + '</strong>' +
+      '<span class="expert-badge">' + relevanceLabels[rel] + '</span></div>' +
+      '<p class="expert-message">' + esc(result.display_message) + '</p>' +
+      (rel === 'partial' ? '<div class="expert-tasks"><b>专家负责</b>' +
+        result.applicable_tasks.map(task => '<span>' + esc(task) + '</span>').join('') + '</div>' : '') +
+      (rel === 'unrelated' ? '<button class="expert-force" type="button">仍使用该专家</button>' : '') +
+      (launch.templateSpec ? '<p class="expert-note">已使用「' + esc(launch.templateSpec.name || launch.template) +
+        '」：大纲和技能以模板为准，专家负责问清需求、统一写作规范和交付前自查。</p>' : '');
+    $('dockAsk').querySelector('.expert-source').hidden = rel === 'unrelated';
+    PE.sums[0] = expert.name + ' · ' + relevanceLabels[rel] + (rel === 'unrelated' ? '，未调用' : '');
+    PE.rc[0] = null;
+    dirty = true;
+  }
+  function reconsiderExpert(answer, force) {
+    if (!expert || (force && !S?.pre) || (!force && (!answer || launch.expertResult.relevance !== 'unclear'))) return;
+    launch.expertResult = experts.judge({expertId:expert.id, query:launch.prompt, answer, force,
+      templateSpec:launch.templateSpec, skills:launch.skills});
+    showExpertDecision();
+    // Recompute only before the outline editor opens. Never replace an edited outline.
+    if (!launch.templateSpec && S.pre && S.ev.id !== 'outline') OLX.refreshExpert();
+    persistVisualization(true);
+  }
   function rowHtml(g) {
     return '<li class="l3-item" data-key="' + g.key + '" data-ev="' + g.ev.id + '" hidden>' +
       '<button class="l3-row" type="button" aria-expanded="false"><span class="ico ti"></span><span class="txt"><span class="line"><span class="ev"></span><span class="sum"></span>' +
@@ -399,6 +451,12 @@
     var attachments = example ? null : (launch.attachments || []);
     var reportType = example ? '战略分析报告' : launch.type;
     var template = example ? '产业研究报告模板' : launch.template;
+    const steps = [
+      ['book-open', '阅读输入材料', '任务描述与 ' + (expert ? attachments.length : 3) + ' 份资料'],
+      ['brain', '识别四项研究需求', '已识别 3 项，' + ownReq().name + '待确认'],
+      ['shield-check', '确定需要补充的信息', '还需要确认 1 项']
+    ];
+    if (expert) steps.unshift(['search', '判断专家适用范围', '']);
     var h = '<div class="u-turn" data-pre="user"><div class="u-files">' + (attachments ? attachments.map(function (file) {
       var icon = file.source === 'knowledge' ? 'library' : 'file-text';
       return '<div class="tile"><span class="ti">' + ico(icon, 16) + '</span><span class="tt"><span class="tn">' + esc(file.name || '') + '</span></span></div>';
@@ -407,9 +465,11 @@
     }).join('')) + '</div>' +
       '<div class="bubble" data-node="need">' + esc(C.NEED) + '</div>' +
       '<div class="u-meta"><span class="mi"><span class="ico" data-i="layers" data-s="14"></span>' + esc(reportType) + '</span>' +
-      '<span class="mi"' + (example ? ' data-node="i:tpl"' : '') + '><span class="ico" data-i="template" data-s="14"></span>' + esc(template) + '</span></div></div>' +
-      '<div class="a-turn" data-pre="recog"><div class="pg" data-open><button class="pg-head" type="button" aria-expanded="true"><span class="pg-lead"><canvas class="orb" width="40" height="40"></canvas></span><span class="pg-title"></span><span class="pg-now"></span><span class="pg-meta"></span><span class="ico chev" data-i="chevron-down" data-s="16"></span></button>' +
-      '<div class="pg-body"><div><ol class="l3-list">' + [['book-open', '阅读输入材料'], ['brain', '识别四项研究需求'], ['shield-check', '确定需要补充的信息']].map(function (r) {
+      '<span class="mi"' + (example ? ' data-node="i:tpl"' : '') + '><span class="ico" data-i="template" data-s="14"></span>' + esc(template) + '</span>' +
+      (expert ? '<span class="mi expert-tag">' + expertAvatar() + esc(expert.name) + '</span>' : '') + '</div></div>' +
+      '<div class="a-turn" data-pre="recog">' + (expert ? '<section class="expert-result" aria-label="专家调用" aria-live="polite"></section>' : '') +
+      '<div class="pg" data-open><button class="pg-head" type="button" aria-expanded="true"><span class="pg-lead"><canvas class="orb" width="40" height="40"></canvas></span><span class="pg-title"></span><span class="pg-now"></span><span class="pg-meta"></span><span class="ico chev" data-i="chevron-down" data-s="16"></span></button>' +
+      '<div class="pg-body"><div><ol class="l3-list">' + steps.map(function (r) {
         return '<li class="l3-item" hidden><div class="l3-row"><span class="ico" data-i="' + r[0] + '" data-s="14"></span><span class="txt"><span class="line"><span class="ev">' + r[1] + '</span><span class="sum"></span></span></span></div></li>';
       }).join('') + '</ol></div></div></div><p class="ptext" hidden>还需要确认 1 项研究信息，请在下方补充。</p></div>' +
       '<div class="divider" data-pre="divider" hidden>已确认并提交研究需求</div>' +
@@ -454,7 +514,9 @@
       });
       groups.push(G);
     });
-    PE = { user: hist.querySelector('[data-pre="user"]'), recog: hist.querySelector('[data-pre="recog"]'), divider: hist.querySelector('[data-pre="divider"]'), rc: [], sums: ['任务描述与 3 份资料', '已识别 3 项，研究目标待确认', '还需要确认 1 项'] };
+    PE = { user: hist.querySelector('[data-pre="user"]'), recog: hist.querySelector('[data-pre="recog"]'), divider: hist.querySelector('[data-pre="divider"]'), rc: [], sums: steps.map(step => step[2]) };
+    PE.steps = steps;
+    if (expert) showExpertDecision();
     PE.pg = PE.recog.querySelector('.pg'); PE.title = PE.recog.querySelector('.pg-title'); PE.meta = PE.recog.querySelector('.pg-meta'); PE.orb = PE.recog.querySelector('canvas.orb'); PE.rows = PE.recog.querySelectorAll('.l3-item'); PE.text = PE.recog.querySelector('.ptext');
     PE.opts = $('dockAsk').querySelectorAll('.qopt'); PE.next = $('qNext'); PE.ok = $('cfOk');
     PE.olTurn = hist.querySelector('[data-pre="ol"]'); PE.olPg = PE.olTurn.querySelector('.olp'); PE.olHead = PE.olPg.querySelector('.pg-head'); PE.olMeta = PE.olPg.querySelector('.pg-meta'); PE.olRuns = PE.olTurn.querySelector('.olx-runs'); PE.olText = PE.olTurn.querySelector('.ptext');
@@ -511,6 +573,11 @@
       ['研判与论证', ['技术研判', '观点论证']],
       ['写作与核验', ['报告写作', '证据核验']]
     ];
+    if (expert) {
+      const catalog = window.parent.WorkbenchSkills.catalog;
+      SKDEF.push(...catalog.map(skill => [skill.name, skill.description]));
+      SKGRP.push(['技能广场', catalog.map(skill => skill.name)]);
+    }
     function recSkill(key, j) {
       var ch = chOf(key); if (!ch) return '报告写作';
       var t = key === 'concl' ? '结论' : (j != null ? (ch.subs[j] || '') : ch.t) || '';
@@ -529,6 +596,39 @@
     }
     function addSub(ch, t, mark) { ch.subs.push(t || ''); ch.sm.push(mark || ''); if (!ch.ssk) ch.ssk = []; ch.ssk.push([]); }
     function skTarget(ch, j) { if (j == null) return ch.sk; if (!ch.ssk) ch.ssk = []; while (ch.ssk.length < ch.subs.length) ch.ssk.push([]); return ch.ssk[j]; }
+    // Only bind an applicable skill to a chapter. Manual selections break ties.
+    const skillTopics = {
+      '产业链与七链分析': /产业链|企业布局|区域产业|竞争者概览/,
+      '技术路线识别': /技术|风险识别|产品与能力/,
+      '政策匹配与比对': /政策|申报/,
+      '战略选项比较': /机会|对比|应对|措施|竞争|差异化/,
+      '观点结构化': /影响|风险|情景|短板/,
+      '引用核验': /市场|证据|条款|评估对象/,
+      '深度研究编排': /概述|背景|范围|市场|企业布局|趋势/,
+      '报告结构编排': /概述|建议|结语/
+    };
+    function applyExpertOutline() {
+      const result = launch.expertResult;
+      if (result.relevance === 'high') {
+        ST.chs = expert.outline.map((title, i) => {
+          const chapter = mkCh('c' + (i + 1), title, '', expert.sections?.[i]);
+          chapter.basis = expert.name + ' · 默认大纲';
+          chapter.instr = '';
+          return chapter;
+        });
+      }
+      if (!result.invoke_expert) return;
+      const skills = [...new Set([...launch.skills, ...result.recommended_skills])];
+      ST.chs.concat(ST.concl).forEach(chapter => {
+        const match = skills.find(name => skillTopics[name]?.test(chapter.t));
+        if (match) chapter.sk = [match];
+      });
+    }
+    function refreshExpert() {
+      baseState();
+      syncOutlineGraph(ST);
+      render(null);
+    }
     function baseState() {
       ST = {
         title: C.TITLE,
@@ -545,10 +645,16 @@
           var chapter = mkCh(ORIG[index]?.id, section.title, '', section.children);
           chapter.instr = section.writingInstructions || '';
           chapter.templateSection = section;
+          if (expert) {
+            chapter.sk = section.skills || [];
+            chapter.ssk = section.children.map((_, j) => section.childSkills?.[j] || []);
+          }
           return chapter;
         });
         if (ending) ST.concl.templateSection = ending;
-      }
+        if (expert && ending) ST.concl.sk = ending.skills || [];
+      } else if (expert) applyExpertOutline();
+      if (expert) DONE_TXT = '报告大纲已生成，共 ' + ST.chs.length + ' 章，请核对后确认。';
       ST.vers = [{ name: 'V1 · 初稿', snap: snap() }];
     }
     function snap() { return cp({ title: ST.title, chs: ST.chs, concl: ST.concl, rem: ST.rem, line: ST.line }); }
@@ -1297,7 +1403,7 @@
     }
     init();
     return {
-      reset: reset, rebind: rebind, sync: sync, clampT: clampT, free: free, chip: chip, cardHtml: cardHtml, gate: gate,
+      reset: reset, rebind: rebind, refreshExpert: refreshExpert, sync: sync, clampT: clampT, free: free, chip: chip, cardHtml: cardHtml, gate: gate,
       view: view, runClick: runClick, thinkClick: thinkClick, mountChips: mountChips,
       taPh: function () { return TA_PH0; },
       info: function () {
@@ -1328,7 +1434,8 @@
 
   /* 底部那一块在提交之前的样子：澄清的问题、最后的确认。内容固定，只建一次 */
   function buildDock() {
-    $('dockAsk').innerHTML = '<p class="qhead">' + C.ASK.q + '</p><div class="qopts">' + C.ASK.opts.slice(0, -1).map(function (o, i) { return '<button type="button" class="qopt"><kbd>' + (i + 1) + '</kbd><span>' + o + '</span></button>'; }).join('') +
+    $('dockAsk').innerHTML = (expert ? '<div class="expert-source">' + expertAvatar() + esc(expert.name) + '需要先确认</div>' : '') +
+      '<p class="qhead">' + C.ASK.q + '</p><div class="qopts">' + C.ASK.opts.slice(0, -1).map(function (o, i) { return '<button type="button" class="qopt"><kbd>' + (i + 1) + '</kbd><span>' + o + '</span></button>'; }).join('') +
       '<label class="qopt-own"><span class="ico" data-i="pencil" data-s="16"></span><textarea id="qOwn" rows="1" placeholder="' + C.ASK.opts[C.ASK.opts.length - 1] + '" aria-label="自定义回答"></textarea></label>' +      /* 第 4 行照现有产品（cf-dock-custom）：铅笔图标 + 输入框，不是选项 */
       '</div><div class="qfoot"><button type="button" class="btn" id="qNext">继续</button></div>';
     $('dockConfirm').innerHTML = '<p class="qhead">确认研究需求</p><p class="qsub">确认后开始研究，哪一项不对可以直接改</p>' + C.REQS.map(function (r) { return '<p class="cf-row"><span class="k">' + r.name + '</span><span class="v">' + esc(r.value) + '</span>' + (r.ask ? '<span class="tag">刚补充</span>' : '') + '</p>'; }).join('') + '<div class="qfoot"><button type="button" class="btn on" id="cfOk">确认并提交</button></div>';
@@ -1351,9 +1458,14 @@
     if (row) row.querySelector('.v').textContent = v;
   }
   function ownSubmit() {
-    var v = ownText();
-    if (!v || !S || !S.pre || S.ev.id !== 'ask') return;
-    ownSet(v); OLX.gate('ask'); jumpTo('ask', 1);
+    if (!S?.pre || S.ev.id !== 'ask') return;
+    if (C.ASK.pick === C.ASK.opts.length - 1) {
+      const value = ownText();
+      if (!value) return;
+      ownSet(value);
+    } else if (S.prog('ask') < C.ASK.at) return;
+    OLX.gate('ask'); jumpTo('ask', 1);
+    reconsiderExpert(ownReq().value, false);
   }
   function ownClear() {
     var el = $('qOwn');
@@ -1412,11 +1524,7 @@
       if (!e.target || e.target.id !== 'qOwn' || e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229 || !ownText()) return;
       e.preventDefault(); ownSubmit();
     });
-    $('qNext').addEventListener('click', () => {
-      if (!S?.pre || S.ev.id !== 'ask') return;
-      if (C.ASK.pick === custom) ownSubmit();
-      else if (S.prog('ask') >= C.ASK.at) { OLX.gate('ask'); jumpTo('ask', 1); }
-    });
+    $('qNext').addEventListener('click', ownSubmit);
   }
   function jumpTo(evId, p) { var x = C.timeOf(tl, evId, p); if (x < Infinity) { T = Math.min(tl.end, x + .02); jump = true; dirty = true; } }
   /* 可用材料清单：图谱上收集到的材料，按来源归成四类。内容固定，状态跟着时间轴走 */
@@ -1491,12 +1599,13 @@
     v = !(S.prog('confirm') >= 1 - 1e-9);      /* 分隔线在确认研究需求之后就出来（后面还有大纲这一段） */
     if (dockC.div !== v) { PE.divider.hidden = v; dockC.div = v; }
     {
-      for (i = 0; i < 3; i++) {
-        st = prc >= (i + 1) / 3 ? 'done' : prc >= i / 3 ? 'run' : 'wait';
+      const count = PE.rows.length;
+      for (i = 0; i < count; i++) {
+        st = prc >= (i + 1) / count ? 'done' : prc >= i / count ? 'run' : 'wait';
         if (PE.rc[i] !== st) { PE.rows[i].hidden = st === 'wait'; toggleAttr(PE.rows[i], 'data-run', st === 'run'); PE.rows[i].querySelector('.ev').classList.toggle('shimmer', st === 'run'); PE.rows[i].querySelector('.sum').textContent = st === 'done' ? PE.sums[i] : ''; PE.rc[i] = st; }
       }
       v = prc < 1;
-      if (dockC.rlive !== v) { toggleAttr(PE.pg, 'data-done', !v); toggleAttr(PE.pg, 'data-open', v); PE.title.classList.toggle('shimmer', v); PE.title.textContent = v ? '正在识别研究需求' : '已识别研究需求'; PE.meta.textContent = v ? '' : '3 个步骤 · ' + Math.round(C.EV.recog.dur) + ' 秒'; PE.text.hidden = v; dockC.rlive = v; }
+      if (dockC.rlive !== v) { toggleAttr(PE.pg, 'data-done', !v); toggleAttr(PE.pg, 'data-open', v); PE.title.classList.toggle('shimmer', v); PE.title.textContent = v ? '正在识别研究需求' : '已识别研究需求'; PE.meta.textContent = v ? '' : count + ' 个步骤 · ' + Math.round(C.EV.recog.dur) + ' 秒'; PE.text.hidden = v; dockC.rlive = v; }
       if (v) drawOrb(PE);
     }
     /* 大纲这一段：左边滑出“文章大纲”卡片，右边是说明、快捷指令和输入框（让 AI 改）；确认（或自动走完）后卡片收走，对话里留一行 */
@@ -1675,8 +1784,8 @@
     var mode = S.mode, title, obj = '', det = '', saved, h, pct, v;
     if (S.pre) {      /* 提交之前：识别、澄清、确认（输入在首页上）。问题和选项在对话里，这里不再重复 */
       mode = 'pre'; h = S.ev.id;
-      if (h === 'recog') { title = '正在识别研究需求'; det = ['阅读输入材料', '识别四项研究需求', '确定需要补充的信息'][Math.min(2, Math.floor(S.p * 3))]; }
-      else if (h === 'ask') { title = '还差一项：研究目标'; det = S.p < C.ASK.at ? '请在对话里回答' : '已补充，继续确认'; }
+      if (h === 'recog') { title = '正在识别研究需求'; det = PE.steps[Math.min(PE.steps.length - 1, Math.floor(S.p * PE.steps.length))][1]; }
+      else if (h === 'ask') { title = '还差一项：' + ownReq().name; det = S.p < C.ASK.at ? '请在对话里回答' : '已补充，继续确认'; }
       else if (h === 'confirm') { title = '确认四项研究需求'; det = S.p < .8 ? '请在对话里确认' : '已确认，正在生成大纲'; }
       else { title = '确认报告大纲'; det = S.p < .8 ? '请在对话里确认' : '已确认，开始研究'; }      /* 大纲那一段 */
     }
@@ -2738,6 +2847,7 @@
   hist.addEventListener('mouseleave', function () { setHov(null, null, null, null); finPick(-1); });
   hist.addEventListener('click', function (e) {
     var t = e.target, el;
+    if (t.closest('.expert-force')) { reconsiderExpert('', true); return; }
     if ((el = t.closest && t.closest('.olp'))) { var on2 = !el.hasAttribute('data-open'); toggleAttr(el, 'data-open', on2); PE.olHead.setAttribute('aria-expanded', String(on2)); OLX.view(on2); stick = false; dirty = true; return; }      /* 确认以后收成的那一行：点开，左边的卡片以只读的样子回来 */
     if (t.closest && t.closest('.olx-run')) { if (OLX.runClick(e)) return; }
     if (t.closest && t.closest('.olx-think')) { if (OLX.thinkClick(e)) return; }
@@ -2938,6 +3048,12 @@
     lastSaveTime = wall;
     var snapshot = { time: T, timeline: packTimeline(), pendingMessages:messageQueue.items, queueVersion, outline: OLX.snapshot(), pick: C.ASK.pick, answer: ownReq().value,
       executionDurationMs: Math.round(Math.max(0, T - C.PRE_T) * 1000) };
+    if (expert) {
+      const override = PE.recog.querySelector('.expert-force');
+      if (override) override.disabled = !S.pre;
+      snapshot.expertResult = launch.expertResult;
+      snapshot.askObject = askObject;
+    }
     var json = JSON.stringify(snapshot);
     if (json === lastSaved) return true;
     var outline = OLX._state();

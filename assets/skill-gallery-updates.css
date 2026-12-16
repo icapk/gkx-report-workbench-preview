@@ -391,3 +391,18 @@
   .skill-card { transition: border-color .15s, box-shadow .15s; }
   .skill-task-button { transition: color .15s, background-color .15s; }
 }
+
+.skill-plaza .skill-back-to-composer {
+  border-radius: 3px;
+  line-height: 20px;
+  font-size: 13px;
+  color: #165dff;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.skill-plaza .skill-back-to-composer:hover { color: #4080ff; }
+@container skill-gallery (max-width: 680px) {
+  .skill-plaza .skill-gallery-toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
+  .skill-plaza .skill-gallery-heading { justify-content: flex-start; flex-wrap: wrap; gap: 4px 12px; }
+  .skill-plaza .skill-gallery-search .lib-field { width: 100%; }
+}
