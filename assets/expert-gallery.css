@@ -79,7 +79,7 @@
 
 .expert-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   width: 100%;
   gap: 14px;
 }
@@ -118,7 +118,32 @@
 .expert-card p { grid-column: 1 / -1; padding-inline-start: 46px; }
 .expert-card-intro { margin-top: 5px; font-size: 14px; line-height: 22px; color: #596980; }
 .expert-card-example { margin-top: 2px; font-size: 13px; line-height: 20px; color: #758397; }
-.expert-card-meta .expert-card-count { grid-area: 1 / 1; }
+/* 三列布局下每张卡变窄，描述与示例允许折成两行，避免被单行省略号截断 */
+@container skill-gallery (min-width: 1101px) {
+  .expert-card p.expert-card-intro, .expert-card p.expert-card-example {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow: hidden;
+  }
+}
+.expert-card-meta .expert-card-count {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #738096;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
 .expert-card-meta {
   grid-area: 1 / 2;
   display: grid;
@@ -163,6 +188,9 @@
 }
 @container skill-gallery (max-width: 860px) {
   .expert-card p { padding-inline-start: 0; }
+}
+@container skill-gallery (max-width: 1100px) {
+  .expert-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container skill-gallery (max-width: 800px) {
   .expert-card { padding-inline: 12px; column-gap: 8px; }

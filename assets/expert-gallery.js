@@ -37,6 +37,12 @@ export function createExpertGallery(React, h, SkillCategoryStrip) {
       style:{width:size, height:size}});
   }
 
+  function SkillBolt() {
+    return h.jsx("svg", {width:16, height:16, viewBox:"0 0 24 24", stroke:"currentColor",
+      strokeWidth:1.7, strokeLinejoin:"round", fill:"none", "aria-hidden":true,
+      children:h.jsx("path", {d:"M13.5 2.5a.7.7 0 0 0-1.2-.5L3.7 12.4a1 1 0 0 0 .8 1.6h6v7.5a.7.7 0 0 0 1.2.5l8.6-10.4a1 1 0 0 0-.8-1.6h-6Z"})});
+  }
+
   function ExpertHelp() {
     const [dismissed, setDismissed] = React.useState(false);
     return h.jsxs("div", {className:"expert-help", onMouseEnter:() => setDismissed(false), children:[
@@ -73,9 +79,8 @@ export function createExpertGallery(React, h, SkillCategoryStrip) {
             "aria-haspopup":"dialog", "aria-label":expert.name+"详情", children:expert.name})
         ]}),
         h.jsx("p", {className:"expert-card-intro", title:expert.intro, children:expert.pos}),
-        h.jsx("p", {className:"expert-card-example", children:"例如："+expert.eg}),
         h.jsxs("div", {className:"expert-card-meta", children:[
-          h.jsx("span", {className:"skill-card-category expert-card-count", children:expert.skills.length+" 个技能"}),
+          h.jsxs("span", {className:"skill-card-category expert-card-count", children:[h.jsx(SkillBolt,{}),expert.skills.length+"个技能"]}),
           h.jsx("span", {className:"expert-card-usage", children:expert.usage.toLocaleString("zh-CN")+" 次使用"}),
           h.jsxs("button", {type:"button", className:"expert-summon", "aria-label":"召唤专家："+expert.name,
             onClick:event => {
