@@ -2158,7 +2158,7 @@ function SkillDetailsDialog({skill, detail, addedSkillNames, onAdd, onApply, onE
         h.jsx("button", {type:"button",className:"skill-detail-close",onClick:onClose,children:"取消"}),
         addedSkillNames.has(skill.name)
           ? h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>{onClose();onApply();},children:"立即使用"})
-          : h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>onAdd(),children:"加入任务"})
+          : h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>onAdd(),children:"添加技能"})
       ]})
     ]
   });
