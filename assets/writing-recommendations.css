@@ -1,0 +1,63 @@
+.writing-recommendation {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5e5e5;
+  border-radius: 11px 11px 0 0;
+  background: #fafafa;
+  color: #262626;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  text-align: left;
+}
+.writing-recommendation[hidden] { display: none; }
+.wr-header, .wr-actions { display: flex; align-items: center; gap: 6px; }
+.wr-header strong { font-weight: 500; }
+.wr-header svg { flex: none; color: #555; }
+.wr-time { margin-inline-start: auto; color: #696969; font-size: 12px; font-variant-numeric: tabular-nums; }
+.wr-copy { margin: 6px 0 8px; font-size: 14px; line-height: 21px; overflow-wrap: anywhere; color: #444; }
+.wr-actions { justify-content: flex-end; }
+.wr-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #555;
+  cursor: pointer;
+  font-weight: 500;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.wr-actions .wr-add { background: #292929; color: white; }
+.wr-actions .wr-add:hover { background: #111; }
+.wr-actions .wr-skip:hover { background: #eee; color: #222; }
+.wr-actions button:focus-visible { outline: 2px solid #555; outline-offset: 2px; }
+.wr-error { margin-right: auto; font-size: 12px; color: #555; }
+.generation-queue:not([hidden]) + .writing-recommendation { border-radius: 0; }
+.generation-composer-group:has(> :is(.generation-queue,.writing-recommendation):not([hidden])) > :is(.composer,.generation-composer) {
+  border-radius: 0 0 11px 11px;
+}
+.generation-composer-group:has(> .writing-recommendation:not([hidden])) .gq-list {
+  max-height: clamp(68px, 18vh, 138px);
+}
+#graphSuggestion {
+  width: min(480px, calc(100% - 24px));
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#graphSuggestion:has(.writing-recommendation:not([hidden])) { margin-top: 12px; }
+#graphSuggestion .writing-recommendation {
+  background: white;
+  border: 1px solid #dedede;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 6%);
+}
+@media (max-height: 520px) {
+  .writing-recommendation { padding-block: 6px; }
+  .wr-copy { margin-block: 3px 5px; font-size: 12px; line-height: 18px; }
+}
