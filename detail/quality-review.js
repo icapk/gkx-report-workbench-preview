@@ -202,6 +202,13 @@
         actions.notify('已打包原稿及相关附件');
       }
     });
+    function normalizeSource(html) {
+      return String(html || '')
+        .replace(/\sclass="([^"]*)"/g, (_, cls) => {
+          const rest = cls.split(/\s+/).filter(c => c && c !== 'rw-summary-block' && c !== 'rw-key-point');
+          return rest.length ? ' class="' + rest.join(' ') + '"' : '';
+        });
+    }
     function draw(s) {
       if (!final(s)) {
         openReviewGraph();
@@ -209,7 +216,7 @@
       }
       const unresolved=pending(s);
       view.render({s,issues:available(s),unresolved,note:reviewNote(s,unresolved),
-        dirty:editor.innerHTML !== cycle.submittedSource(),
+        dirty:normalizeSource(editor.innerHTML) !== normalizeSource(cycle.submittedSource()),
         files:Object.entries(fileNames(s)).filter(([key])=>key!=='leftovers'||unresolved.length)});
     }
     function editorChanged() {

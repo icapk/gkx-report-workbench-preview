@@ -8,42 +8,91 @@
   <link rel="stylesheet" href="layout.css?v=d3e04b2b1bb3">
   <link rel="stylesheet" href="report-actions.css?v=0c7db3e26fca">
   <link rel="stylesheet" href="vendor/arco-review.css?v=947698fe9208">
-  <link id="writing-graph-style" rel="stylesheet" href="../agent-visualization/view.css?v=31555b07f070" media="not all">
+  <link id="writing-graph-style" rel="stylesheet" href="../agent-visualization/view.css?v=bb3e17f24572" media="not all">
   <link rel="stylesheet" href="quality-network.css?v=1786f12e4e85">
   <link rel="stylesheet" href="quality-review.css?v=e66d2a7ac894">
+  <link rel="stylesheet" href="report-workbench.css?v=08463dd54d82">
   <script defer src="quality-cycle.js?v=aa95625a907a"></script>
   <script defer src="quality-review-data.js?v=fef53924ddaa"></script>
   <script defer src="quality-archive.js?v=989fe0bd5118"></script>
   <script defer src="quality-materials.js?v=b087791bf2dc"></script>
   <script defer src="quality-supplement.js?v=f2af1ab7cf04"></script>
   <script defer src="vendor/arco-review.js?v=1cf6bb92272a"></script>
-  <script defer src="quality-review.js?v=a290a71d725a"></script>
+  <script defer src="quality-review.js?v=8e0ee88d72f0"></script>
   <script defer src="report-actions.js?v=67173ccfa961"></script>
+  <script defer src="report-perspectives.js?v=f71a35a1a4b1"></script>
+  <script defer src="report-view-export.js?v=6a50c61365c9"></script>
+  <script defer src="report-workbench.js?v=d0e0b43d3c28"></script>
   <script defer src="../assets/report-hover-icon.js?v=b9dbbd402b52"></script>
   <script defer src="../agent-visualization/network.js?v=75e868b2c022"></script>
-  <script defer src="workspace.js?v=9c66012153d2"></script>
+  <script defer src="workspace.js?v=7f5da5d1d5fe"></script>
 </head>
 <body>
-  <main class="workspace">
-    <section class="document-pane" id="detail" hidden aria-label="报告阅读区">
-      <div class="tool-row">
-        <div class="report-tools" id="report-tools" role="toolbar" aria-label="报告工具栏">
-          <span id="report-graph-nav" class="qa-arco"></span>
-          <button data-action="toc" aria-expanded="true" aria-controls="toc"><i data-icon="list"></i>目录</button>
-          <button data-action="copy"><i data-icon="copy"></i>复制</button>
-          <button data-action="download" aria-haspopup="true"><i data-icon="download"></i>下载</button>
-          <span class="tool-sep"></span>
-          <button data-action="new-version"><i data-icon="plus"></i>新建版本</button>
-          <button data-action="versions"><i data-icon="history"></i>版本管理</button>
-          <span class="tool-sep"></span>
-          <button data-action="knowledge"><i data-icon="upload"></i>保存至知识库</button>
+  <main class="workspace" data-highlights="on">
+    <header id="workspace-toolbar" hidden>
+      <div class="rw-bar-left">
+        <button type="button" id="rw-back-graph" class="rw-btn rw-btn-back" aria-label="返回可视化图谱">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          返回图谱
+        </button>
+        <button type="button" id="rw-open-toc" class="rw-btn" hidden aria-label="展开报告目录">
+          <i data-icon="list"></i>目录
+        </button>
+        <span class="rw-bar-sep" aria-hidden="true"></span>
+        <div id="rw-format-switch" class="rw-format-switch" role="tablist" aria-label="报告展示格式">
+          <button type="button" class="rw-format-tab" role="tab" aria-selected="true" data-format="word">Word</button>
+          <button type="button" class="rw-format-tab" role="tab" aria-selected="false" data-format="ppt">PPT</button>
+          <button type="button" class="rw-format-tab" role="tab" aria-selected="false" data-format="html">HTML</button>
         </div>
-        <button id="open-quality-review" type="button" aria-controls="review-panel" aria-expanded="false" hidden>质量审查</button>
+        <span id="report-graph-nav" class="qa-arco" hidden></span>
       </div>
+      <div class="rw-bar-right">
+        <button type="button" id="rw-toggle-highlights" class="rw-btn rw-btn-highlight" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z"/></svg>
+          观点高亮
+        </button>
+        <span class="rw-bar-sep" aria-hidden="true"></span>
+        <div class="rw-dropdown">
+          <button type="button" id="rw-perspective-trigger" class="rw-btn rw-dropdown-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="rw-perspective-menu">
+            <span>当前视角：</span><strong id="rw-perspective-label">全文编辑</strong>
+            <svg class="rw-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="rw-perspective-menu" class="rw-menu" role="menu" hidden>
+            <button type="button" class="rw-menu-item" role="menuitemradio" aria-checked="true" data-perspective="full">全文编辑<small>可改写</small></button>
+            <button type="button" class="rw-menu-item" role="menuitemradio" aria-checked="false" data-perspective="brief">决策简报<small>高层速览</small></button>
+            <button type="button" class="rw-menu-item" role="menuitemradio" aria-checked="false" data-perspective="research">研究版<small>完整论据</small></button>
+            <button type="button" class="rw-menu-item" role="menuitemradio" aria-checked="false" data-perspective="slides">PPT 提纲<small>演示分页</small></button>
+          </div>
+        </div>
+        <span class="rw-bar-sep" aria-hidden="true"></span>
+        <div class="rw-dropdown">
+          <button type="button" id="rw-version-trigger" class="rw-btn rw-dropdown-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="rw-version-menu">
+            <span>当前版本：</span><strong id="rw-version-label">v1.3</strong>
+            <svg class="rw-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="rw-version-menu" class="rw-menu" role="menu" hidden>
+            <div class="rw-menu-group">历史版本</div>
+            <button type="button" class="rw-menu-item" role="menuitemradio" aria-checked="true" data-version-action="select-ver" data-ver="v1.3">v1.3<small>当前草稿</small></button>
+            <button type="button" class="rw-menu-item" role="menuitemradio" aria-checked="false" data-version-action="select-ver" data-ver="v1.2">v1.2<small>审查修订</small></button>
+            <button type="button" class="rw-menu-item" role="menuitemradio" aria-checked="false" data-version-action="select-ver" data-ver="v1.1">v1.1<small>初稿</small></button>
+            <div class="rw-menu-sep"></div>
+            <button type="button" class="rw-menu-item" role="menuitem" data-version-action="new-version">新建版本</button>
+            <button type="button" class="rw-menu-item" role="menuitem" data-version-action="versions">版本管理</button>
+            <div class="rw-menu-sep"></div>
+            <button type="button" class="rw-menu-item" role="menuitem" data-version-action="copy">复制全文</button>
+            <button type="button" class="rw-menu-item" role="menuitem" data-version-action="download">导出文档（Word / PDF）</button>
+            <button type="button" class="rw-menu-item" role="menuitem" data-version-action="html">下载离线网页（.html）</button>
+            <button type="button" class="rw-menu-item" role="menuitem" data-version-action="knowledge">保存至知识库</button>
+          </div>
+        </div>
+        <button id="open-quality-review" type="button" class="rw-btn" aria-controls="review-panel" aria-expanded="false" hidden>质量审查</button>
+      </div>
+    </header>
+    <section class="document-pane" id="detail" hidden aria-label="报告阅读区">
       <div class="reading-layout" id="reading-layout">
         <aside class="toc" id="toc" aria-label="报告目录">
           <div class="toc-heading">
-            <strong>目录</strong>
+            <strong>报告目录</strong>
             <button class="icon-btn" id="close-toc" type="button" aria-label="收起目录" title="收起目录"><i data-icon="panel-close"></i></button>
           </div>
           <nav id="toc-items" class="report-scrollbar" aria-label="定位到章节"></nav>
@@ -51,6 +100,8 @@
         <div class="reader report-scrollbar" id="reader">
           <div class="paper">
             <article class="report-text" id="editor" contenteditable="true" role="textbox" aria-label="报告正文" aria-multiline="true" spellcheck="false"></article>
+            <div id="perspective-content" hidden></div>
+            <div id="format-content" hidden></div>
             <section class="references" id="references" hidden aria-label="数据来源与参考文献">
               <h2>数据来源与参考文献</h2>
               <h3 id="source-count"></h3>
@@ -64,7 +115,7 @@
       <header class="quality-heading">
         <h2 id="quality-heading">质量审查</h2>
         <button type="button" class="icon-btn" id="close-quality-review" aria-label="收起质量审查" title="收起质量审查">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          <i data-icon="panel-close"></i>收起
         </button>
       </header>
       <div id="quality-review-slot"></div>
