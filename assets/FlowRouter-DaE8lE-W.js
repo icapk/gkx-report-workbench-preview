@@ -14,7 +14,7 @@ import {createComposerAddMenu} from "./composer-add-menu.js?v=51f504217359";
 import {createResearchControls, composerAttachmentMeta, researchTokens, removeResearchToken, knowledgeSelection, togglePickerReference} from "./research-controls.js?v=d4a07741a16f";
 import {researchFrom, researchAttachments, resolveSelectedLibraries} from "./research-review.js?v=2d7d02850e33";
 import {renderVersionPicker} from "../preview-versions.js?v=2f23ec3ca66f";
-import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=86c2b2c8b6f3";
+import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=be23cf1f84ba";
 import {createOutlineReview} from "./outline-review.js?v=cde9984e8855";
 import {createMetricLibrary} from "./metric-library.js?v=b10027a29844";
 import {createKnowledgeLibrary} from "./knowledge-library.js?v=2b65b90ca778";
@@ -2072,7 +2072,7 @@ function SkillSelectionIcon({joined=false}) {
   });
 }
 
-function SkillToggleButton({name, applied, onChange, onUse}) {
+function SkillToggleButton({name, applied, canDelete = false, onChange, onUse}) {
   if (!applied) {
     return h.jsxs("button", {
       type: "button", className: "skill-task-button skill-task-add", "aria-pressed": false,
@@ -2084,10 +2084,21 @@ function SkillToggleButton({name, applied, onChange, onUse}) {
   return h.jsxs("div", {
     className: "skill-task-step-group",
     children: [
-      h.jsxs("span", {
-        className: "skill-task-added",
-        children: [h.jsx(SkillSelectionIcon, {joined: true}), "已添加"]
-      }),
+      canDelete
+        ? h.jsxs("button", {
+            type: "button", className: "skill-task-delete",
+            "aria-label": "删除已添加技能「"+name+"」", title: "从我添加的技能中删除",
+            onClick: () => onChange(name, false),
+            children: [
+              h.jsx("svg", {width:14, height:14, viewBox:"0 0 16 16", fill:"none", stroke:"currentColor", strokeWidth:1.5, strokeLinecap:"round", strokeLinejoin:"round", "aria-hidden":true,
+                children:h.jsx("path", {d:"M3 4.5h10M6 2.5h4M4.5 6v6.5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V6M7 7.5v3m2-3v3"})}),
+              "删除"
+            ]
+          })
+        : h.jsxs("span", {
+            className: "skill-task-added",
+            children: [h.jsx(SkillSelectionIcon, {joined: true}), "已添加"]
+          }),
       h.jsx("button", {
         type: "button", className: "skill-task-use",
         "aria-label": "立即使用「"+name+"」", title: "第二步：携带已选技能前往对话使用",
@@ -2181,33 +2192,67 @@ function SkillDetailsDialog({skill, detail, applied, onToggle, onApply, onExampl
   });
 }
 
-const skillCategories = ["全部", ...new Set(M1.map(skill => skill.category))];
+const businessSkillCategories = ["全部", ...new Set(M1.filter(s => (s.tab || "业务") === "业务").map(skill => skill.category))];
+const methodologySkillCategories = [
+  "全部", "环境扫描与预测", "行业与竞争结构", "增长与组合", "综合诊断", "科技评估", "组织与执行", "企业转型与运营", "我添加的"
+];
+function getSkillDetail(skill) {
+  if (skillDetailCopy[skill.id]) return skillDetailCopy[skill.id];
+  return {
+    summary: skill.description,
+    examples: [
+      `使用「${skill.name}」框架分析深圳低空经济产业的核心机遇与关键约束`,
+      `基于「${skill.name}」形成阶段性研判结论与可落地的行动建议`
+    ],
+    scenarios: [
+      [skill.category, "按标准方法论结构化拆解复杂战略议题"],
+      ["多维对比", "结合权威数据与案例形成可追溯的分析框架"],
+      ["决策支撑", "输出清晰的判断依据、优先级排序与实施路径"]
+    ]
+  };
+}
 
 function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, onReturn }) {
+  const [tab, setTab] = y.useState("业务");
   const [category, setCategory] = y.useState("全部");
   const search = y.useRef(null);
   const categoryStrip = y.useRef(null);
   const [selectedSkill, setSelectedSkill] = y.useState(null);
   const [query, setQuery] = y.useState("");
-  const [sort, setSort] = y.useState("综合");
   const term = query.trim().toLocaleLowerCase();
+  const activeCategories = tab === "方法论" ? methodologySkillCategories : businessSkillCategories;
+  const isMyAdded = tab === "方法论" && category === "我添加的";
   const filteredSkills = M1.filter(skill => {
-    if (category !== "全部" && category !== skill.category) return false;
-    const terms = [skill.name, skill.category, skill.description, skill.creator, ...skill.tags,
-      ...skillDetailCopy[skill.id].scenarios.flat()];
+    const skillTab = skill.tab || "业务";
+    if (isMyAdded) {
+      if (!taskSkills.includes(skill.name)) return false;
+    } else {
+      if (skillTab !== tab) return false;
+      if (category !== "全部" && category !== skill.category) return false;
+    }
+    const detail = getSkillDetail(skill);
+    const terms = [skill.name, skill.category, skill.description, skill.creator, ...(skill.tags || []),
+      ...detail.scenarios.flat()];
     return !term || terms.join(" ").toLocaleLowerCase().includes(term);
   });
-  const visibleSkills = sortByActivity(filteredSkills,sort);
+  const visibleSkills = filteredSkills;
+
+  function switchTab(nextTab) {
+    if (nextTab === tab) return;
+    setTab(nextTab);
+    setCategory("全部");
+    if (categoryStrip.current) categoryStrip.current.scrollLeft = 0;
+  }
 
   function resetFilters() {
     setQuery("");
     setCategory("全部");
-    categoryStrip.current.scrollLeft = 0;
-    search.current.focus({preventScroll:true});
+    if (categoryStrip.current) categoryStrip.current.scrollLeft = 0;
+    search.current?.focus({preventScroll:true});
   }
 
   function renderCard(skill) {
-    const { name, icon, description } = skill;
+    const { name, description } = skill;
     const headingId = "skill-" + name;
     const isOpen = selectedSkill?.name === name;
     const applied = taskSkills.includes(name);
@@ -2238,7 +2283,7 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, o
         ] }),
         h.jsx(Zs, {children: h.jsx(rl, {children: description})}),
         h.jsx("div", { className: "skill-card-footer", children: h.jsx(SkillToggleButton, {
-          name, applied, onChange: onChangeSkill, onUse: onApplySkill
+          name, applied, canDelete: isMyAdded, onChange: onChangeSkill, onUse: onApplySkill
         }) })
       ]
     }, name);
@@ -2262,20 +2307,26 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, o
             h.jsx("input", {ref:search,type:"search",className:"lib-field","aria-label":"搜索技能、领域或场景",
               placeholder:"搜索技能、领域或场景",value:query,onChange:event=>setQuery(event.target.value)})
           ]}),
-          h.jsx(SortSegments, {label:"技能排序",value:sort,onChange:setSort})
+          h.jsx("div", {className:"activity-sort", role:"tablist", "aria-label":"技能广场切换",
+            children:["业务", "方法论"].map(choice => h.jsx("button", {
+              type:"button", role:"tab", "aria-selected":choice === tab, "aria-pressed":choice === tab,
+              onClick:() => switchTab(choice), children:choice
+            }, choice))
+          })
         ]})
       ]}),
-      h.jsx(SkillCategoryStrip, {strip:categoryStrip,children:skillCategories.map(item=>
-        h.jsx("button", {type:"button","aria-pressed":item===category,onClick:()=>setCategory(item),children:item},item))})
+      h.jsx(SkillCategoryStrip, {strip:categoryStrip,children:activeCategories.map(item=>
+        h.jsx("button", {type:"button","aria-pressed":item===category,onClick:()=>setCategory(item),
+          children:item === "我添加的" && taskSkills.length > 0 ? item + " (" + taskSkills.length + ")" : item},item))})
     ]}),
     visibleSkills.length
       ? h.jsx("section", {className:"skill-grid", "aria-label":"技能列表", children:visibleSkills.map(renderCard)})
       : h.jsxs("div", {className:"skill-search-empty", children:[
-          h.jsx("p", {role:"status", children:"没有找到匹配的技能"}),
-          h.jsx("button", {type:"button",onClick:resetFilters,children:"清空筛选"})
+          h.jsx("p", {role:"status", children:isMyAdded ? "暂未添加技能，可在「业务」或「方法论」中添加" : "没有找到匹配的技能"}),
+          h.jsx("button", {type:"button",onClick:resetFilters,children:isMyAdded ? "查看全部方法论" : "清空筛选"})
         ]}),
     selectedSkill && h.jsx(SkillDetailsDialog, {
-      skill: selectedSkill, detail: skillDetailCopy[selectedSkill.id],
+      skill: selectedSkill, detail: getSkillDetail(selectedSkill),
       applied: taskSkills.includes(selectedSkill.name),
       onToggle: onChangeSkill,
       onApply: () => onApplySkill(selectedSkill.name),
