@@ -30,7 +30,7 @@
   });
   const get = id => document.getElementById(id);
   const reader = get('reader'), editor = get('editor'), toc = get('toc'), tocItems = get('toc-items');
-  const tocToggle = document.querySelector('[data-action="toc"]');
+  const tocToggle = get('rw-open-toc');
   const compactToc = window.matchMedia('(max-width: 860px)');
   let report;
   try {if(sessionId)report=api?.getReport(sessionId);}catch {}
@@ -60,6 +60,7 @@
   function openReviewGraph() {
     get('detail').hidden=true;
     get('review-panel').hidden=true;
+    get('workspace-toolbar').hidden=true;
     api.showReview(sessionId);
   }
   if (!window.QualityCycle.delivered(cycle.get())) {
@@ -67,17 +68,20 @@
     return;
   }
   get('detail').hidden=false;
+  get('workspace-toolbar').hidden=false;
   document.title=report.title+' · 报告详情';
   const revision=String(report.revision || report.date || 'initial');
   const draftKey='gkx-writing-detail:draft:v1:'+JSON.stringify([sessionId,revision]);
   let headings = [], activeLink, activeFrame, clickedScrollTop = null;
   editor.innerHTML=window.reportActions.safeHTML(report.html);
 
-  function renderToc() {
+  let activeContent = editor;
+  function renderToc(rootEl) {
+    if (rootEl) activeContent = rootEl;
     clickedScrollTop = null;
-    headings = [...editor.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(el => el.textContent.trim());
+    headings = [...activeContent.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(el => el.textContent.trim());
     const first = headings[0];
-    const hasTitle = first?.tagName === 'H1' && (first.textContent.trim() === report.title || editor.querySelectorAll('h1').length === 1);
+    const hasTitle = first?.tagName === 'H1' && (first.textContent.trim() === report.title || activeContent.querySelectorAll('h1').length === 1);
     if (hasTitle) headings.shift();
     const parents = [];
     const buttons = headings.map(heading => {
@@ -132,9 +136,11 @@
     }
     selectLink(tocItems.children[index]);
   }
+  let workbenchUI = null;
   function setToc(open) {
     toc.hidden = !open;
-    tocToggle.setAttribute('aria-expanded', String(open));
+    if (tocToggle) tocToggle.hidden = open;
+    workbenchUI?.syncTocButton(open);
     if(open) highlightSection();
   }
   reader.addEventListener('scroll', () => {
@@ -183,14 +189,6 @@
     item.append(b); sources.append(item);
   });
   sources.addEventListener('click',showSource);
-  get('report-tools').addEventListener('click', e => {
-    const button = e.target.closest('button[data-action]');
-    if(!button) return;
-    if(button.dataset.action === 'toc') {
-      setToc(toc.hidden);
-      if (!toc.hidden) (activeLink || get('close-toc')).focus();
-    } else window.reportActions.run(button.dataset.action,button);
-  });
   const reviewPanel = get('review-panel');
   const openReview = get('open-quality-review');
   const closeReview = get('close-quality-review');
@@ -205,17 +203,24 @@
   window.GkxQualityReview.init(get('quality-review-slot'),{
     report, sessionId, editor, entries, cycle, openReviewGraph, readDraft:() => localStorage.getItem(draftKey), showGraph:()=>api.showGraph(sessionId)
   });
+  workbenchUI = window.ReportWorkbench?.init({
+    editor, reader, report, entries, cycle, sessionId, revision, draftKey,
+    onTocRefresh: target => renderToc(target),
+    onShowGraph: () => api.showGraph(sessionId),
+    onToggleToc: () => { setToc(toc.hidden); if (!toc.hidden) (activeLink || get('close-toc')).focus(); },
+    onOpenReview: () => setReviewOpen(true, true)
+  });
+  workbenchUI?.syncTocButton(!toc.hidden);
   setReviewOpen(!narrowReview.matches);
-  openReview.addEventListener('click', () => setReviewOpen(true,true));
   closeReview.addEventListener('click', () => setReviewOpen(false,true));
   narrowReview.addEventListener('change', () => setReviewOpen(!narrowReview.matches));
   reviewPanel.addEventListener('click', event => {
     if (narrowReview.matches && event.target.closest('[data-qa-locate],[data-qa-after]')) setReviewOpen(false,true);
   });
-  get('close-toc').addEventListener('click', () => { setToc(false); tocToggle.focus(); });
+  get('close-toc').addEventListener('click', () => { setToc(false); tocToggle?.focus(); });
   document.addEventListener('keydown', e => {
-    if(e.key==='Escape' && !document.querySelector('dialog[open], .qa-portals [role="dialog"][aria-modal="true"]') && !toc.hidden) {
-      setToc(false); tocToggle.focus();
+    if(!e.defaultPrevented && e.key==='Escape' && !document.querySelector('dialog[open], .qa-portals [role="dialog"][aria-modal="true"]') && !toc.hidden) {
+      setToc(false); tocToggle?.focus();
     }
   });
 })();
