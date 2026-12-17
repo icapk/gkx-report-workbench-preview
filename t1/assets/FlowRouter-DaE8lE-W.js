@@ -2076,7 +2076,7 @@ function SkillSelectionIcon({joined=false}) {
 function SkillToggleButton({name, added, onAdd, onUse}) {
   const label = added ? "立即使用「"+name+"」开始报告" : "添加「"+name+"」到首页技能列表";
   return h.jsxs("button", {
-    type: "button", className: "skill-task-button", "aria-pressed": added,
+    type: "button", className: "skill-summon",
     "aria-label": label, title: label, onClick: () => (added ? onUse() : onAdd()),
     children: [h.jsx(SkillSelectionIcon, {joined: added}), added ? "立即使用" : "添加技能"]
   });
@@ -2199,7 +2199,6 @@ function SkillGallery({ taskSkills, addedSkillNames, onApplySkill, onAddSkill, o
     categoryStrip.current.scrollLeft=0;
   }
   const term = query.trim().toLocaleLowerCase();
-  const appliedNames=taskSkills;
   const visibleSkills = M1.filter(skill => {
     if(skill.type!==type) return false;
     if (category !== "全部" && category !== skill.category) return false;
@@ -2244,9 +2243,10 @@ function SkillGallery({ taskSkills, addedSkillNames, onApplySkill, onAddSkill, o
             }),
             h.jsx("span", {className:"skill-card-category", children:skill.category})
           ] }),
-          h.jsx(c$, { className: "skill-detail-actions", children: h.jsx(SkillToggleButton, {
-            name, added, onAdd: () => onAddSkill(name), onUse: () => onApplySkill(name)
-          }) })
+          h.jsx(c$, { className: "skill-detail-actions", children: [
+            added && h.jsx("span", {className:"skill-card-added", children:"已添加"}),
+            h.jsx(SkillToggleButton, {name, added, onAdd: () => onAddSkill(name), onUse: () => onApplySkill(name)})
+          ] })
         ] }),
         h.jsx(Zs, {children: h.jsx(rl, {children: description})})
       ]
@@ -2260,7 +2260,6 @@ function SkillGallery({ taskSkills, addedSkillNames, onApplySkill, onAddSkill, o
           h.jsx("h2", {"data-node-id":"7:67", children:
             h.jsx("button", {type:"button", "data-node-id":"7:64", title:"重置技能筛选", onClick:resetFilters, children:"技能广场"})
           }),
-          appliedNames.length > 0 && h.jsx("span", {className:"skill-selection-count", role:"status", children:"已选 "+appliedNames.length+" 个"})
         ]}),
         h.jsx(GalleryControls,{query,setQuery,type,onType:switchType,search})
       ]}),
