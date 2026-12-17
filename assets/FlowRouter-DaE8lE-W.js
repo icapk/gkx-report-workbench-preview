@@ -16,8 +16,8 @@ import {researchFrom, researchAttachments, resolveSelectedLibraries} from "./res
 import {renderVersionPicker} from "../preview-versions.js?v=2f23ec3ca66f";
 import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=86c2b2c8b6f3";
 import {createOutlineReview} from "./outline-review.js?v=cde9984e8855";
-import {createMetricLibrary} from "./metric-library.js?v=535a70ea2f34";
-import {createKnowledgeLibrary} from "./knowledge-library.js?v=aa104a6d4ff7";
+import {createMetricLibrary} from "./metric-library.js?v=b10027a29844";
+import {createKnowledgeLibrary} from "./knowledge-library.js?v=2b65b90ca778";
 import {lookupTemplate} from "./template-library.js?v=120a259b53f8";
 var Rx=t=>{throw TypeError(t)};var Ax=(t,n,r)=>n.has(t)||Rx("Cannot "+r);var wn=(t,n,r)=>(Ax(t,n,"read from private field"),r?r.call(t):n.get(t)),jx=(t,n,r)=>n.has(t)?Rx("Cannot add the same private member more than once"):n instanceof WeakSet?n.add(t):n.set(t,r),ph=(t,n,r,o)=>(Ax(t,n,"write to private field"),o?o.call(t,r):n.set(t,r),r);function Iz(t,n){for(var r=0;r<n.length;r++){const o=n[r];if(typeof o!="string"&&!Array.isArray(o)){for(const l in o)if(l!=="default"&&!(l in t)){const c=Object.getOwnPropertyDescriptor(o,l);c&&Object.defineProperty(t,l,c.get?c:{enumerable:!0,get:()=>o[l]})}}}return Object.freeze(Object.defineProperty(t,Symbol.toStringTag,{value:"Module"}))}function Hz(t){return t&&t.__esModule&&Object.prototype.hasOwnProperty.call(t,"default")?t.default:t}var hh={exports:{}},gc={};/**
  * @license React
@@ -2202,7 +2202,8 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, o
         h.jsxs(_o, { children: [
           h.jsxs($o, { role: "heading", "aria-level": 3, children: [
             h.jsx("span", {className:"skill-gallery-icon", "data-category":skill.category,
-              children:h.jsx("img", {src:icon, alt:"", width:20, height:20})}),
+              children:h.jsx("svg", {width:18, height:18, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:1.7, strokeLinecap:"round", strokeLinejoin:"round", "aria-hidden":true,
+                children:h.jsx("path", {d:"M10 3.5a2 2 0 1 1 4 0v1h3.5A1.5 1.5 0 0 1 19 6v3.5h-1a2 2 0 1 0 0 4h1V17a1.5 1.5 0 0 1-1.5 1.5H14v-1a2 2 0 1 0-4 0v1H6.5A1.5 1.5 0 0 1 5 17v-3.5h1a2 2 0 1 0 0-4H5V6a1.5 1.5 0 0 1 1.5-1.5H10Z"})})}),
             h.jsx("button", {
               type: "button", className: "skill-card-title-button",
               "aria-label": name + "详情", "aria-haspopup": "dialog", "aria-expanded": isOpen,
