@@ -17,17 +17,27 @@
   font-size: 13px;
   white-space: nowrap;
   cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease;
 }
 .activity-sort button:hover { color: #1d2129; }
 .activity-sort button[aria-pressed="true"] {
-  color: #165dff;
-  background: white;
-  font-weight: 500;
-  box-shadow: 0 1px 2px rgb(29 33 41 / 8%);
+  color: #1d2129;
+  background: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
 }
 
 .expert-header .skill-gallery-heading { gap: 6px; justify-content: start; }
 .expert-heading { color: #1d2129; border-radius: 4px; }
+.expert-header .skill-gallery-search input:focus {
+  border-color: #1d2129;
+  box-shadow: 0 0 0 2px rgb(29 33 41 / 10%);
+}
+.expert-header .skill-category-strip > button:focus-visible {
+  outline: 2px solid rgb(29 33 41 / 30%);
+  outline-offset: -2px;
+}
+
 .expert-help { position: relative; }
 .expert-help > button {
   display: grid;
@@ -38,7 +48,7 @@
   color: #86909c;
   cursor: help;
 }
-.expert-help > button:is(:hover,:focus-visible) { color: #4e5969; }
+.expert-help > button:is(:hover,:focus-visible) { color: #1d2129; }
 .expert-help dl {
   position: absolute;
   z-index: 5;
@@ -49,8 +59,8 @@
   margin: 0;
   padding: 12px 14px;
   border: 1px solid #e5e6eb;
-  border-radius: 8px;
-  box-shadow: 0 6px 16px rgb(29 33 41 / 8%);
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 8%);
   background: #fff;
   color: #4e5969;
   font-size: 13px;
@@ -60,7 +70,7 @@
   display: none;
 }
 .expert-help dl::before { content:""; position:absolute; inset:-9px 0 100%; }
-.expert-help dt { font-weight: 500; color: #1d2129; }
+.expert-help dt { font-weight: 600; color: #1d2129; }
 .expert-help dd { margin: 0; }
 .expert-help:is(:focus-within,:hover) dl:not([hidden]) { display: grid; }
 .expert-topic {
@@ -73,119 +83,143 @@
   line-height: 20px;
   overflow-wrap: anywhere;
 }
-.expert-topic button { flex: none; color: #165dff; cursor: pointer; }
+.expert-topic button { flex: none; color: #1d2129; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .expert-empty { padding-block: 48px; color: #86909c; overflow-wrap: anywhere; }
-.expert-empty button { margin-top: 6px; color: #165dff; }
+.expert-empty button { margin-top: 6px; color: #1d2129; font-weight: 500; }
 
 .expert-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   width: 100%;
-  gap: 14px;
+  gap: 16px;
 }
 .expert-card {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  column-gap: 12px;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  padding: 15px 18px 16px;
+  padding: 16px 16px 14px;
   cursor: pointer;
-  background: #fff;
-  border: 1px solid #e2e8f1;
+  background: #ffffff;
+  border: 1px solid #e5e6eb;
   border-radius: 12px;
 }
 .expert-card:is(:hover,:has(:focus-visible)) {
-  background: #f7faff;
-  border-color: #acc8ff;
-  box-shadow: 0 3px 10px rgb(22 93 255 / 7%);
+  background: #ffffff;
+  border-color: #1d2129;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 6%);
 }
-.expert-card button:focus-visible { outline: 2px solid #165dff; outline-offset: 2px; }
-.expert-card-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.expert-card-name, .expert-card p {
+.expert-card button:focus-visible { outline: 2px solid rgb(29 33 41 / 30%); outline-offset: 2px; }
+
+.expert-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.expert-card-name {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-.expert-card-name {
-  min-width: 0;
-  font-size: 16px;
+  text-align: start;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 24px;
+  line-height: 22px;
   cursor: pointer;
   color: #1d2129;
-  border-radius: 3px;
+  border-radius: 4px;
 }
-.expert-card p { grid-column: 1 / -1; padding-inline-start: 46px; }
-.expert-card-intro { margin-top: 5px; font-size: 14px; line-height: 22px; color: #596980; }
-.expert-card-example { margin-top: 2px; font-size: 13px; line-height: 20px; color: #758397; }
-.expert-card-meta .expert-card-count { grid-area: 1 / 1; }
-.expert-card-meta {
-  grid-area: 1 / 2;
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 8px;
-  align-items: center;
-  font-size: 12px;
-  line-height: 20px;
-  color: #67778d;
-  white-space: nowrap;
-}
-.expert-card-usage, .expert-summon { grid-area: 1 / 2; justify-self: end; }
-.expert-card-usage { opacity: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
-.expert-summon {
+.expert-card-count {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 32px;
-  padding: 0 8px;
+  flex: none;
+  padding: 2px 8px 2px 7px;
   border-radius: 6px;
-  background: var(--color-primary, #165dff);
-  color: #fff;
+  background: #f2f3f5;
+  color: #4e5969;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.expert-count-icon {
+  flex: none;
+  color: #667282;
+}
+
+.expert-card-intro {
+  margin: 10px 0 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 40px;
   font-size: 13px;
+  line-height: 20px;
+  color: #4e5969;
+}
+
+.expert-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #f2f3f5;
+  font-size: 12px;
+  line-height: 20px;
+  color: #86909c;
+  white-space: nowrap;
+}
+.expert-card-usage {
+  font-variant-numeric: tabular-nums;
+  color: #86909c;
+}
+.expert-summon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 7px;
+  background: #f2f3f5;
+  color: #1d2129;
+  font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
 }
-.expert-summon img { filter: brightness(0) invert(1); }
-.expert-summon:hover { background: #0e50df; }
-.expert-summon:active { background: #0e42ba; }
-@media (hover: hover) and (pointer: fine) {
-  .expert-card:is(:not(:hover),[data-quiet="true"]):not(:has(:focus-visible)) {
-    .expert-summon { opacity: 0; pointer-events: none; }
-    .expert-card-usage { opacity: 1; }
-  }
+.expert-card:is(:hover,:has(:focus-visible)):not([data-quiet="true"]) .expert-summon {
+  background: #1d2129;
+  color: #ffffff;
 }
+.expert-card:is(:hover,:has(:focus-visible)):not([data-quiet="true"]) .expert-summon svg {
+  color: #ffffff;
+}
+.expert-summon:hover {
+  background: #000000 !important;
+  color: #ffffff !important;
+}
+.expert-summon:active {
+  background: #2c313a !important;
+  color: #ffffff !important;
+}
+
 @media (prefers-reduced-motion:no-preference) {
-  .expert-card { transition: border-color .15s, background-color .15s, box-shadow .15s; }
-  .expert-card-usage { transition: opacity .08s ease-out; }
-  .expert-card:is(:hover,:has(:focus-visible)) .expert-card-usage { transition-duration: 0s; }
-  .expert-card:not(:hover,:has(:focus-visible)) .expert-card-usage { transition-delay: .1s; }
-  .expert-summon { transition: opacity .15s ease-out, background-color .12s; }
+  .expert-card { transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
+  .expert-card:is(:hover,:has(:focus-visible)) { transform: translateY(-1px); }
+  .expert-summon { transition: background-color 150ms ease, color 150ms ease; }
 }
+
 @container skill-gallery (max-width: 860px) {
-  .expert-card p { padding-inline-start: 0; }
+  .expert-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 }
-@container skill-gallery (max-width: 800px) {
-  .expert-card { padding-inline: 12px; column-gap: 8px; }
-  .expert-card-top { gap: 8px; }
-  .expert-card-name { font-size: 15px; }
-  .expert-card-example { font-size: 12px; }
-  .expert-summon img { display: none; }
-}
-@container skill-gallery (max-width: 730px) {
-  .expert-card { grid-template-columns: minmax(0, 1fr); padding-block: 10px; }
-  .expert-card-intro { margin-top: 4px; line-height: 20px; }
-  .expert-card-example { margin-top: 0; line-height: 18px; }
-  .expert-card-meta { grid-area: auto; margin-top: 4px; }
-  @media (hover: hover) and (pointer: fine) {
-    .expert-summon { height: 24px; }
-  }
-}
-@container skill-gallery (max-width: 460px) {
-  .activity-sort button { padding-inline: 7px; }
-  .expert-grid { gap: 10px; }
-}
-@container skill-gallery (max-width: 390px) {
-  .expert-grid { grid-template-columns: minmax(0, 1fr); }
+@container skill-gallery (max-width: 560px) {
+  .expert-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .activity-sort button { padding-inline: 8px; }
 }
 
 /* When the template dock resizes, the decorative backdrop must not let
