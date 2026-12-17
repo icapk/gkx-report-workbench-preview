@@ -2073,12 +2073,12 @@ function SkillSelectionIcon({joined=false}) {
   });
 }
 
-function SkillToggleButton({name, applied, onChange}) {
-  const label = applied ? "已加入「"+name+"」，点击移除" : "加入「"+name+"」到当前报告";
+function SkillToggleButton({name, added, onAdd, onUse}) {
+  const label = added ? "立即使用「"+name+"」开始报告" : "添加「"+name+"」到首页技能列表";
   return h.jsxs("button", {
-    type: "button", className: "skill-task-button", "aria-pressed": applied,
-    "aria-label": label, title: label, onClick: () => onChange(name, !applied),
-    children: [h.jsx(SkillSelectionIcon, {joined: applied}), applied ? "已加入" : "加入"]
+    type: "button", className: "skill-task-button", "aria-pressed": added,
+    "aria-label": label, title: label, onClick: () => (added ? onUse() : onAdd()),
+    children: [h.jsx(SkillSelectionIcon, {joined: added}), added ? "立即使用" : "添加技能"]
   });
 }
 
@@ -2184,7 +2184,7 @@ function GalleryControls({query,setQuery,type,onType,search}) {
         ]});
 }
 
-function SkillGallery({ taskSkills, addedSkillNames, onChangeSkill, onApplySkill, onAddSkill, onUseExample }) {
+function SkillGallery({ taskSkills, addedSkillNames, onApplySkill, onAddSkill, onUseExample }) {
   const [category, setCategory] = y.useState("全部");
   const search = y.useRef(null);
   const categoryStrip = y.useRef(null);
@@ -2220,7 +2220,7 @@ function SkillGallery({ taskSkills, addedSkillNames, onChangeSkill, onApplySkill
     const { name, icon, description } = skill;
     const headingId = "skill-" + name;
     const isOpen = selectedSkill?.name === name;
-    const applied = appliedNames.includes(name);
+    const added = addedSkillNames.has(name);
     return h.jsxs(l$, {
       className: "skill-card", "data-skill": name, role: "article", "aria-labelledby": headingId,
       onClick: event => {
@@ -2245,7 +2245,7 @@ function SkillGallery({ taskSkills, addedSkillNames, onChangeSkill, onApplySkill
             h.jsx("span", {className:"skill-card-category", children:skill.category})
           ] }),
           h.jsx(c$, { className: "skill-detail-actions", children: h.jsx(SkillToggleButton, {
-            name, applied, onChange: onChangeSkill
+            name, added, onAdd: () => onAddSkill(name), onUse: () => onApplySkill(name)
           }) })
         ] }),
         h.jsx(Zs, {children: h.jsx(rl, {children: description})})
@@ -2887,7 +2887,7 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
     libraryContent:libraryPage==="skills" ? h.jsx("div",{className:"skill-gallery flex flex-col items-start",
       "data-node-id":"7:100",children:h.jsx(SkillGallery,{taskSkills,
         addedSkillNames:new Set(addedSkills.map(item=>item.name)),onAddSkill:addSkillToLibrary,
-        onChangeSkill:setTaskSkill,onApplySkill:applyComposerSkill,onUseExample:useSkillExample})})
+        onApplySkill:applyComposerSkill,onUseExample:useSkillExample})})
       : libraryPage==="templates" ? h.jsx(TemplateLibrary,{model:reportTemplates,
       onBack:onShowComposer,onApply:applyTemplate,onCancel:cancelTemplate,
       onUpload:file=>setTemplateScreen({kind:"upload",source:"library",file}),
