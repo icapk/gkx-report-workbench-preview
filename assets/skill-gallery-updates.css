@@ -123,18 +123,24 @@
 .skill-card[data-slot="card"] {
   --skill-icon-size: 32px;
   --title-gap: 10px;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
-  min-block-size: 120px;
+  min-block-size: 152px;
   block-size: auto;
-  gap: 8px;
-  padding: 16px 16px 15px;
+  gap: 10px;
+  padding: 16px 16px 14px;
   border: 1px solid #e5e6eb;
   background: #ffffff;
   border-radius: 12px;
   cursor: pointer;
 }
+.skill-card[data-slot="card"][data-applied="true"] {
+  border-color: #cfd5df;
+}
 .skill-card [data-slot="card-header"] { flex-wrap: nowrap; gap: 8px; }
-.skill-card [data-slot="card-title"] { gap: var(--title-gap); font-weight: 600; }
+.skill-card [data-slot="card-title"] { width: 100%; gap: var(--title-gap); font-weight: 600; }
+.skill-card-title-button { flex: 1; }
 .skill-gallery-icon {
   display: grid;
   place-items: center;
@@ -146,12 +152,14 @@
   color: #4e5969;
   transition: background-color 150ms ease, color 150ms ease;
 }
-.skill-card[data-slot="card"]:hover .skill-gallery-icon {
+.skill-card[data-slot="card"]:hover .skill-gallery-icon,
+.skill-card[data-slot="card"][data-applied="true"] .skill-gallery-icon {
   background: #e8eaed;
   color: #1d2129;
 }
 .skill-card-category {
   flex: none;
+  margin-inline-start: auto;
   padding: 1px 7px;
   border-radius: 5px;
   background: #f2f3f5;
@@ -199,31 +207,66 @@
   outline: 2px solid rgb(29 33 41 / 30%);
   outline-offset: 2px;
 }
-.skill-task-button {
+.skill-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #f2f3f5;
+}
+.skill-task-step-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+}
+.skill-task-button,
+.skill-task-added,
+.skill-task-use {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  min-height: 28px;
-  padding: 0 8px;
-  margin-inline-end: -4px;
+  justify-content: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 11px;
   border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: #4e5969;
+  border-radius: 7px;
   font-size: 12.5px;
+  font-weight: 500;
   line-height: 20px;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
 }
-.skill-task-button[aria-pressed="true"] { background: #1d2129; color: #ffffff; font-weight: 500; }
+.skill-task-add {
+  background: #f2f3f5;
+  color: #1d2129;
+}
+.skill-task-added {
+  padding: 0 2px;
+  background: transparent;
+  color: #667282;
+  font-weight: 400;
+  cursor: default;
+}
+.skill-task-use {
+  background: #1d2129;
+  color: #ffffff;
+}
 @media (hover: hover) {
   .skill-card[data-slot="card"]:hover {
     border-color: #1d2129;
     box-shadow: 0 6px 18px rgb(0 0 0 / 6%);
     transform: translateY(-1px);
   }
-  .skill-task-button:hover { color: #1d2129; background: #f2f3f5; }
-  .skill-task-button[aria-pressed="true"]:hover { color: #ffffff; background: #000000; }
+  .skill-card[data-slot="card"]:hover .skill-task-add {
+    background: #1d2129;
+    color: #ffffff;
+  }
+  .skill-task-add:hover { background: #000000 !important; color: #ffffff !important; }
+  .skill-task-use:hover { background: #000000; color: #ffffff; }
   .skill-search-empty button:hover { text-decoration: underline; }
 }
 .skill-detail-dialog {
@@ -309,16 +352,35 @@
 .skill-detail-scenarios dd { font-size: 13px; line-height: 20px; color: #586980; }
 .skill-detail-footer {
   flex-wrap: wrap;
+  gap: 10px;
   padding: 16px var(--detail-inset);
   border-color: #edf0f5;
 }
 .skill-detail-footer button {
-  min-width: 76px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-width: 88px;
   min-height: 36px;
   padding-inline: 16px;
   border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
+.skill-detail-close {
+  border: 1px solid #e5e6eb;
+  background: #ffffff;
+  color: #4e5969;
+}
+.skill-detail-close:hover { background: #f2f3f5; border-color: #d0d5dd; color: #1d2129; }
+.skill-detail-primary {
+  background: #1d2129;
+  color: #ffffff;
+}
+.skill-detail-primary:hover:not(:disabled) { background: #000000; }
 .skill-detail-primary:disabled { cursor: default; opacity: .6; }
 @media (max-width: 560px), (max-height: 540px) {
   .skill-detail-dialog { --detail-inset: 16px; --skill-icon-size: 40px; width: min(604px, calc(100% - 24px)); }

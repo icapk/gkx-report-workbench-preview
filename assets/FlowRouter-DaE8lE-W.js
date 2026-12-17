@@ -2072,16 +2072,33 @@ function SkillSelectionIcon({joined=false}) {
   });
 }
 
-function SkillToggleButton({name, applied, onChange}) {
-  const label = applied ? "已加入「"+name+"」，点击移除" : "加入「"+name+"」到当前报告";
-  return h.jsxs("button", {
-    type: "button", className: "skill-task-button", "aria-pressed": applied,
-    "aria-label": label, title: label, onClick: () => onChange(name, !applied),
-    children: [h.jsx(SkillSelectionIcon, {joined: applied}), applied ? "已加入" : "加入"]
+function SkillToggleButton({name, applied, onChange, onUse}) {
+  if (!applied) {
+    return h.jsxs("button", {
+      type: "button", className: "skill-task-button skill-task-add", "aria-pressed": false,
+      "aria-label": "添加技能「"+name+"」", title: "第一步：添加到当前报告对话",
+      onClick: () => onChange(name, true),
+      children: [h.jsx(SkillSelectionIcon, {joined: false}), "添加技能"]
+    });
+  }
+  return h.jsxs("div", {
+    className: "skill-task-step-group",
+    children: [
+      h.jsxs("span", {
+        className: "skill-task-added",
+        children: [h.jsx(SkillSelectionIcon, {joined: true}), "已添加"]
+      }),
+      h.jsx("button", {
+        type: "button", className: "skill-task-use",
+        "aria-label": "立即使用「"+name+"」", title: "第二步：携带已选技能前往对话使用",
+        onClick: () => onUse(name),
+        children: "立即使用"
+      })
+    ]
   });
 }
 
-function SkillDetailsDialog({skill, detail, applied, onApply, onExample, onClose}) {
+function SkillDetailsDialog({skill, detail, applied, onToggle, onApply, onExample, onClose}) {
   const dialogRef = y.useRef(null);
   const titleRef = y.useRef(null);
   const backdropPress = y.useRef(false);
@@ -2120,7 +2137,8 @@ function SkillDetailsDialog({skill, detail, applied, onApply, onExample, onClose
     children: [
       h.jsxs("header", {className: "skill-detail-header", children: [
         h.jsx("span", {className: "skill-gallery-icon skill-detail-icon", "data-category":skill.category,
-          children: h.jsx("img", {src: skill.icon, alt: ""})}),
+          children: h.jsx("svg", {width:24, height:24, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:1.7, strokeLinecap:"round", strokeLinejoin:"round", "aria-hidden":true,
+            children:h.jsx("path", {d:"M10 3.5a2 2 0 1 1 4 0v1h3.5A1.5 1.5 0 0 1 19 6v3.5h-1a2 2 0 1 0 0 4h1V17a1.5 1.5 0 0 1-1.5 1.5H14v-1a2 2 0 1 0-4 0v1H6.5A1.5 1.5 0 0 1 5 17v-3.5h1a2 2 0 1 0 0-4H5V6a1.5 1.5 0 0 1 1.5-1.5H10Z"})})}),
         h.jsxs("div", {className:"skill-detail-info", children: [
           h.jsxs("div", {className:"skill-detail-name", children:[
             h.jsx("h2", {ref: titleRef, id: id + "-title", className: "skill-detail-title", tabIndex: -1, children: skill.name}),
@@ -2154,8 +2172,10 @@ function SkillDetailsDialog({skill, detail, applied, onApply, onExample, onClose
         ]})
       ]}),
       h.jsxs("footer", {className: "skill-detail-footer", children: [
-        h.jsx("button", {type:"button",className:"skill-detail-close",onClick:onClose,children:"取消"}),
-        h.jsx("button", {type:"button",className:"skill-detail-primary",disabled:applied,onClick:()=>{onClose();onApply();},children:applied?"已应用":"应用到报告"})
+        h.jsx("button", {type:"button",className:"skill-detail-close",onClick:onClose,children:"关闭"}),
+        applied
+          ? h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>{onClose();onApply();},children:"立即使用"})
+          : h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>onToggle(skill.name, true),children:"添加技能"})
       ]})
     ]
   });
@@ -2192,7 +2212,7 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, o
     const isOpen = selectedSkill?.name === name;
     const applied = taskSkills.includes(name);
     return h.jsxs(l$, {
-      className: "skill-card", "data-skill": name, role: "article", "aria-labelledby": headingId,
+      className: "skill-card", "data-skill": name, "data-applied": applied, role: "article", "aria-labelledby": headingId,
       onClick: event => {
         if (event.target.closest("button") || window.getSelection()?.toString()) return;
         event.currentTarget.querySelector(".skill-card-title-button")?.focus({preventScroll:true});
@@ -2214,12 +2234,12 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, o
               children: h.jsx("span", {id: headingId, children: name})
             }),
             h.jsx("span", {className:"skill-card-category", children:skill.category})
-          ] }),
-          h.jsx(c$, { className: "skill-detail-actions", children: h.jsx(SkillToggleButton, {
-            name, applied, onChange: onChangeSkill
-          }) })
+          ] })
         ] }),
-        h.jsx(Zs, {children: h.jsx(rl, {children: description})})
+        h.jsx(Zs, {children: h.jsx(rl, {children: description})}),
+        h.jsx("div", { className: "skill-card-footer", children: h.jsx(SkillToggleButton, {
+          name, applied, onChange: onChangeSkill, onUse: onApplySkill
+        }) })
       ]
     }, name);
   }
@@ -2257,6 +2277,7 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, o
     selectedSkill && h.jsx(SkillDetailsDialog, {
       skill: selectedSkill, detail: skillDetailCopy[selectedSkill.id],
       applied: taskSkills.includes(selectedSkill.name),
+      onToggle: onChangeSkill,
       onApply: () => onApplySkill(selectedSkill.name),
       onExample: example => { onUseExample(selectedSkill.id,example); setSelectedSkill(null); },
       onClose: () => setSelectedSkill(null)
