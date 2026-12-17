@@ -555,6 +555,7 @@
     if(!groups.length && kind!=='html')throw Error('请先补充报告正文');
     const demo=sessionId==='t1-demo';
     const demoMarks=demo || sessionId==='sample-low-altitude-logistics' || title.includes('深圳低空经济产业链战略研究');
+    const reportDate=new Date(created||Date.now()).toLocaleDateString('zh-CN');
     let save;
     if(kind==='ppt'){
       const slides=[{heading:title,lines:[]}];
@@ -571,6 +572,7 @@
       }
       if(Array.isArray(draft)&&draft.length===slides.length)slides.splice(0,slides.length,...draft);
       let i=0;
+      const coverMeta='基于报告内容自动生成 · '+reportDate+' · 共 '+slides.length+' 页';
       const page=node('section','fmt-slide'),count=node('span','fmt-count');
       const prev=button('上一页',()=>show(i-1)),next=button('下一页',()=>show(i+1));
       const stage=node('div','fmt-stage'),rail=node('aside','fmt-rail'),main=node('div','fmt-main');
@@ -587,13 +589,19 @@
       collapse.title='收起目录';collapse.setAttribute('aria-label','收起目录');head.append(collapse);rail.append(head);
       function paint(el,n){
         const kicker=n?'报告要点  /  '+String(n).padStart(2,'0'):(demoMarks?'领导汇报 · 示意稿':'报告演示');
-        el.replaceChildren(node('small','',kicker));
-        el.append(node('h2','',slides[n].heading));
-        for(const line of slides[n].lines)el.append(node('p','',line));
+        el.classList.toggle('fmt-cover',n===0);
+        if(!n){
+          el.replaceChildren(node('span','fmt-cover-badge',demoMarks?'智能汇报 · 示意稿':'智能汇报'),node('span','fmt-cover-line'));
+          el.append(node('h2','',slides[n].heading),node('div','fmt-cover-meta',coverMeta));
+        }else{
+          const points=node('div','fmt-points');
+          slides[n].lines.forEach(line=>points.append(node('p','',line)));
+          el.replaceChildren(node('small','',kicker),node('h2','',slides[n].heading),points);
+          el.append(node('span','fmt-page-no',(n+1)+' / '+slides.length));
+        }
         if(demoMarks && (n===0 || /[0-9]/.test(slides[n].heading+slides[n].lines.join(' '))))
           el.append(node('span','fmt-demo-tag','示意数据'));
-        el.classList.toggle('fmt-cover',n===0);
-        if(el===page)el.querySelectorAll('h2,p').forEach((field,j)=>{
+        if(el===page)el.querySelectorAll('h2,.fmt-points p').forEach((field,j)=>{
           field.setAttribute('contenteditable','plaintext-only');
           field.setAttribute('aria-label',j?'编辑正文 '+j:'编辑幻灯片标题');
           field.oninput=()=>{
@@ -634,19 +642,37 @@
         slides.forEach(({heading,lines},idx)=>{
           const slide=deck.addSlide();
           slide.background={color:'0A1628'};
-          slide.addShape(deck.ShapeType.rect,{x:0,y:0,w:13.33,h:7.5,fill:{color:'0D1F3C',transparency:60},line:{transparency:100}});
-          slide.addShape(deck.ShapeType.rect,{x:0,y:0,w:0.18,h:7.5,fill:{color:'22D3EE'},line:{transparency:100}});
-          if(!idx) slide.addShape(deck.ShapeType.rect,{x:6.2,y:-1.5,w:8.5,h:8.5,fill:{color:'22D3EE',transparency:86},line:{transparency:100}});
-          const add=(text,y,h,fontSize,color,bold=false)=>slide.addText(text,{x:0.95,w:11.5,y,h,fontSize,color,bold,fontFace:'Microsoft YaHei',fit:'shrink',margin:0});
+          const text=(value,opts={})=>slide.addText(value,{fontFace:'Microsoft YaHei',align:'left',valign:'middle',fit:'shrink',margin:0,...opts});
+          slide.addShape(deck.ShapeType.rect,{x:0,y:0,w:13.33,h:7.5,fill:{color:'0A1628'},line:{transparency:100}});
+          slide.addShape(deck.ShapeType.rect,{x:0,y:0,w:13.33,h:0.1,fill:{color:'22D3EE'},line:{transparency:100}});
+          slide.addShape(deck.ShapeType.rect,{x:0,y:7.4,w:13.33,h:0.1,fill:{color:'3B82F6'},line:{transparency:100}});
           const kicker=idx?'报告要点  /  '+String(idx).padStart(2,'0'):(demoMarks?'领导汇报 · 示意稿':'报告演示');
-          add(kicker,idx ? 0.58:2.15,.42,14,idx?'22D3EE':'22D3EE',true);
-          add(heading,idx?1.15:2.75,idx?1.05:2,idx?28:34,idx?'F1F5F9':'FFFFFF',true);
-          lines.forEach((line,j)=>{
-            const unit=4.5/lines.length;
-            add(String(j+1).padStart(2,'0')+'    '+line,2.55+j*unit,unit-.12,17,'E2E8F0');
-          });
+          if(idx){
+            slide.addShape(deck.ShapeType.rect,{x:0,y:0,w:.08,h:7.5,fill:{color:'22D3EE'},line:{transparency:100}});
+            slide.addShape(deck.ShapeType.roundRect,{x:.9,y:.62,w:2.15,h:.44,rectRadius:.12,fill:{color:'22D3EE',transparency:88},line:{color:'22D3EE',transparency:60}});
+            text(kicker,{x:.9,y:.62,w:2.15,h:.44,fontSize:11,color:'22D3EE',bold:true,align:'center'});
+            text(heading,{x:.9,y:1.2,w:11.5,h:.95,fontSize:27,color:'F1F5F9',bold:true});
+            slide.addShape(deck.ShapeType.line,{x:.9,y:2.32,w:11.5,h:0,line:{color:'22D3EE',width:1}});
+            lines.forEach((line,j)=>{
+              const unit=4.6/lines.length;
+              slide.addShape(deck.ShapeType.roundRect,{x:1,y:2.58+j*unit,w:11.15,h:.68,rectRadius:.1,fill:{color:'22D3EE',transparency:92},line:{color:'22D3EE',transparency:82}});
+              text(String(j+1).padStart(2,'0'),{x:1.18,y:2.58+j*unit,w:.55,h:.68,fontSize:13,color:'22D3EE',bold:true});
+              text(line,{x:1.82,y:2.58+j*unit,w:10.1,h:.68,fontSize:16,color:'E2E8F0',lineSpacing:26});
+            });
+          }else{
+            slide.addShape(deck.ShapeType.rect,{x:0,y:0,w:13.33,h:7.5,fill:{color:'0D1F3C',transparency:45},line:{transparency:100}});
+            slide.addShape(deck.ShapeType.ellipse,{x:8.2,y:-2.6,w:9.5,h:9.5,fill:{color:'22D3EE',transparency:86},line:{transparency:100}});
+            slide.addShape(deck.ShapeType.ellipse,{x:9.5,y:4.2,w:5.5,h:5.5,fill:{color:'3B82F6',transparency:84},line:{transparency:100}});
+            slide.addShape(deck.ShapeType.rect,{x:.9,y:1.42,w:.62,h:.07,fill:{color:'22D3EE'},line:{transparency:100}});
+            slide.addShape(deck.ShapeType.roundRect,{x:.9,y:1.92,w:2.35,h:.48,rectRadius:.12,fill:{color:'22D3EE',transparency:88},line:{color:'22D3EE',transparency:60}});
+            text(demoMarks?'智能汇报 · 示意稿':'智能汇报',{x:.9,y:1.92,w:2.35,h:.48,fontSize:13,color:'22D3EE',bold:true,align:'center'});
+            text(heading,{x:.9,y:2.62,w:9.7,h:2.1,fontSize:34,color:'FFFFFF',bold:true,lineSpacing:46});
+            text('基于报告内容自动生成',{x:.9,y:5.18,w:6.4,h:.4,fontSize:16,color:'E2E8F0'});
+            text(reportDate+' · 共 '+slides.length+' 页',{x:.9,y:5.62,w:6.4,h:.35,fontSize:12,color:'94A3B8'});
+            slide.addShape(deck.ShapeType.line,{x:.9,y:6.42,w:4.4,h:0,line:{color:'22D3EE',width:1}});
+          }
           if(demoMarks && (idx===0 || /[0-9]/.test(heading+lines.join(' ')))) slide.addText('示意数据',{x:11.65,y:6.78,w:1.25,h:.3,fontSize:10,color:'F59E0B',bold:true,fontFace:'Microsoft YaHei',fit:'shrink',margin:0});
-          add((idx+1)+' / '+slides.length,6.82,.25,10,'94A3B8');
+          text((idx+1)+' / '+slides.length,{x:11.8,y:6.92,w:.85,h:.25,fontSize:10,color:'94A3B8',align:'right'});
         });
         download(await deck.write({outputType:'blob'}),title+'.pptx');
       };
@@ -689,7 +715,7 @@
       pane.append(sheet);save=()=>makeWord(sheet.innerHTML,title+'-领导汇报版');
     }else{
       const paper=exportRoot(editor.innerHTML);paper.remove();paper.classList.remove('ra-export');
-      paper.classList.add('fmt-web');
+      paper.classList.add('fmt-web','fmt-web-tech');
       if(!paper.querySelector('h1'))paper.prepend(node('h1','',title));
       const header=paper.querySelector('h1');
       const config=draft||{};
@@ -751,13 +777,19 @@
       controls.prepend(modes);
       const grid=node('div','web-grid');grid.append(nav,chapters);
       paper.append(controls,grid);
+      const hero=node('header','web-hero');
+      const heroMeta=node('div','web-hero-meta');
+      heroMeta.append(node('span','',groups.length+' 个章节'),node('span','','生成 '+reportDate),node('span','','搜索 / 对比 / 全屏'));
+      if(demoMarks)hero.append(node('span','fmt-demo-tag','示意数据'));
+      hero.append(node('small','web-kicker','智能报告 · HTML 交互稿'),paper.querySelector('h1'),heroMeta);
+      paper.prepend(hero);
       const screen=button('⛶ 全屏展示',async()=>{
         if(document.fullscreenElement){await document.exitFullscreen();return;}
         try{await paper.requestFullscreen();}
         catch{paper.classList.toggle('web-max');screen.textContent=paper.classList.contains('web-max')?'退出全屏':'⛶ 全屏展示';}
       },'web-screen');
       paper.onfullscreenchange=()=>{screen.textContent=document.fullscreenElement?'退出全屏':'⛶ 全屏展示';};
-      paper.prepend(screen);
+      hero.append(screen);
       function interact(root){
         const input=root.querySelector('.web-controls input'),btn=root.querySelector('.web-controls > button');
         const items=[...root.querySelectorAll('.web-chapters > details')];
@@ -814,10 +846,16 @@
       }
       interact(paper);
         paper.querySelectorAll('img').forEach(img=>img.src=img.src);
-        save=()=>{
+        save=async()=>{
           const copy=paper.cloneNode(true);copy.querySelector('.web-screen').remove();copy.classList.remove('web-max');
-          const css=[...document.styleSheets].flatMap(s=>{try{return [...s.cssRules].filter(r=>/ra-preview|fmt-web/.test(r.selectorText)).map(r=>r.cssText)}catch{return []}}).join('\n');
-          const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+node('span','',title).innerHTML+'</title><style>'+css+'</style><body>'+copy.outerHTML+'<script>('+interact.toString()+')(document.querySelector(".fmt-web"))</script></body></html>';
+          const [css,runtimeCss,runtimeJs]=await Promise.all(['report-actions.css','html-runtime.css','html-runtime.js'].map((file,i)=>{
+            const url=new URL(file,i?libraryBase:new URL('../',libraryBase)).href;
+            return fetch(url).then(r=>{if(!r.ok)throw Error('HTML 样式组件读取失败');return r.text()});
+          }));
+          copy.querySelectorAll('h1,.web-grid :is(h2,h3,h4,p,li,figcaption)').forEach((field,i)=>{
+            if(!field.closest('.web-controls,.web-calc,.web-screen'))field.dataset.editId='report-'+i;
+          });
+          const html='<!doctype html><html lang="zh-CN" data-edit-key="t1-report-html" data-export-name="'+encodeURIComponent(title)+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+node('span','',title).innerHTML+'</title><style>'+css+'\n'+runtimeCss+'</style><body>'+copy.outerHTML+'<script>('+interact.toString()+')(document.querySelector(".fmt-web"))</script><script>'+runtimeJs+'</script></body></html>';
           download(new Blob([html],{type:'text/html;charset=utf-8'}),title+'.html');
         };
 
