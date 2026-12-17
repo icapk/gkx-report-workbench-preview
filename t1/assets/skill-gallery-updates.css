@@ -195,16 +195,6 @@
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
-.skill-card-added {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  color: var(--color-primary);
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.skill-card-added { opacity: 0; pointer-events: none; }
 .skill-summon {
   display: inline-flex;
   align-items: center;
@@ -226,12 +216,10 @@
 @media (hover: hover) and (pointer: fine) {
   .skill-card[data-slot="card"]:is(:not(:hover),[data-quiet="true"]):not(:has(:focus-visible)) {
     .skill-summon { opacity: 0; pointer-events: none; }
-    .skill-card-added { opacity: 1; }
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .skill-summon { transition: opacity .15s ease-out, background-color .12s; }
-  .skill-card-added { transition: opacity .08s ease-out; }
 }
 @media (hover: hover) {
   .skill-card[data-slot="card"]:hover {

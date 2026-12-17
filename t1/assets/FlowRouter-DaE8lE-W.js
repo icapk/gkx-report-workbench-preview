@@ -2244,7 +2244,6 @@ function SkillGallery({ taskSkills, addedSkillNames, onApplySkill, onAddSkill, o
             h.jsx("span", {className:"skill-card-category", children:skill.category})
           ] }),
           h.jsx(c$, { className: "skill-detail-actions", children: [
-            added && h.jsx("span", {className:"skill-card-added", children:"已添加"}),
             h.jsx(SkillToggleButton, {name, added, onAdd: () => onAddSkill(name), onUse: () => onApplySkill(name)})
           ] })
         ] }),
