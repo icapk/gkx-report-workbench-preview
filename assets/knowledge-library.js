@@ -903,9 +903,7 @@ export function createKnowledgeLibrary(React, Menu) {
       h("div",{className:"kb-search-field"},
         h("svg",{width:16,height:16,viewBox:"0 0 16 16",fill:"none",stroke:"currentColor",strokeWidth:1.3,
           strokeLinecap:"round","aria-hidden":true},h("path",{d:"M10.9 10.9 14 14m-1.7-6.5a4.8 4.8 0 1 1-9.6 0 4.8 4.8 0 0 1 9.6 0"})),
-        h("input",{ref:inputRef,className:"lib-field",type:"search","aria-label":label,placeholder,value,onChange:event=>onChange(event.target.value)})),
-      btn("查询",undefined,{type:"submit",className:"lib-btn lib-primary"}),
-      btn("重置",undefined,{type:"reset"}));
+        h("input",{ref:inputRef,className:"lib-field",type:"search","aria-label":label,placeholder,value,onChange:event=>onChange(event.target.value)})));
   }
 
   function KnowledgeSearchToolbar({className,actions,search}) {
@@ -1108,7 +1106,6 @@ export function createKnowledgeLibrary(React, Menu) {
           h("span",{className:"kb-material-card-stats"},h("span",null,c.files.length+" 个文件"),
             h("span",{"aria-hidden":true},"｜"),h("span",null,formatSize(bytes))),
           !official&&h("div",{className:"kb-material-card-ops"},
-            btn(action,changeAdmission,{className:"kb-material-card-enter","data-admitted":admitted,"aria-label":action+" · "+c.name}),
             h(CollectionMenu,{collection:c,uploading:!!uploads[c.id]?.busy,onEdit:()=>setEditing(c),onDelete:()=>confirmRemoval(c),notify}))));
     }
     function fileCards(files) {
@@ -1133,14 +1130,7 @@ export function createKnowledgeLibrary(React, Menu) {
                 className:"kb-file-card-action",disabled:!hasDownload,
                 title:item.blob?"下载原件":hasDownload?"下载"+fileDownloadLabel(item):"此文件未附原件，暂无可下载内容",
                 "aria-label":"下载"+item.name+(item.blob?"":hasDownload?"的"+fileDownloadLabel(item):"（暂无可下载内容）")}),
-              (!official||item.localSupplement)&&btn([smallIcon("delete"),"删除"],()=>confirmRemoval(current,item),{className:"kb-file-card-action","aria-label":"删除"+item.name,disabled:!!currentUpload?.busy}),
-              !official&&btn(taskLabel,()=>{
-                onResearchChange?.(previous=>(toggleFileReference || toggleKnowledge)(previous||{},scope,current,item));
-                notify?.(entry ? (selected?"已移出库，返回资料选择后确认":"已入库，返回资料选择后确认")
-                  : (selected?"已从当前报告任务移出":"已入库，可在当前报告任务查看"));
-              },{className:"kb-file-task","data-selected":selected,disabled:(!ready&&!selected)||!onResearchChange,
-                title:!ready&&!selected?"解析完成后才能入库":undefined,
-                "aria-label":taskLabel+" "+item.name}))));
+              (!official||item.localSupplement)&&btn([smallIcon("delete"),"删除"],()=>confirmRemoval(current,item),{className:"kb-file-card-action","aria-label":"删除"+item.name,disabled:!!currentUpload?.busy}))));
         }));
     }
     function details() {
@@ -1165,7 +1155,7 @@ export function createKnowledgeLibrary(React, Menu) {
             h(KnowledgeSearchToolbar,{className:"kb-material-toolbar",
               actions:h(CollectionUpload,{key:current.id,collection:current,upload:currentUpload,onUploadState:updateUpload,onUploadStart:resetDetailSearch,onSaved:onUploadSaved,notify}),
               search:{label:"搜索文件标题、全文关键词",placeholder:"搜索文件标题、全文关键词",value:detailDraft,
-                onChange:setDetailDraft,onQuery:()=>setDetailQuery(detailDraft),onReset:resetDetailSearch}}),
+                onChange:value=>{setDetailDraft(value);setDetailQuery(value);},onQuery:()=>setDetailQuery(detailDraft),onReset:resetDetailSearch}}),
             fileCards(files),
             !files.length&&empty(term?"未找到匹配的文件":"暂无文件，点击上传文件添加资料。")));
     }
@@ -1187,7 +1177,7 @@ export function createKnowledgeLibrary(React, Menu) {
           entry&&onBackToPicker&&btn("返回资料选择",backToPicker,{key:"return",className:"kb-detail-back kb-library-return"})
         ],
         search:{label:"搜索知识库",placeholder:"搜索知识库或文件",value:queryDraft,inputRef:searchInput,
-          onChange:setQueryDraft,onQuery:()=>{setQuery(queryDraft);setPage(0);},onReset:resetListSearch}}),
+          onChange:value=>{setQueryDraft(value);setQuery(value);setPage(0);},onQuery:()=>{setQuery(queryDraft);setPage(0);},onReset:resetListSearch}}),
       h("span",{className:"sr-only",role:"status"},ready&&!error&&q?"找到 "+filtered.length+" 个知识库":""),
       !ready ? empty("正在读取知识库…") : error ? empty(error) : h("div",{className:"kb-material-gallery"},
         filtered.slice(index*PAGE_SIZE,(index+1)*PAGE_SIZE).map(renderCard)),

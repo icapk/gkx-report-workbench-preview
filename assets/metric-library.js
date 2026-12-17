@@ -474,10 +474,16 @@ export function createMetricLibrary(React) {
     return h('section', {className: 'lib-panel metric-library', 'aria-label': '指标库'},
       h('div', {className: 'lib-toolbar metric-toolbar'},
         h('form', {className: 'metric-search-actions', role: 'search', 'aria-label': '指标查询', onSubmit: submit},
-          h('input', {ref: search, className: 'lib-field', type: 'search', value: draft, placeholder: '搜索指标名称',
-            'aria-label': '搜索指标名称', onChange: event => setDraft(event.target.value)}),
-          h('button', {type: 'submit', className: 'lib-btn lib-primary'}, '查询'),
-          h('button', {type: 'button', className: 'lib-btn', onClick: reset}, '重置')),
+          h('div', {className: 'metric-search-field'},
+            h('svg', {width: 16, height: 16, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', 'aria-hidden': true},
+              h('circle', {cx: 8.5, cy: 8.5, r: 6}), h('path', {d: 'm13 13 4.5 4.5'})),
+            h('input', {ref: search, className: 'lib-field', type: 'search', value: draft, placeholder: '搜索指标名称',
+              'aria-label': '搜索指标名称', onChange: event => {
+                const value = event.target.value;
+                setDraft(value);
+                setQuery(value.trim().toLocaleLowerCase());
+                setPage(1);
+              }}))),
         h('span', {className: 'lib-muted', role: 'status'}, '共 ' + results.length + ' 条指标')),
       h('div', {className: 'metric-table-wrap'},
         h('table', {className: 'metric-table', 'aria-label': '指标列表'},
