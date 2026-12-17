@@ -195,29 +195,71 @@
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
-.skill-task-button {
+.skill-summon {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  min-height: 32px;
-  padding: 0 7px;
-  margin-inline-end: -7px;
-  border: 0;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px;
   border-radius: 6px;
-  background: transparent;
-  color: #526985;
+  background: var(--color-primary, #165dff);
+  color: #fff;
   font-size: 13px;
+  font-weight: 500;
   line-height: 20px;
   white-space: nowrap;
   cursor: pointer;
 }
-.skill-task-button[aria-pressed="true"] { color: var(--color-primary); font-weight: 500; }
+.skill-summon svg { filter: brightness(0) invert(1); }
+.skill-summon:hover { background: #0e50df; }
+.skill-summon:active { background: #0e42ba; }
+.skill-card-removable { position: relative; padding-bottom: 34px; }
+.skill-card-more-zone {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.skill-card-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #5a6a80;
+  cursor: pointer;
+}
+.skill-card-more:hover { background: #f0f4fa; color: var(--color-primary); }
+.skill-remove-button {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  color: #e5484d;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgb(15 30 60 / 14%);
+  cursor: pointer;
+}
+.skill-remove-button:hover { background: #fef2f2; }
+@media (hover: hover) and (pointer: fine) {
+  .skill-card[data-slot="card"]:is(:not(:hover),[data-quiet="true"]):not(:has(:focus-visible)) {
+    .skill-summon { opacity: 0; pointer-events: none; }
+  }
+}
 @media (hover: hover) {
   .skill-card[data-slot="card"]:hover {
     border-color: #adc7fa;
     box-shadow: 0 4px 14px rgb(48 87 149 / 7%);
   }
-  .skill-task-button:hover { color: var(--color-primary); background: #f0f5ff; }
   .skill-search-empty button:hover { text-decoration: underline; }
 }
 .skill-detail-dialog {
@@ -333,7 +375,7 @@
   .skill-detail-scenarios > div + div { border-inline-start: 0; border-top: 1px solid #d8dfe9; }
 }
 @media (any-pointer: coarse) {
-  .skill-task-button, .skill-detail-footer button { min-height: 44px; }
+  .skill-summon, .skill-detail-footer button { min-height: 44px; }
   .skill-detail-dismiss { width: 44px; height: 44px; }
 }
 .strategy-workspace .resource-header .skill-category-strip {
@@ -389,7 +431,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .skill-card { transition: border-color .15s, box-shadow .15s; }
-  .skill-task-button { transition: color .15s, background-color .15s; }
+  .skill-summon { transition: opacity .15s ease-out, background-color .12s; }
 }
 
 .skill-plaza .skill-back-to-composer {
