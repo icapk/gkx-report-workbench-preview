@@ -108,7 +108,8 @@ export function createComposerAddMenu(React, {Root,Trigger,Content,Item,Separato
           h("span",{className:"skill-icon-background"},h("img",{className:"skill-type-icon",src:skill.icon,alt:"",width:16,height:16})),
           h("span",{className:"skill-picker-name"},skill.name),applied && glyph("check"));
       });
-      return h(React.Fragment,null,searchableRows("搜索技能",rows,"没有匹配的技能"),
+      return h(React.Fragment,null,searchableRows("搜索技能",rows,
+        skills.length?"没有匹配的技能":"还没有添加的技能，去技能广场添加"),
         h(Item,{className:"skill-plaza-entry",textValue:"前往技能广场",onSelect:onPlaza},
           h("img",{src:icons.plaza,width:16,height:16,alt:""}),"前往技能广场",h("span",{"aria-hidden":true},"→")));
     }

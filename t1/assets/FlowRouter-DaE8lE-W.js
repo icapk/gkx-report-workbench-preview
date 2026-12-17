@@ -2082,7 +2082,7 @@ function SkillToggleButton({name, applied, onChange}) {
   });
 }
 
-function SkillDetailsDialog({skill, detail, applied, onApply, onExample, onClose}) {
+function SkillDetailsDialog({skill, detail, addedSkillNames, onAdd, onApply, onExample, onClose}) {
   const dialogRef = y.useRef(null);
   const titleRef = y.useRef(null);
   const backdropPress = y.useRef(false);
@@ -2156,7 +2156,9 @@ function SkillDetailsDialog({skill, detail, applied, onApply, onExample, onClose
       ]}),
       h.jsxs("footer", {className: "skill-detail-footer", children: [
         h.jsx("button", {type:"button",className:"skill-detail-close",onClick:onClose,children:"取消"}),
-        h.jsx("button", {type:"button",className:"skill-detail-primary",disabled:applied,onClick:()=>{onClose();onApply();},children:applied?"已应用":"应用到报告"})
+        addedSkillNames.has(skill.name)
+          ? h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>{onClose();onApply();},children:"立即使用"})
+          : h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>onAdd(),children:"加入任务"})
       ]})
     ]
   });
@@ -2182,7 +2184,7 @@ function GalleryControls({query,setQuery,type,onType,search}) {
         ]});
 }
 
-function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample }) {
+function SkillGallery({ taskSkills, addedSkillNames, onChangeSkill, onApplySkill, onAddSkill, onUseExample }) {
   const [category, setCategory] = y.useState("全部");
   const search = y.useRef(null);
   const categoryStrip = y.useRef(null);
@@ -2273,7 +2275,8 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample })
         ]}),
     selectedSkill && h.jsx(SkillDetailsDialog, {
       skill: selectedSkill, detail: skillDetailCopy[selectedSkill.id],
-      applied: taskSkills.includes(selectedSkill.name),
+      addedSkillNames,
+      onAdd: () => onAddSkill(selectedSkill.name),
       onApply: () => onApplySkill(selectedSkill.name),
       onExample: example => { onUseExample(selectedSkill.id,example); setSelectedSkill(null); },
       onClose: () => setSelectedSkill(null)
@@ -2398,6 +2401,19 @@ function LinkedLibraryFiles({files}) {
   ]});
 }
 const composerSkillDraftKey = "gkx-writing-prototype:composer-skills";
+const addedSkillsKey = "gkx-writing-prototype:added-skills";
+function loadAddedSkills() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(addedSkillsKey));
+    if (!Array.isArray(raw)) return [];
+    const now = Date.now();
+    return raw.filter(item => item && M1.some(skill => skill.name===item.name))
+      .map((item, index) => ({name:item.name, addedAt:Number(item.addedAt)||now-index}));
+  } catch {return [];}
+}
+function saveAddedSkills(list) {
+  try {localStorage.setItem(addedSkillsKey, JSON.stringify(list));} catch {}
+}
 const {validTaskSkills, taskSkillFields} = window.WorkbenchSkills;
 function reopenComposer(record) {
   if(!record || record.expertDraft || !/\[[^\[\]\n]{1,40}\]/.test(record.prompt)) return record;
@@ -2434,6 +2450,12 @@ function h$({onStartClarification:t,initialLaunch:n,returningToDraft=false,workf
     [taskContextId,setTaskContextId]=y.useState(composer?.sourceTaskId || null),
     composerFolderId=c.folders.find(folder=>folder.name===A)?.id,
     [taskSkills,setTaskSkills]=y.useState(()=>validTaskSkills(composer?.skills)),
+    [addedSkills,setAddedSkills]=y.useState(()=>{
+      const stored=loadAddedSkills();
+      const extras=(composer?validTaskSkills(composer.skills):[]).filter(name=>!stored.some(item=>item.name===name))
+        .map((name,index)=>({name,addedAt:Date.now()-index}));
+      return [...stored,...extras];
+    }),
     [research,setResearch]=y.useState(()=>composerResearchFrom(composer)),
     [pickerEntry,setPickerEntry]=y.useState(null),
     [pickerOpenRequest,setPickerOpenRequest]=y.useState(null),
@@ -2641,17 +2663,34 @@ y.useEffect(()=>{
   }
 },[r,libraryPage,composerFolderId,taskContextId,taskSkills,v,expertDraft,C,modelSelection.id,modelSelection.mode,research]);
 function applyComposerSkill(name) {
+  addSkillToLibrary(name);
   if (!taskSkills.includes(name)) setTaskSkill(name,true);
   showComposer();
 }
+function addSkillToLibrary(name) {
+  if (!M1.some(skill => skill.name===name)) return;
+  setAddedSkills(previous => {
+    if (previous.some(item => item.name===name)) return previous;
+    const next=[{name,addedAt:Date.now()},...previous];
+    saveAddedSkills(next);
+    return next;
+  });
+}
+function sortedAddedSkills() {
+  return [...addedSkills].sort((a,b)=>b.addedAt-a.addedAt)
+    .map(item=>M1.find(skill=>skill.name===item.name)).filter(Boolean);
+}
 function setTaskSkill(name, include) {
   if (!M1.some(skill => skill.name===name)) return;
+  if (include) addSkillToLibrary(name);
   setTaskSkills(previous => include
     ? (previous.includes(name) ? previous : [...previous,name])
     : previous.filter(skill => skill!==name));
 }
 function useSkillExample(id, text) {
   if (!skillDetailCopy[id]?.examples.includes(text)) return;
+  const skill=M1.find(item=>item.id===id);
+  if (skill) {addSkillToLibrary(skill.name); if (!taskSkills.includes(skill.name)) setTaskSkill(skill.name,true);}
   if (expertDraft.blocks.length) {
     if (!composedText.includes(text)) setExpertDraft({...expertDraft,blocks:[...expertDraft.blocks,parseParagraph(text)]});
   } else b(previous => previous.includes(text) ? previous : previous.trim() ? previous.trimEnd()+"\n\n"+text : text);
@@ -2836,7 +2875,7 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
       onDetails:showExpert,onSummon:summonExpert,onTopic:term=>{expertTopic.current=term;}
     }),
     composerAddMenu:h.jsx(ComposerAddMenu,{
-      skills:M1,taskSkills,onSkillChange:setTaskSkill,onPlaza:()=>openLibrary("skills"),
+      skills:sortedAddedSkills(),taskSkills,onSkillChange:setTaskSkill,onPlaza:()=>openLibrary("skills"),
       templateEnabled:reportTemplates.draft.tplMode,onTemplateToggle:toggleTemplateMode,
       onUploadSource:chooseUploadSource,
       triggerRef:composerAddTrigger
@@ -2846,7 +2885,9 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
       openRequest:pickerOpenRequest,onRequestHandled:nonce=>setPickerOpenRequest(current=>current?.nonce===nonce?null:current),
       onOpenKnowledge:enterPickerLibrary},uploadContext),
     libraryContent:libraryPage==="skills" ? h.jsx("div",{className:"skill-gallery flex flex-col items-start",
-      "data-node-id":"7:100",children:h.jsx(SkillGallery,{taskSkills,onChangeSkill:setTaskSkill,onApplySkill:applyComposerSkill,onUseExample:useSkillExample})})
+      "data-node-id":"7:100",children:h.jsx(SkillGallery,{taskSkills,
+        addedSkillNames:new Set(addedSkills.map(item=>item.name)),onAddSkill:addSkillToLibrary,
+        onChangeSkill:setTaskSkill,onApplySkill:applyComposerSkill,onUseExample:useSkillExample})})
       : libraryPage==="templates" ? h.jsx(TemplateLibrary,{model:reportTemplates,
       onBack:onShowComposer,onApply:applyTemplate,onCancel:cancelTemplate,
       onUpload:file=>setTemplateScreen({kind:"upload",source:"library",file}),
