@@ -213,6 +213,43 @@
 .skill-summon svg { filter: brightness(0) invert(1); }
 .skill-summon:hover { background: #0e50df; }
 .skill-summon:active { background: #0e42ba; }
+.skill-card-removable { position: relative; padding-bottom: 34px; }
+.skill-card-more-zone {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.skill-card-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #5a6a80;
+  cursor: pointer;
+}
+.skill-card-more:hover { background: #f0f4fa; color: var(--color-primary); }
+.skill-remove-button {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  color: #e5484d;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgb(15 30 60 / 14%);
+  cursor: pointer;
+}
+.skill-remove-button:hover { background: #fef2f2; }
 @media (hover: hover) and (pointer: fine) {
   .skill-card[data-slot="card"]:is(:not(:hover),[data-quiet="true"]):not(:has(:focus-visible)) {
     .skill-summon { opacity: 0; pointer-events: none; }
