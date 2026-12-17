@@ -7,7 +7,7 @@
   <link rel="icon" href="../assets/portal-brand.png">
   <link rel="stylesheet" href="layout.css?v=0e0a4b5755d2">
   <link rel="stylesheet" href="quality-review.css?v=6cc6d3913262">
-  <link rel="stylesheet" href="report-actions.css?v=0c7db3e26fca">
+  <link rel="stylesheet" href="report-actions.css?v=t1formats6">
   <script defer src="../assets/writing-goal.js?v=d144a33f352a"></script>
   <script defer src="../assets/quality-cycle.js?v=d2dfb662489b"></script>
   <script defer src="quality-review-data.js?v=101927ff639e"></script>
@@ -15,13 +15,19 @@
   <script defer src="quality-materials.js?v=1131511001a3"></script>
   <script defer src="quality-supplement.js?v=cef9e20a84b4"></script>
   <script defer src="quality-review.js?v=3eae7eb9bb3a"></script>
-  <script defer src="report-actions.js?v=0c34793f0c65"></script>
+  <script defer src="report-actions.js?v=t1formats6"></script>
   <script defer src="workspace.js?v=81fc5c31b054"></script>
 </head>
 <body>
   <main class="workspace">
     <section class="report-surface" id="detail" hidden aria-label="报告写作工作区">
       <section class="document-pane" id="document-pane" aria-label="报告阅读区">
+        <div id="format-switch" role="group" aria-label="报告呈现方式">
+          <button data-format="word" aria-pressed="true">Word</button>
+          <button data-format="ppt" aria-pressed="false">PPT</button>
+          <button data-format="html" aria-pressed="false">HTML</button>
+          <button data-format="brief" aria-pressed="false">领导汇报版</button>
+        </div>
         <div class="tool-row">
           <div class="report-tools" id="report-tools" role="toolbar" aria-label="报告工具栏">
             <button data-action="toc" aria-expanded="true" aria-controls="toc"><i data-icon="list"></i>目录</button>
@@ -33,8 +39,10 @@
             <span class="tool-sep"></span>
             <button data-action="knowledge"><i data-icon="upload"></i>保存至知识库</button>
           </div>
+          <div id="format-tools" hidden></div>
           <button id="open-quality-review" type="button" aria-controls="review-panel" hidden>质量审查</button>
         </div>
+        <div id="format-preview" hidden></div>
         <div class="reading-layout" id="reading-layout">
           <aside class="toc" id="toc" aria-label="报告目录">
             <div class="toc-heading"><strong>目录</strong><button class="icon-btn" id="close-toc" aria-label="收起目录"><i data-icon="panel-close"></i></button></div>
