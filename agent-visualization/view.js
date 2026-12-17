@@ -123,7 +123,7 @@
   var tipEl = $('tip'), nowEl = $('now');
   var tl = C.build(), T = 0, playing = true, speed = 1, view = 'layered';
   var hov = { ev: null, node: null }, sel = null, selT = 0, selList = false; var PTR = { x: 0, y: 0, on: false }, MAG = null, HV = { id: null, a: 0, t: 0, keep: null }, NAV = { vx: 0, vy: 0, zl: 0, ax: 0, ay: 0 }, lastKeep = '', lastLean = [], lastZL = [], STAT = null;      /* PTR：鼠标在画面里的位置；MAG：鼠标靠近的是哪个点；HV：悬停溯源亮着的是谁、亮到几成；NAV：拖动的惯性、还没走完的缩放 */      /* sel：下钻选中的材料 / 章节 / 报告；selT：下钻那一刻；selList：这次选中是不是在清单里点出来的（只有这样清单才标出那一行） */
-  var openL4 = {}, pgOv = {}, olderOpen = {}, moreOpen = {};
+  var openL4 = {}, pgOv = null, olderOpen = false, moreOpen = {};
   var S = null, M = null, ML = null, P = {};
   var animT = 0, animRate = 1, animDt = 0, wall = 0, lastNow = 0, dirty = true, busy = false, jump = true;
   var W = 0, H = 0, dpr = 1, cam = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -402,7 +402,7 @@
   }
 
   /* ===== 右侧对话列 ===== */
-  var rows = {}, groups = [], sideC = {};
+  var execution, sideC = {};
   function expertAvatar() {
     return '<span class="expert-avatar" data-portrait="' + esc(expert.id) + '" aria-hidden="true"></span>';
   }
@@ -437,10 +437,10 @@
     if (!launch.templateSpec && S.pre && S.ev.id !== 'outline') OLX.refreshExpert();
     persistVisualization(true);
   }
-  function rowHtml(g) {
-    return '<li class="l3-item" data-key="' + g.key + '" data-ev="' + g.ev.id + '" hidden>' +
+  function rowHtml(ev) {
+    return '<li class="l3-item" data-key="' + ev.id + '" data-ev="' + ev.id + '">' +
       '<button class="l3-row" type="button" aria-expanded="false"><span class="ico ti"></span><span class="txt"><span class="line"><span class="ev"></span><span class="sum"></span>' +
-      (g.ev.badge ? '<span class="skill">' + g.ev.badge + '</span>' : '') +
+      (ev.badge ? '<span class="skill">' + ev.badge + '</span>' : '') +
       '<span class="ico x" data-i="chevron-right" data-s="12"></span></span><span class="det"></span></span></button>' +
       '<div class="l4-wrap"><div class="l4"><div class="l4-in"></div></div></div></li>';
   }
@@ -492,43 +492,29 @@
     const cardMain = linked
       ? '<button type="button" class="cx card-open" aria-label="打开报告：' + cardTitle + '" disabled>' + cardText + '</button>'
       : '<span class="cx">' + cardText + '</span>';
-    tl.runs.forEach(function (run) {
-      if (run.i > 0) h += '<div class="u-turn" data-u="' + run.i + '"><div class="bubble">' + esc(run.userText) + '</div></div>';
-      h += '<div class="a-turn" data-a="' + run.i + '"><div class="pg" data-open>' +
+    h += '<div class="a-turn" data-execution hidden><div class="pg" data-open>' +
         '<button class="pg-head" type="button" aria-expanded="true"><span class="pg-lead"><canvas class="orb" width="40" height="40"></canvas></span><span class="pg-title"></span><span class="pg-now"></span><span class="pg-meta"></span><span class="ico chev" data-i="chevron-down" data-s="16"></span></button>' +
         '<div class="pg-body"><div><ol class="l3-list">' +
         '<li class="l3-item older" hidden><button class="l3-row older-row" type="button" aria-expanded="false"><span class="ico" data-i="chevron-right" data-s="14"></span><span class="txt"><span class="line"><span class="ev"></span></span></span></button></li>' +
-        tl.segs.filter(function (g) { return g.run === run.i && !g.ev.pre; }).map(rowHtml).join('') +
         '</ol></div></div></div>' +
         '<div class="card" hidden><span class="ci"><report-hover-icon aria-hidden="true"></report-hover-icon></span>' + cardMain +
         '<button class="cb" type="button" title="下载 Markdown" aria-label="下载 Markdown" hidden>' + ico('download', 16) + '</button><span class="prog"></span></div>' +
         '<div class="smr" hidden><p class="smr-h">核心结论</p><ol class="smr-ol">' + C.SUMMARY.map(function (x) { return '<li>' + x.t + '<span class="cite">' + x.c + '</span></li>'; }).join('') + '</ol></div>' +
         '<p class="ptext closing" hidden>报告初稿已生成。模拟执行中有 3 处待核查<span class="cite">3</span>。</p></div>';
-    });
     hist.innerHTML = h;
     hydrate(hist);
-    rows = {}; groups = [];
-    tl.runs.forEach(function (run) {
-      var at = hist.querySelector('[data-a="' + run.i + '"]'), G = {
-        run: run, aturn: at, uturn: run.i > 0 ? hist.querySelector('[data-u="' + run.i + '"]') : null,
-        pg: at.querySelector('.pg'), head: at.querySelector('.pg-head'), title: at.querySelector('.pg-title'), now: at.querySelector('.pg-now'), meta: at.querySelector('.pg-meta'),
-        orb: at.querySelector('canvas.orb'), olderLi: at.querySelector('.l3-item.older'), olderBtn: at.querySelector('.older-row'), olderEv: at.querySelector('.older-row .ev'),
-        card: at.querySelector('.card'), cm: at.querySelector('.cm'), cb: at.querySelector('.cb'), prog: at.querySelector('.prog'), closing: at.querySelector('.closing'), sum: at.querySelector('.smr'),
-        rows: [], c: {}, es: null, esRev: -1
-      };
-      bindReportIcon(G.card);
-      tl.segs.forEach(function (g) {
-        if (g.run !== run.i || g.ev.pre) return;
-        var li = at.querySelector('[data-key="' + g.key + '"]');
-        var R = { seg: g, li: li, btn: li.querySelector('.l3-row'), ico: li.querySelector('.ti'), ev: li.querySelector('.ev'), sum: li.querySelector('.sum'), det: li.querySelector('.det'), l4in: li.querySelector('.l4-in'), c: {} };
-        rows[g.key] = R; G.rows.push(R);
-      });
-      groups.push(G);
-    });
+    const at = hist.querySelector('[data-execution]');
+    execution = {
+      aturn: at, pg: at.querySelector('.pg'), head: at.querySelector('.pg-head'), title: at.querySelector('.pg-title'), now: at.querySelector('.pg-now'), meta: at.querySelector('.pg-meta'),
+      orb: at.querySelector('canvas.orb'), olderLi: at.querySelector('.l3-item.older'), olderBtn: at.querySelector('.older-row'), olderEv: at.querySelector('.older-row .ev'),
+      card: at.querySelector('.card'), cardTitle: at.querySelector('.ct'), openCard: at.querySelector('.card-open'), cm: at.querySelector('.cm'), cb: at.querySelector('.cb'), prog: at.querySelector('.prog'), closing: at.querySelector('.closing'), sum: at.querySelector('.smr'),
+      rows: new Map(), messages: [], c: {}
+    };
+    bindReportIcon(execution.card);
     PE = { user: hist.querySelector('[data-pre="user"]'), recog: hist.querySelector('[data-pre="recog"]'), divider: hist.querySelector('[data-pre="divider"]'), rc: [], sums: steps.map(step => step[2]) };
     PE.steps = steps;
     if (expert) showExpertDecision();
-    PE.pg = PE.recog.querySelector('.pg'); PE.title = PE.recog.querySelector('.pg-title'); PE.meta = PE.recog.querySelector('.pg-meta'); PE.orb = PE.recog.querySelector('canvas.orb'); PE.rows = PE.recog.querySelectorAll('.l3-item'); PE.text = PE.recog.querySelector('.ptext');
+    PE.pg = PE.recog.querySelector('.pg'); PE.title = PE.recog.querySelector('.pg-title'); PE.meta = PE.recog.querySelector('.pg-meta'); PE.orb = PE.recog.querySelector('canvas.orb'); PE.list = PE.recog.querySelector('.l3-list'); PE.rows = PE.list.querySelectorAll('.l3-item'); PE.text = PE.recog.querySelector('.ptext');
     PE.opts = $('dockAsk').querySelectorAll('.qopt'); PE.next = $('qNext'); PE.ok = $('cfOk');
     PE.olTurn = hist.querySelector('[data-pre="ol"]'); PE.outlineSlot = PE.olTurn.querySelector('[data-confirmed-outline-slot]'); PE.olRuns = PE.olTurn.querySelector('.olx-runs'); PE.olText = PE.olTurn.querySelector('.ptext');
     if (retainedOutline) { PE.outlineSlot.replaceWith(retainedOutline);PE.outlineSlot=retainedOutline; }
@@ -1237,7 +1223,8 @@
       clearMarks(); closePop();
       C.TITLE = ST.title.trim() || C.TITLE;
       syncOutlineGraph(ST);
-      hist.querySelectorAll('.ct').forEach(function (title) { title.textContent = ST.title.trim(); });
+      execution.cardTitle.textContent = C.TITLE;
+      execution.openCard?.setAttribute('aria-label', '打开报告：' + C.TITLE);
       showConfirmedOutline();
       if (!auto) jumpTo('outline', 1);
       cache.show = null; dirty = true;
@@ -1618,11 +1605,24 @@
         if (PE.rc[i] !== st) { PE.rows[i].hidden = st === 'wait'; toggleAttr(PE.rows[i], 'data-run', st === 'run'); PE.rows[i].querySelector('.ev').classList.toggle('shimmer', st === 'run'); PE.rows[i].querySelector('.sum').textContent = st === 'done' ? PE.sums[i] : ''; PE.rc[i] = st; }
       }
       v = prc < 1;
-      if (dockC.rlive !== v) { toggleAttr(PE.pg, 'data-done', !v); toggleAttr(PE.pg, 'data-open', v); PE.title.classList.toggle('shimmer', v); PE.title.textContent = v ? '正在识别研究需求' : '已识别研究需求'; PE.meta.textContent = v ? '' : count + ' 个步骤 · ' + Math.round(C.EV.recog.dur) + ' 秒'; PE.text.hidden = v; dockC.rlive = v; }
+      if (dockC.rlive !== v) { toggleAttr(PE.pg, 'data-done', !v); toggleAttr(PE.pg, 'data-open', v); PE.pg.querySelector('.pg-head').setAttribute('aria-expanded', String(v)); PE.title.classList.toggle('shimmer', v); PE.title.textContent = v ? '正在识别研究需求' : '已识别研究需求'; PE.meta.textContent = v ? '' : count + ' 个步骤 · ' + Math.round(C.EV.recog.dur) + ' 秒'; PE.text.hidden = v; dockC.rlive = v; }
       if (v) drawOrb(PE);
     }
     /* 大纲这一段：左边滑出“文章大纲”卡片，右边是说明、快捷指令和输入框（让 AI 改）；确认（或自动走完）后卡片收走，对话里留一行 */
     OLX.sync(S.prog('outline'), ph);
+    if (dockC.exec !== !S.pre) {
+      PE.recog.hidden = !S.pre && !expert;
+      PE.pg.hidden = !S.pre;
+      PE.text.hidden = !S.pre || prc < 1;
+      PE.olRuns.querySelectorAll('.pg').forEach(pg => { pg.hidden = !S.pre; });
+      if (S.pre) {
+        PE.list.append(...PE.rows);
+        PE.rows.forEach(row => row.removeAttribute('data-old'));
+      } else {
+        execution.olderLi.after(...PE.rows);
+      }
+      dockC.exec = !S.pre;
+    }
     if (dockC.ph !== ph) {      /* 底部：识别中 → 问一个问题 → 确认 → 大纲（快捷指令 + 输入框）→ 执行时的输入框 */
       $('messageComposerGroup').hidden = ph !== 'exec' && ph !== 'outline'; $('dockStatus').hidden = ph !== 'recog'; $('dockAsk').hidden = ph !== 'ask'; $('dockConfirm').hidden = ph !== 'confirm';
       sideEl.setAttribute('data-dock', ph === 'outline' ? 'exec' : ph); dockC.ph = ph; dockC.send = null; dockC.txt = null; sideC.mode = null;      /* 旧样式会把 data-dock="outline" 的输入区压扁；这一步要用输入框让 AI 改，映射成 exec */
@@ -1637,14 +1637,64 @@
       if (dockC.pick !== picked) { ownPaint(); dockC.pick = picked; }
     } else if (ph === 'confirm') { v = S.prog('confirm') >= .8; if (dockC.cf !== v) { PE.ok.classList.toggle('press', v); dockC.cf = v; } }
   }
-  function endSnap(G) {
-    if (G.esRev !== tl.rev) { var E = C.snap(tl, G.run.t1); G.es = { pct: E.pct, chDone: E.chDone }; G.esRev = tl.rev; }
-    return G.es;
+  function taskState() {
+    if (S.mode === 'done' && quality && !window.QualityCycle.delivered(quality)) return 'quality';
+    return S.mode;
   }
-  function runState(i) {
-    var run = tl.runs[i], ended = T >= run.t1 - 1e-9;
-    if (ended && i===tl.runs.length-1 && quality && !window.QualityCycle.delivered(quality)) return 'quality';
-    return !ended ? (run.stopFrom != null && T >= run.stopFrom ? 'stopping' : 'running') : run.endKind;
+
+  function syncExecutionHistory(G) {
+    if (G.timeline === tl && G.revision === tl.rev && G.stepIndex === S.k) return;
+    G.timeline = tl; G.revision = tl.rev; G.stepIndex = S.k;
+
+    // Continuations belong to the same step. Display its latest segment in execution order.
+    const started = new Map();
+    for (let i = 0; i <= S.k; i++) {
+      const seg = tl.segs[i];
+      if (seg.ev.pre) continue;
+      started.delete(seg.ev.id);
+      started.set(seg.ev.id, seg);
+    }
+    for (const [id, row] of G.rows) {
+      if (started.has(id)) continue;
+      row.li.remove();
+      G.rows.delete(id);
+    }
+    let previous = PE.rows[PE.rows.length - 1];
+    G.orderedRows = [];
+    for (const [id, seg] of started) {
+      let row = G.rows.get(id);
+      if (!row) {
+        const template = document.createElement('template');
+        template.innerHTML = rowHtml(seg.ev);
+        const li = template.content.firstElementChild;
+        hydrate(li);
+        if (G.c.init) li.classList.add('in');
+        row = { li, btn: li.querySelector('.l3-row'), ico: li.querySelector('.ti'), ev: li.querySelector('.ev'),
+          sum: li.querySelector('.sum'), det: li.querySelector('.det'), l4in: li.querySelector('.l4-in'), c: {} };
+        G.rows.set(id, row);
+      }
+      row.seg = seg;
+      G.orderedRows.push(row);
+      if (row.li.previousElementSibling !== previous) previous.after(row.li);
+      previous = row.li;
+    }
+
+    const messages = tl.runs.slice(1, S.run.i + 1);
+    while (G.messages.length > messages.length) G.messages.pop().remove();
+    messages.forEach((run, index) => {
+      let turn = G.messages[index];
+      if (!turn) {
+        turn = document.createElement('div');
+        turn.className = 'u-turn';
+        turn.dataset.u = run.i;
+        turn.innerHTML = '<div class="bubble"></div>';
+        G.aturn.before(turn);
+        G.messages.push(turn);
+      }
+      const bubble = turn.firstElementChild;
+      if (bubble.textContent !== run.userText) bubble.textContent = run.userText || '';
+    });
+    G.c.shown = null;
   }
   var orbPre = null;
   function drawOrb(G) {
@@ -1658,97 +1708,97 @@
   }
 
   function updateSide() {
-    var T_ = S.T, last = tl.runs.length - 1;
     updatePre();
-    groups.forEach(function (G) {
-      var run = G.run, c = G.c, vis = run.i === 0 ? !S.pre : T_ >= run.t0 - 1e-9, t0 = run.i ? run.t0 : Math.max(run.t0, C.PRE_T);
-      if (c.vis !== vis) { G.aturn.hidden = !vis; if (G.uturn) G.uturn.hidden = !vis; c.vis = vis; }
-      if (!vis) return;
-      var ended = T_ >= run.t1 - 1e-9;
-      var rs = !ended ? (run.stopFrom != null && T_ >= run.stopFrom ? 'stopping' : 'running') : run.endKind;
-      var shown = 0, curTitle = '';
-      G.rows.forEach(function (R) {
-        var g = R.seg, rc = R.c, started = T_ >= g.t0 - 1e-9;
-        if (rc.started !== started) {
-          R.li.hidden = !started;
-          if (started && c.init) { R.li.classList.remove('in'); void R.li.offsetWidth; R.li.classList.add('in'); }
-          rc.started = started;
-        }
-        if (!started) return;
-        shown++;
-        var segEnded = T_ >= g.t1 - 1e-9;
-        var p = segEnded ? g.p1 : g.p0 + (g.p1 - g.p0) * C.clamp((T_ - g.t0) / (g.t1 - g.t0), 0, 1);
-        var st = !segEnded ? 'run' : g.stopped ? 'stop' : 'done';
-        var warn = !!g.ev.warn && p >= g.ev.warnAt;
+    const G = execution, c = G.c;
+    if (c.visible !== !S.pre) {
+      G.aturn.hidden = S.pre;
+      G.messages.forEach(turn => { turn.hidden = S.pre; });
+      c.visible = !S.pre;
+    }
+    if (!S.pre) {
+      syncExecutionHistory(G);
+      const state = taskState();
+      const reviewWorking = state === 'quality' && quality.phase !== 'incomplete';
+      const live = state === 'running' || state === 'stopping' || reviewWorking;
+      G.orderedRows.forEach(function (R) {
+        const g = R.seg, rc = R.c, id = g.ev.id;
+        const segEnded = S.T >= g.t1 - 1e-9;
+        const p = segEnded ? g.p1 : S.prog(id);
+        const st = !segEnded ? 'run' : g.stopped ? 'stop' : 'done';
+        const warn = !!g.ev.warn && p >= g.ev.warnAt;
         if (rc.st !== st) { toggleAttr(R.li, 'data-run', st === 'run'); toggleAttr(R.li, 'data-stop', st === 'stop'); R.ev.classList.toggle('shimmer', st === 'run'); rc.st = st; }
         if (rc.warn !== warn) { toggleAttr(R.li, 'data-warn', warn); rc.warn = warn; }
-        var ic = st === 'stop' ? 'circle-stop' : warn ? 'alert' : C.TYPE[g.ev.type].icon;
-        if (rc.ic !== ic) { R.ico.innerHTML = ico(ic, 14); rc.ic = ic; }
+        const icon = st === 'stop' ? 'circle-stop' : warn ? 'alert' : C.TYPE[g.ev.type].icon;
+        if (rc.icon !== icon) { R.ico.innerHTML = ico(icon, 14); rc.icon = icon; }
         if (rc.title !== g.ev.title) { R.ev.textContent = g.ev.title; rc.title = g.ev.title; }
-        var sum = st === 'stop' ? g.ev.stop(p) : g.ev.sum(p);
+        const sum = st === 'stop' ? g.ev.stop(p) : g.ev.sum(p);
         if (rc.sum !== sum) { R.sum.textContent = sum; rc.sum = sum; }
-        var det = st === 'run' ? (rs === 'stopping' ? (g.ev.type === 'write' ? '写完这一段就停' : '这一步收完尾就停') : g.ev.det(p)) : '';
+        const det = st === 'run' ? S.det : '';
         if (rc.det !== det) { R.det.textContent = det; rc.det = det; }
-        var l4 = g.ev.l4(p, st);
+        const l4 = g.ev.l4(p, st);
         if (rc.l4 !== l4) {
           R.l4in.innerHTML = l4; hydrate(R.l4in); rc.l4 = l4;
-          if (moreOpen[g.key]) { var mb = R.l4in.querySelector('.more'), ml = mb && mb.querySelector('.lbl'); if (mb) { toggleAttr(mb, 'data-open', true); if (ml) ml.textContent = mb.querySelector('.l4-more').getAttribute('data-less'); } }      /* 展开着的发言记录：内容更新后还是展开的 */
+          if (moreOpen[id]) { var mb = R.l4in.querySelector('.more'), ml = mb && mb.querySelector('.lbl'); if (mb) { toggleAttr(mb, 'data-open', true); if (ml) ml.textContent = mb.querySelector('.l4-more').getAttribute('data-less'); } }
         }
-        var op = !!openL4[g.key];
-        if (rc.op !== op) { toggleAttr(R.li, 'data-open', op); R.btn.setAttribute('aria-expanded', String(op)); rc.op = op; }
-        var link = hov.node != null && hov.from === 'net' && hov.key === g.key;
+        const open = !!openL4[id];
+        if (rc.op !== open) { toggleAttr(R.li, 'data-open', open); R.btn.setAttribute('aria-expanded', String(open)); rc.op = open; }
+        const link = hov.node != null && hov.from === 'net' && hov.key === id;
         if (rc.link !== link) { toggleAttr(R.li, 'data-link', link); rc.link = link; }
-        if (st === 'run') curTitle = g.ev.title;
       });
       c.init = true;
 
-      const taskState=runState(run.i);
-      const hasReview=run.i===last && ended && !!quality;
-      const reviewWorking=taskState==='quality' && quality.phase!=='incomplete';
-      var live = rs === 'running' || rs === 'stopping' || reviewWorking;
-      var title = reviewWorking || rs==='running' ? '正在思考' : taskState==='quality' ? '任务中断' : rs==='stopping' ? '正在停止…' : rs==='stopped' ? '已停止' : '思考完成';
-      if (c.live !== live) { toggleAttr(G.pg, 'data-done', !live); G.title.classList.toggle('shimmer', live); c.live=live; }
+      const title = reviewWorking || state === 'running' ? '正在思考' : state === 'quality' ? '任务中断' : state === 'stopping' ? '正在停止…' : state === 'stopped' ? '已停止' : '思考完成';
+      if (c.live !== live) { toggleAttr(G.pg, 'data-done', !live); G.title.classList.toggle('shimmer', live); c.live = live; }
       if (c.title !== title) { G.title.textContent = title; c.title = title; }
-      var meta = hasReview ? (shown+1)+' 个步骤' : ended ? shown + ' 个步骤 · ' + fmtDur(run.t1 - t0, true) : fmtDur(T_ - t0);
+      const shown = PE.rows.length + G.orderedRows.length;
+      const reviewing = S.mode === 'done' && !!quality;
+      const elapsed = S.T - C.PRE_T + C.EV.recog.dur;
+      const meta = reviewing ? (shown + 1) + ' 个步骤' : S.atEnd ? shown + ' 个步骤 · ' + fmtDur(elapsed, true) : fmtDur(elapsed);
       if (c.meta !== meta) { G.meta.textContent = meta; c.meta = meta; }
-      var nowTxt = reviewWorking ? window.GkxQR2Data.status[quality.phase] : live ? curTitle : '';
-      if (c.now !== nowTxt) { G.now.textContent = nowTxt; c.now = nowTxt; }
-      var ov = pgOv[run.i], open = ov && ov.rs === taskState ? ov.open : (live || taskState==='quality' || (rs === 'stopped' && run.i === last));
+      const nowText = reviewWorking ? window.GkxQR2Data.status[quality.phase] : live ? S.ev.title : '';
+      if (c.now !== nowText) { G.now.textContent = nowText; c.now = nowText; }
+      const open = pgOv?.state === state ? pgOv.open : live || state === 'quality' || state === 'stopped';
       if (c.open !== open) { toggleAttr(G.pg, 'data-open', open); G.head.setAttribute('aria-expanded', String(open)); c.open = open; }
 
-      /* 进行中只留最近 6 条，更早的收成一行 */
-      var nOld = live && shown > 6 ? shown - 6 : 0;
+      const nOld = live ? Math.max(0, shown - 6) : 0;
       if (c.nOld !== nOld || c.shown !== shown) {
-        var idx = 0;
-        G.rows.forEach(function (R) {
-          if (!R.c.started) { if (R.c.old) { toggleAttr(R.li, 'data-old', false); R.c.old = false; } return; }
-          var old = idx < nOld; idx++;
-          if (R.c.old !== old) { toggleAttr(R.li, 'data-old', old); R.c.old = old; }
-        });
+        const list = [...PE.rows, ...G.orderedRows.map(row => row.li)];
+        list.forEach((li, i) => toggleAttr(li, 'data-old', i < nOld));
         G.olderLi.hidden = !nOld;
         G.olderEv.textContent = '更早的 ' + nOld + ' 条';
         c.nOld = nOld; c.shown = shown;
       }
-      var oo = !!olderOpen[run.i];
-      if (c.oo !== oo) { toggleAttr(G.pg, 'data-older-open', oo); G.olderBtn.setAttribute('aria-expanded', String(oo)); c.oo = oo; }
+      if (c.olderOpen !== olderOpen) {
+        toggleAttr(G.pg, 'data-older-open', olderOpen);
+        G.olderBtn.setAttribute('aria-expanded', String(olderOpen));
+        c.olderOpen = olderOpen;
+      }
       if (live && open) drawOrb(G);
 
-      /* 报告卡片：开始写第一章时出现 */
-      var tw = C.timeOf(tl, 'write12', 0), cardVis = tw < Infinity && Math.min(T_, run.t1) >= tw - 1e-9;
-      if (c.cardVis !== cardVis) { G.card.hidden = !cardVis; c.cardVis = cardVis; }
-      if (cardVis) {
-        var cs, ctext, cpct;
-        if (!ended) { cs = 'run'; ctext = '正在' + curTitle + '…'; cpct = S.pct; }
-        else if (rs === 'done') { cs = 'done'; ctext = '报告初稿 · Markdown · ' + C.CHAPTERS.length + ' 章 · ' + S.stat.adopted + ' 个来源 · ' + S.stat.warns + ' 处待核查'; cpct = 100; }
-        else if (rs === 'absorb') { var E2 = endSnap(G); cs = 'absorb'; ctext = E2.chDone ? '前 ' + E2.chDone + ' 章已保存 · 按新要求继续' : '收到新要求 · 接着撰写'; cpct = E2.pct; }      /* 执行中发来新要求：这一轮不算停止 */
-        else { var E = endSnap(G); cs = 'stop'; ctext = E.chDone ? '已停止 · 前 ' + E.chDone + ' 章已保存' : '已停止 · 还没有写完的章节'; cpct = E.pct; }
-        if (c.cs !== cs) { G.card.classList.toggle('stopped', cs === 'stop'); G.cm.classList.toggle('shimmer', cs === 'run'); G.cb.hidden = cs !== 'done'; if (linked) G.card.querySelector('.card-open').disabled = cs !== 'done'; G.prog.hidden = cs === 'done'; c.cs = cs; }
-        if (c.ctext !== ctext) { G.cm.textContent = ctext; c.ctext = ctext; }
-        if (c.cpct !== cpct) { G.prog.style.width = cpct + '%'; c.cpct = cpct; }
+      const cardVisible = S.T >= C.timeOf(tl, 'write12', 0) - 1e-9;
+      if (c.cardVisible !== cardVisible) { G.card.hidden = !cardVisible; c.cardVisible = cardVisible; }
+      if (cardVisible) {
+        const done = S.mode === 'done';
+        const stopped = S.mode === 'stopped';
+        const delivered = reviewing && window.QualityCycle.delivered(quality);
+        const ready = done && (!linked || delivered);
+        const text = reviewing ? (delivered ? '成稿' : '报告初稿') + ' · ' + quality.version + ' · ' + window.GkxQR2Data.status[quality.phase]
+          : done ? '报告初稿 · Markdown · ' + C.CHAPTERS.length + ' 章 · ' + S.stat.adopted + ' 个来源 · ' + S.stat.warns + ' 处待核查'
+          : stopped ? (S.chDone ? '已停止 · 前 ' + S.chDone + ' 章已保存' : '已停止 · 还没有写完的章节')
+          : '正在' + S.ev.title + '…';
+        if (c.cardMode !== S.mode) {
+          G.card.classList.toggle('stopped', stopped);
+          G.cm.classList.toggle('shimmer', !done && !stopped);
+          G.prog.hidden = done;
+          c.cardMode = S.mode;
+        }
+        if (c.ready !== ready) { G.cb.hidden = !ready; if (G.openCard) G.openCard.disabled = !ready; c.ready = ready; }
+        if (c.cardText !== text) { G.cm.textContent = text; c.cardText = text; }
+        if (c.pct !== S.pct) { G.prog.style.width = S.pct + '%'; c.pct = S.pct; }
       }
-      var closing = run.i === last && rs === 'done';      /* 做完的那一轮：先摘要，后一句待核查说明 */
+      const closing = S.mode === 'done';
       if (c.closing !== closing) { G.sum.hidden = !closing; G.closing.hidden = !closing; c.closing = closing; }
-    });
+    }
 
     /* 执行中补充要求进入队列，完成后收起输入区。 */
     if (!S.pre && sideC.mode !== S.mode) {
@@ -1765,7 +1815,7 @@
     }
 
     if (pendingReveal) {
-      var R2 = rows[pendingReveal];
+      var R2 = execution.rows.get(pendingReveal);
       pendingReveal = null;
       if (R2 && !R2.li.hidden) {
         try { R2.li.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); } catch (e) { R2.li.scrollIntoView(); }
@@ -1777,8 +1827,8 @@
     }
     if (pendingCard) {      /* 默认贴着底（卡片、四条核心结论、待核查那一句都在）；地方矮、卡片被顶出上边界的话，改成把卡片放在最上面 */
       pendingCard = false;
-      var cds = hist.querySelectorAll('.card'), cd = cds.length ? cds[cds.length - 1] : null, r1, r2;
-      if (cd && !cd.hidden) {
+      var cd = execution.card, r1, r2;
+      if (!execution.aturn.hidden && !cd.hidden) {
         try { r1 = cd.getBoundingClientRect(); r2 = sideScroll.getBoundingClientRect(); if (r1 && r2 && r1.height > 0 && r1.top < r2.top + 8) { sideScroll.scrollTop = Math.max(0, sideScroll.scrollTop + r1.top - r2.top - 12); stick = false; } } catch (e2) { /* 测试环境量不出位置 */ }
         cd.classList.remove('flash'); void cd.offsetWidth; cd.classList.add('flash');
       }
@@ -2086,6 +2136,7 @@
   }
   function finDock() {      /* 宽度按样式里的算：这一块最宽 600，卡片开着时扣掉卡片；字号窄的时候 14、平时 15 */
     var avail, fs, n = 1;
+    if (graphSuggestionHeight) return graphSuggestionHeight;
     if (!S || S.mode !== 'done') return 0;
     avail = Math.max(120, Math.min(600, W - padLow - 40)); fs = stage.hasAttribute('data-short') ? 14 : 15;
     C.SUMMARY.forEach(function (x) { var w = 24, k; for (k = 0; k < x.t.length; k++) w += x.t.charCodeAt(k) > 255 ? fs : fs * .56; n = Math.max(n, Math.ceil(w / avail)); });
@@ -2621,6 +2672,7 @@
     if (S.mode !== prevMode) { if (S.mode === 'done') doneAt = animT; prevMode = S.mode; }      /* 哪一刻做完的：做完以后的信号从这一刻起算 */
     finStep(dt);
     autoFold();
+    syncRecommendation();
     updateNow();
     updateSide();
     buildScene(dt);
@@ -2661,7 +2713,6 @@
           if (C.absorb(tl, T, nextMessage.text)) {
             T = S.seg.t1;
             nextTime = T;
-            buildSide();
             messageQueue.remove(nextMessage.id);
           }
         }
@@ -2850,9 +2901,10 @@
     dirty = true;
   }
   function reveal(seg) {
-    pgOv[seg.run] = { open: true, rs: runState(seg.run) };
-    olderOpen[seg.run] = true; openL4[seg.key] = true;
-    stick = false; pendingReveal = seg.key; dirty = true;
+    if (!S || S.pre || seg.ev.pre) return;
+    pgOv = { open: true, state: taskState() };
+    olderOpen = true; openL4[seg.ev.id] = true;
+    stick = false; pendingReveal = seg.ev.id; dirty = true;
   }
   function flashInput(id) {
     var key = id === 'i:need' ? 'need' : { 'i:note': 'g:s1', 'i:policy': 'g:s2', 'i:case': 'g:s3' }[id] || id;
@@ -2869,7 +2921,7 @@
     var n = nodeOf(e.target);
     if (!n) return;
     var id = n.getAttribute('data-id'), seg = segFor(id);
-    setHov(null, id, 'net', seg ? seg.key : null);
+    setHov(null, id, 'net', seg ? seg.ev.id : null);
     showTip(id);
   });
   stage.addEventListener('mouseout', function (e) {
@@ -2882,7 +2934,7 @@
     var n = nodeOf(e.target);
     if (!n) return;
     var id = n.getAttribute('data-id'), seg = segFor(id);
-    setHov(null, id, 'net', seg ? seg.key : null);
+    setHov(null, id, 'net', seg ? seg.ev.id : null);
     showTip(id);
   });
   stage.addEventListener('focusout', function (e) { if (nodeOf(e.target)) { setHov(null, null, null, null); hideTip(); } });
@@ -2933,12 +2985,13 @@
       return;
     }
     if ((el = t.closest('.cb'))) { download(el); return; }
-    if ((el = t.closest('.older-row'))) { var a = el.closest('[data-a]'), ri = +a.getAttribute('data-a'); olderOpen[ri] = !olderOpen[ri]; stick = false; dirty = true; return; }
+    if (t.closest('.older-row')) { olderOpen = !olderOpen; stick = false; dirty = true; return; }
     if ((el = t.closest('.l3-row'))) { var li = el.closest('.l3-item'), key = li.getAttribute('data-key'); if (key) { openL4[key] = !openL4[key]; stick = false; dirty = true; } return; }
-    if ((el = t.closest('.pg-head')) && !el.closest('[data-a]')) { el = el.closest('.pg'); toggleAttr(el, 'data-open', !el.hasAttribute('data-open')); stick = false; dirty = true; return; }
     if ((el = t.closest('.pg-head'))) {
-      var at = el.closest('[data-a]'), r = +at.getAttribute('data-a'), isOpen = at.querySelector('.pg').hasAttribute('data-open');
-      pgOv[r] = { open: !isOpen, rs: runState(r) }; stick = false; dirty = true;
+      const pg = el.closest('.pg'), open = !pg.hasAttribute('data-open');
+      if (pg === execution.pg) pgOv = { open, state: taskState() };
+      else { toggleAttr(pg, 'data-open', open); el.setAttribute('aria-expanded', String(open)); }
+      stick = false; dirty = true;
     }
   });
   async function download(btn) {
@@ -2977,29 +3030,87 @@
         const ok = persistVisualization(true);
         if (ok) $('queueNotice').textContent = '';
         else if (!syncSavedQueue()) $('queueNotice').textContent = '队列暂未保存到浏览器';
+        return ok;
       }
     },
     onImmediate: function (item) {
       if (!S || S.pre || S.mode === 'done') return false;
       if (T < tl.end && !C.stop(tl, T, 0)) return false;
       if (!C.resend(tl, item.text)) return false;
-      playing = true; stick = true; buildSide(); return true;
+      playing = true; stick = true; dirty = true; return true;
     }
   });
+  const suggestion = $('writingSuggestion');
+  const graphSuggestion = $('graphSuggestion');
+  const composerGroup = $('messageComposerGroup');
+  let graphSuggestionHeight = 0;
+  let lastRecommendationStep = '';
+  function mountRecommendations() {
+    return window.WritingRecommendations.mount(suggestion, {
+      sessionId,runId:launch?.runId,
+      enqueue(message,id) {
+        if (!S || S.pre || S.mode !== 'running' || !OLX._state().confirmed || T >= tl.end) return false;
+        if (linked) {
+          const clock = host.generationFor(sessionId);
+          if (clock?.runId !== launch.runId || clock.phase !== 'executing') return false;
+          syncSavedQueue();
+          if (S.mode !== 'running') return false;
+        }
+        const added = messageQueue.add(message,id);
+        if (added && sideEl.hasAttribute('data-fold')) {
+          $('sideOpen').textContent = '已加入队列';
+          setTimeout(() => { $('sideOpen').innerHTML = '<span class="ico">' + ico('panel-right', 16) + '</span>对话'; }, 1500);
+        }
+        return added;
+      }
+    });
+  }
+  let recommendations = mountRecommendations();
+  const suggestionObserver = new ResizeObserver(() => {
+    graphSuggestionHeight = graphSuggestion.offsetHeight ? graphSuggestion.offsetHeight + 12 : 0;
+    dirty = true;
+  });
+  suggestionObserver.observe(graphSuggestion);
+  function placeRecommendation() {
+    const folded = sideEl.hasAttribute('data-fold');
+    if (folded) graphSuggestion.append(suggestion);
+    else composerGroup.insertBefore(suggestion, $('composer'));
+  }
+  function syncRecommendation() {
+    const outline = OLX._state();
+    const active = outline.confirmed && !S.pre && S.mode === 'running' && !S.atEnd;
+    const output = active && S.ev.type === 'write' && S.ev.outs.find(([,from,to]) => S.p >= from && S.p < to);
+    const step = active ? (output?.[0] || 'running') : 'inactive';
+    if (step === lastRecommendationStep) return;
+    lastRecommendationStep = step;
+    if (!output) {
+      recommendations.update({active,writing:false});
+      return;
+    }
+    const chapters = outline.chs.map(ch => ({
+      title:ch.t.trim(), children:ch.subs, writingInstructions:ch.instr, body:ch.templateSection?.body
+    }));
+    const chapter = chapters[Number(output[0].slice(1))-1];
+    const supplements = tl.runs.filter(run => run.userText && run.t0 <= T).map(run => run.userText);
+    recommendations.update({active,writing:true,context:{
+      chapter,chapters,fields:C.REQS,prompt:C.NEED,
+      supplements:supplements.concat(messageQueue.items.map(item => item.text))
+    }});
+  }
   function doStop() {
     if (!S || S.pre || S.mode !== 'running') return;
-    if (C.stop(tl, T)) { playing = true; wantFocus = true; buildSide(); }
+    if (C.stop(tl, T)) { playing = true; wantFocus = true; dirty = true; }
   }
   function doSend() {
     var text = ta.value.trim();
     if (!S || !text) return;
     if (S.pre || !['running','stopped'].includes(S.mode)) return;
-    messageQueue.add(text);
+    if (!messageQueue.add(text)) return;
     ta.value = ''; autosize(); syncSend();
     if (S.mode === 'stopped') {
       var first = messageQueue.first;
       if (C.resend(tl, first.text)) {
-        playing = true; stick = true; buildSide(); messageQueue.remove(first.id);
+        playing = true; stick = true; messageQueue.remove(first.id);
       }
     }
   }
@@ -3025,9 +3136,12 @@
 
   /* ===== 重播、暂停和步进（键盘） ===== */
   function restart() {
+    recommendations.destroy();
+    recommendations = mountRecommendations();
+    lastRecommendationStep = '';
     messageQueue.reset(); $('queueNotice').textContent = '';
     NAV.vx = NAV.vy = NAV.zl = 0; HV = { id: null, a: 0, t: 0, keep: null };
-    tl = C.build(); T = 0; playing = true; sel = null; selList = false; viz.focusOn(null); openL4 = {}; pgOv = {}; olderOpen = {}; moreOpen = {}; RT.fx = { on: false, t: -9 }; RT.who = null; FIN.on = false; FIN.hold = FIN.hold2 = false; FIN.pick2 = -1; foldUser = false; lastPre = null; stick = true; doneAt = -1e9; prevMode = ''; jump = true; viz.resetView();
+    tl = C.build(); T = 0; playing = true; sel = null; selList = false; viz.focusOn(null); openL4 = {}; pgOv = null; olderOpen = false; moreOpen = {}; RT.fx = { on: false, t: -9 }; RT.who = null; FIN.on = false; FIN.hold = FIN.hold2 = false; FIN.pick2 = -1; foldUser = false; lastPre = null; stick = true; doneAt = -1e9; prevMode = ''; jump = true; viz.resetView();
     ta.value = ''; autosize(); OLX.reset(); ownReset(); buildSide();
   }
   function togglePlay() {
@@ -3164,7 +3278,7 @@
   function attachReview() {
     const report=host.getReport(sessionId);
     if (!report || report.revision!==launch.runId) return;
-    const group=groups[groups.length-1], slot=document.createElement('li');
+    const group=execution, slot=document.createElement('li');
     slot.className='l3-item';
     slot.setAttribute('data-quality-step','');
     group.pg.querySelector('.l3-list').append(slot);
@@ -3173,7 +3287,7 @@
     qualityUI=window.GkxQualityUI.mountWritingReview(slot,$('liveQualityHud'),report,cycle,
       ()=>host.showReport(sessionId), ()=>{
         setTab('chat'); if(sideEl.hasAttribute('data-fold'))setFold(false);
-        pgOv[group.run.i]={rs:runState(group.run.i),open:true};
+        pgOv={state:taskState(),open:true};
         toggleAttr(group.pg,'data-open',true);group.head.setAttribute('aria-expanded','true');
         group.c.open=true;stick=false;dirty=true;
         requestAnimationFrame(()=>slot.scrollIntoView({block:'nearest'}));
@@ -3182,10 +3296,6 @@
         quality=next;qualityExpanded=expanded;
         const names=new Set(next.issues.filter(issue=>!issue.resolved).flatMap(issue=>[issue.location,...(issue.locations||[])]));
         qualityChapters=C.CHAPTERS.filter(ch=>names.has(ch.name)||ch.sections.some(name=>names.has(name))).map(ch=>ch.id);
-        const delivered=window.QualityCycle.delivered(next);
-        group.card.querySelector('.card-open').disabled=!delivered;
-        group.cb.hidden=!delivered;
-        group.cm.textContent=(delivered?'成稿':'报告初稿')+' · '+next.version+' · '+window.GkxQR2Data.status[next.phase];
         dirty=true;
       });
   }
@@ -3197,7 +3307,7 @@
     tl = restored.timeline; T = C.clamp(restored.time, 0, tl.end);
     storedQueueVersion = queueVersion = latest.queueVersion || '';
     messageQueue.reset(latest.pendingMessages || []);
-    S = C.snap(tl, T); buildSide(); dirty = true;
+    S = C.snap(tl, T); dirty = true;
     $('queueNotice').textContent = '已同步此会话的消息队列';
     return true;
   }
@@ -3252,7 +3362,12 @@
     if (!C.AGENT[who]) who = 'host';
     if (sel && sel.kind === 'rt') { if (RT.who === who) return setSel(null); RT.who = who; dirty = true; }
     else { RT.who = who; setSel({ kind: 'rt', id: 'rt' }); }
-    if (!sideEl.hasAttribute('data-fold') && (seg = segFor('rt'))) { setTab('chat'); moreOpen[seg.key] = true; if (rows[seg.key]) rows[seg.key].c.l4 = null; reveal(seg); }      /* 卡片开着：切到“对话”，把这一步的发言记录展开 */
+    if (!sideEl.hasAttribute('data-fold') && (seg = segFor('rt'))) {
+      setTab('chat'); moreOpen[seg.ev.id] = true;
+      const row = execution.rows.get(seg.ev.id);
+      if (row) row.c.l4 = null;
+      reveal(seg);
+    }      /* 卡片开着：切到“对话”，把这一步的发言记录展开 */
   }
   function selSrcs() {
     var u2 = {};
@@ -3278,6 +3393,7 @@
   }
   function setFold(f, hold, auto) {
     toggleAttr(sideEl, 'data-fold', f);
+    placeRecommendation();
     syncPad(true); dirty = true;
     autoWide(false);      /* 卡片展开 / 收起，图能用的地方变了：朝向重新定，要换就和卡片一起转过去 */
     if (sel && sel.kind === 'rt') viz.focusOn('rt', rtZoom(), RT.cam);
@@ -3334,7 +3450,7 @@
       if (id === MAG && hov.node === id && hov.from === 'net') return;
       if (!id) return unMag(true);
       MAG = id; stage.setAttribute('data-near', '');
-      seg = segFor(id); setHov(null, id, 'net', seg ? seg.key : null); showTip(id);
+      seg = segFor(id); setHov(null, id, 'net', seg ? seg.ev.id : null); showTip(id);
     });
     stage.addEventListener('pointerleave', function () { PTR.on = false; dirty = true; unMag(true); });
     stage.addEventListener('pointerdown', function (e) {

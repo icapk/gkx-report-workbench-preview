@@ -44,7 +44,7 @@
 /* Generation uses the outline page header and keeps each transcript independently scrollable. */
 .generation-stage > .generation-workspace {
   display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
   height: 100%;
   min-width: 0;
   color: #1d2129;
@@ -52,6 +52,16 @@
   line-height: 1.55;
 }
 .generation-workspace[data-process="true"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.generation-workspace > .generation-column { grid-area:1 / 1; }
+.generation-workspace > .generation-process { grid-area:1 / 2; }
+.generation-workspace > .generation-input { grid-area:2 / 1; }
+.generation-workspace[data-process="true"] > .generation-column { grid-row:1 / span 2; }
+.generation-workspace[data-process="true"] > .generation-input {
+  grid-column:2;
+  width:100%;
+  border-inline-start:1px solid #d8dce3;
+  padding-inline:clamp(18px,2vw,40px);
+}
 .generation-workspace *, .generation-workspace *::before, .generation-workspace *::after { box-sizing: border-box; }
 .generation-thread, .generation-process {
   min-width: 0;
