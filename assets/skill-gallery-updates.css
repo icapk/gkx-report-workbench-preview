@@ -224,6 +224,7 @@
 }
 .skill-task-button,
 .skill-task-added,
+.skill-task-delete,
 .skill-task-use {
   display: inline-flex;
   align-items: center;
@@ -250,6 +251,16 @@
   color: #667282;
   font-weight: 400;
   cursor: default;
+}
+.skill-task-delete {
+  padding: 0 8px;
+  background: transparent;
+  color: #667282;
+  font-weight: 400;
+}
+.skill-task-delete:hover {
+  background: #f2f3f5;
+  color: #1d2129;
 }
 .skill-task-use {
   background: #1d2129;

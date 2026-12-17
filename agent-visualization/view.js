@@ -468,15 +468,23 @@
       ['shield-check', '确定需要补充的信息', '还需要确认 1 项']
     ];
     if (expert) steps.unshift(['search', '判断专家适用范围', '']);
+    var longNeed = C.NEED.length > 96 || (C.NEED.match(/\n/g) || []).length >= 3;
+    var chosenSkills = !example && Array.isArray(launch?.skills) ? launch.skills : [];
+    var skillMeta = chosenSkills.length
+      ? '<span class="mi"><svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5a2 2 0 1 1 4 0v1h3.5A1.5 1.5 0 0 1 19 6v3.5h-1a2 2 0 1 0 0 4h1V17a1.5 1.5 0 0 1-1.5 1.5H14v-1a2 2 0 1 0-4 0v1H6.5A1.5 1.5 0 0 1 5 17v-3.5h1a2 2 0 1 0 0-4H5V6a1.5 1.5 0 0 1 1.5-1.5H10Z"/></svg>' +
+        esc(chosenSkills.length === 1 ? chosenSkills[0] : chosenSkills[0] + ' 等 ' + chosenSkills.length + ' 个技能') + '</span>'
+      : '';
     var h = '<div class="u-turn" data-pre="user"><div class="u-files">' + (attachments ? attachments.map(function (file) {
       var icon = file.source === 'knowledge' ? 'library' : 'file-text';
       return '<div class="tile"><span class="ti">' + ico(icon, 16) + '</span><span class="tt"><span class="tn">' + esc(file.name || '') + '</span></span></div>';
     }).join('') : C.SOURCES.slice(0, 3).map(function (s, i) {
       return '<div class="tile" data-node="g:' + s.id + '"><span class="ti"><span class="ico" data-i="' + s.icon + '" data-s="16"></span></span><span class="tt"><span class="tn">' + s.name + '</span><span class="tm">' + metas[i] + '</span></span></div>';
     }).join('')) + '</div>' +
-      '<div class="bubble" data-node="need">' + esc(C.NEED) + '</div>' +
+      '<div class="bubble" data-node="need"' + (longNeed ? ' data-collapsible="true" data-collapsed="true"' : '') + '><div class="bubble-text">' + esc(C.NEED) + '</div>' +
+      (longNeed ? '<button type="button" class="bubble-toggle" aria-expanded="false">展开全文</button>' : '') + '</div>' +
       '<div class="u-meta"><span class="mi"><span class="ico" data-i="layers" data-s="14"></span>' + esc(reportType) + '</span>' +
       '<span class="mi"' + (example ? ' data-node="i:tpl"' : '') + '><span class="ico" data-i="template" data-s="14"></span>' + esc(template) + '</span>' +
+      skillMeta +
       (expert ? '<span class="mi expert-tag">' + expertAvatar() + esc(expert.name) + '</span>' : '') + '</div></div>' +
       '<div class="a-turn" data-pre="recog">' + (expert ? '<section class="expert-result" aria-label="专家调用" aria-live="polite"></section>' : '') +
       '<div class="pg" data-open><button class="pg-head" type="button" aria-expanded="true"><span class="pg-lead"><canvas class="orb" width="40" height="40"></canvas></span><span class="pg-title"></span><span class="pg-now"></span><span class="pg-meta"></span><span class="ico chev" data-i="chevron-down" data-s="16"></span></button>' +
@@ -503,6 +511,17 @@
         '<p class="ptext closing" hidden>报告初稿已生成。模拟执行中有 3 处待核查<span class="cite">3</span>。</p></div>';
     hist.innerHTML = h;
     hydrate(hist);
+    const bubbleToggle = hist.querySelector('.bubble-toggle');
+    if (bubbleToggle) {
+      bubbleToggle.addEventListener('click', event => {
+        event.stopPropagation();
+        const bubble = bubbleToggle.closest('.bubble');
+        const collapsed = bubble.getAttribute('data-collapsed') === 'true';
+        bubble.setAttribute('data-collapsed', collapsed ? 'false' : 'true');
+        bubbleToggle.setAttribute('aria-expanded', collapsed ? 'true' : 'false');
+        bubbleToggle.textContent = collapsed ? '收起' : '展开全文';
+      });
+    }
     const at = hist.querySelector('[data-execution]');
     execution = {
       aturn: at, pg: at.querySelector('.pg'), head: at.querySelector('.pg-head'), title: at.querySelector('.pg-title'), now: at.querySelector('.pg-now'), meta: at.querySelector('.pg-meta'),
