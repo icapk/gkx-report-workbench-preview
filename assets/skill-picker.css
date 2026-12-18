@@ -19,7 +19,7 @@
 }
 .skill-picker-row {
   width: 100%; min-height: 36px; padding: 5px 8px; gap: 9px; border-radius: 7px;
-  font-size: 13.5px; text-align: start; cursor: pointer; color: var(--color-text);
+  font-size: 14px; text-align: start; cursor: pointer; color: var(--color-text);
   transition: background-color 140ms ease, color 140ms ease;
 }
 .skill-picker-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -40,7 +40,7 @@
 @media (forced-colors: active) {
   .skill-picker-row:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
 }
-.skill-picker-empty { margin: 0; padding: 16px 10px; color: var(--color-secondary); font-size: 13px; text-align: center; }
+.skill-picker-empty { margin: 0; padding: 16px 10px; color: var(--color-secondary); font-size: 12px; text-align: center; }
 @media (any-pointer: coarse) {
   .skill-picker-row { min-height: 44px; }
 }
@@ -103,7 +103,7 @@
   padding: 0 8px;
   border-radius: 7px;
   color: #4e5969;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease;
 }

@@ -32,7 +32,7 @@
   height: 34px;
   padding-inline-start: 34px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .metric-search-actions input:focus {
   outline: none;
@@ -217,7 +217,7 @@
 .metric-tables li + li { border-top: 1px solid #edf0f4; }
 .metric-tables code { color: #314664; font-size: 12px; font-variant-ligatures: none; }
 .metric-notes { padding: 10px 12px; border-radius: 6px; background: #f6f7f9; }
-.metric-notes dd { color: var(--color-secondary, #4e5969); font-size: 13px; }
+.metric-notes dd { color: var(--color-secondary, #4e5969); font-size: 12px; }
 @container (max-width: 740px) {
   .metric-table .metric-source { display: none; }
   .metric-table .metric-topic { width: 21%; }

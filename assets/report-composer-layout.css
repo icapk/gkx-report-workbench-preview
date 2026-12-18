@@ -46,7 +46,7 @@
   border-radius: 4px;
   background: #f2f3f5;
   color: var(--color-text);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 22px;
 }
 
@@ -144,7 +144,7 @@
   background: #fff;
   box-shadow: inset 0 0 0 1px #aeb9ca;
   color: var(--color-text, #1d2129);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 20px;
 }
 .composer-domain-tags .focus-domain-chip .composer-token-remove {
@@ -173,7 +173,6 @@
 
 @media (hover: hover) and (pointer: fine) {
   :is(.composer-skill-tags, .composer-domain-tags) .composer-token {
-    --chip-remove-hit: 28px;
     position: relative;
     display: inline-grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -200,14 +199,27 @@
   :is(.composer-skill-tags, .composer-domain-tags) .composer-token-remove {
     position: absolute;
     inset-inline-end: 0;
+  }
+  .composer-domain-tags .focus-domain-chip .composer-token-remove {
     width: var(--chip-remove-hit);
   }
-  :is(.composer-skill-tags, .composer-domain-tags) .composer-token:not(:hover):not(:focus-within) .composer-token-remove {
+  .composer-domain-tags .focus-domain-chip:not(:hover):not(:focus-within) .composer-token-remove {
     opacity: 0;
     pointer-events: none;
   }
-  :is(.composer-skill-tags, .composer-domain-tags) .composer-token:is(:hover,:focus-within) .composer-token-label {
+  .composer-domain-tags .focus-domain-chip:is(:hover,:focus-within) .composer-token-label {
     inset-inline-end: calc(var(--chip-remove-hit) - 8px);
+  }
+  .composer-skill-tags .task-skill-chip .composer-token-remove {
+    width: 24px;
+    height: 24px;
+    inset-inline-end: 2px;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+  }
+  .task-skill-chip .composer-token-remove:not(:hover,:focus-visible) { opacity: 0; }
+  .task-skill-chip .composer-token-label:has(+ .composer-token-remove:is(:hover,:focus-visible)) {
+    inset-inline-end: 18px;
   }
 }
 
@@ -371,7 +383,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--color-secondary, #4e5969);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 16px;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -421,7 +433,7 @@
   padding: 4px 2px 4px 8px;
   border-radius: 6px;
   text-align: start;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 18px;
 }
 

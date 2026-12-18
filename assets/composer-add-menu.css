@@ -57,7 +57,7 @@
   border-radius: 9px;
   color: #1d2129;
   background: #f2f3f5;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 18px;
   text-align: center;
@@ -73,7 +73,7 @@
   border-radius: 7px;
   text-align: start;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   color: #1d2129;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease;
@@ -87,6 +87,7 @@
 .composer-add-row[data-state="open"] > svg,
 .composer-add-row[data-state="open"] .composer-add-caret { color: #1d2129; }
 .composer-add-row:focus-visible { outline: 1.5px solid #86909c; outline-offset: -1.5px; }
+.composer-add-row:hover { outline: none; }
 .composer-add-caret { display: inline-flex; margin-inline-start: auto; color: #86909c; transition: color 140ms ease; }
 .composer-add-back { font-weight: 600; }
 .composer-add-search-wrap { position: relative; display: flex; align-items: center; }
@@ -108,7 +109,7 @@
   background: #f7f8fa;
   color: #1d2129;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 .composer-add-search::placeholder { color: #86909c; }

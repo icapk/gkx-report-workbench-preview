@@ -88,7 +88,7 @@ body:has([data-docked-clarification=true]) .cf-controls-host .cf-demo-panel {
   display: block;
   margin-bottom: 4px;
   color: #4e5969;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -104,7 +104,7 @@ body:has([data-docked-clarification=true]) .cf-controls-host .cf-demo-panel {
 }
 
 .cf-history-host .cf-clarification-submitted {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 22px;
 }
 
@@ -325,7 +325,7 @@ body:has([data-docked-clarification=true]) .cf-controls-host .cf-demo-panel {
 
   .cf-dock-nav {
     gap: 0;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .cf-dock-nav button {

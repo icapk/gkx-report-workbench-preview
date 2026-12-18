@@ -41,7 +41,10 @@
   border-radius: 6px;
   cursor: pointer;
 }
-.research-new-project:hover { color: var(--color-primary); background: var(--color-hover); }
+.research-new-project:is(:hover, :focus-visible) {
+  color: var(--color-text);
+  background: var(--color-hover);
+}
 .research-new-project svg { width: 16px; height: 16px; }
 .research-review-dialog .lib-foot { gap: 8px; }
 .research-review-dialog .lib-card summary { cursor: pointer; }
