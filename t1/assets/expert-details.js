@@ -1,4 +1,4 @@
-import {expertById, STEPS} from "./expert-catalog.js?v=e2da177212ce";
+import {expertById, STEPS} from "./expert-catalog.js?v=t1ui20261218";
 
 function outside(event) {
   if (event.target !== event.currentTarget) return false;
@@ -17,12 +17,6 @@ export function createExpertDetails(React, h, ExpertAvatar) {
   function exampleParts(text) {
     return text.split(/\[([^\]]+)\]/g).map((part, i) => i % 2 ?
       h.jsx("span", {className:"expert-example-slot",children:part},i) : part);
-  }
-
-  function SkillBolt() {
-    return h.jsx("svg", {width:16, height:16, viewBox:"0 0 24 24", stroke:"currentColor",
-      strokeWidth:1.7, strokeLinejoin:"round", fill:"none", "aria-hidden":true,
-      children:h.jsx("path", {d:"M13.5 2.5a.7.7 0 0 0-1.2-.5L3.7 12.4a1 1 0 0 0 .8 1.6h6v7.5a.7.7 0 0 0 1.2.5l8.6-10.4a1 1 0 0 0-.8-1.6h-6Z"})});
   }
 
   function Workflow({expert, expanded, panelId, trigger, onToggle}) {
@@ -133,13 +127,27 @@ export function createExpertDetails(React, h, ExpertAvatar) {
             ]}),
             h.jsx(Workflow,{expert,expanded,panelId,trigger,onToggle:toggleOutline},id),
             h.jsxs("section",{children:[
-              h.jsxs("h3",{children:["包含技能", h.jsxs("small",{children:[h.jsx(SkillBolt,{}),expert.skills.length+"个技能"]})]}),
+              h.jsxs("h3",{children:["包含技能", h.jsx("small",{children:expert.skills.length+" 个"})]}),
               h.jsx("div",{className:"expert-skills",children:expert.skills.map(name =>
-                h.jsxs("span",{children:[h.jsx(SkillBolt,{}),name]},name))})
+                h.jsxs("span",{children:[
+                  h.jsx("svg",{className:"expert-skill-icon",width:13,height:13,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.7,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":true,
+                    children:h.jsx("path",{d:"M10 3.5a2 2 0 1 1 4 0v1h3.5A1.5 1.5 0 0 1 19 6v3.5h-1a2 2 0 1 0 0 4h1V17a1.5 1.5 0 0 1-1.5 1.5H14v-1a2 2 0 1 0-4 0v1H6.5A1.5 1.5 0 0 1 5 17v-3.5h1a2 2 0 1 0 0-4H5V6a1.5 1.5 0 0 1 1.5-1.5H10Z"})}),
+                  name
+                ]},name))})
             ]})
           ]})
         ]}),
-        h.jsx("footer",{children:h.jsx("button",{type:"button",onClick:() => onSummon(id),children:"召唤"})}),
+        h.jsxs("footer",{children:[
+          h.jsx("button",{type:"button",className:"expert-footer-cancel",onClick:onClose,children:"关闭"}),
+          h.jsxs("button",{type:"button",className:"expert-footer-summon",onClick:() => onSummon(id),children:[
+            h.jsxs("svg",{width:15,height:15,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.8,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":true,children:[
+              h.jsx("path",{d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"}),
+              h.jsx("circle",{cx:9,cy:7,r:4}),
+              h.jsx("path",{d:"M19 8v6M16 11h6"})
+            ]}),
+            "召唤专家"
+          ]})
+        ]}),
         expanded && h.jsx(ExpertOutline,{expert,panelId,onCollapse:toggleOutline,closeButton})
       ]
     });

@@ -19,17 +19,28 @@ export function createGeneration(React) {
       el('img', {src:'./detail/assets/agent-logo.svg', alt:'', className:'generation-mark'}), children);
   }
 
-  function GenerationInput({launch, clock}) {
+  function GenerationInput({launch, clock, definition, chapters, chapter}) {
     const list = React.useRef(null), controller = React.useRef(null);
+    const suggestionSlot = React.useRef(null), recommendations = React.useRef(null);
     const [text, setText] = React.useState('');
     const [error, setError] = React.useState('');
     React.useLayoutEffect(() => {
       function update(items, immediateId) {
+        let ok = false;
         try {
-          const ok = sessions.changeQueue(launch.sessionId, launch.runId, items, immediateId);
+          ok = sessions.changeQueue(launch.sessionId, launch.runId, items, immediateId);
           setError(ok ? '' : '生成状态已更新，请重新打开会话');
-          return ok;
-        } catch { setError('队列暂未保存到浏览器'); return false; }
+        } catch { setError('队列暂未保存到浏览器'); }
+        if (!ok) {
+          queueMicrotask(() => {
+            if (controller.current !== queue) return;
+            try {
+              const current = sessions.generationFor(launch.sessionId);
+              queue.reset(current?.runId === launch.runId ? current.pendingMessages : []);
+            } catch { /* The browser may still be denying access to storage. */ }
+          });
+        }
+        return ok;
       }
       const queue = window.createGenerationQueue(list.current, {
         initial:sessions.generationFor(launch.sessionId)?.pendingMessages || [],
@@ -37,21 +48,47 @@ export function createGeneration(React) {
         onImmediate:item => update(null, item.id)
       });
       controller.current = queue;
+      recommendations.current = window.WritingRecommendations.mount(suggestionSlot.current, {
+        sessionId:launch.sessionId, runId:launch.runId,
+        enqueue(message, messageId) {
+          const current = sessions.launchFor(launch.sessionId);
+          const status = sessions.generationFor(launch.sessionId);
+          if (current?.runId !== launch.runId || status?.phase !== 'executing' ||
+              !sessions.restore(current)?.definition?.outlineConfirmed) return false;
+          // The execution clock may have consumed an earlier item before this click.
+          if (JSON.stringify(queue.items) !== JSON.stringify(status.pendingMessages)) queue.reset(status.pendingMessages);
+          return queue.add(message, messageId);
+        }
+      });
       sessions.holdQueue(launch.sessionId, () => queue.held);
-      return () => sessions.holdQueue(launch.sessionId, null);
+      return () => {
+        recommendations.current.destroy();
+        controller.current = null;
+        sessions.holdQueue(launch.sessionId, null);
+      };
     }, [launch.sessionId, launch.runId]);
     React.useEffect(() => {
       const next = clock?.pendingMessages || [];
       if (JSON.stringify(controller.current.items) !== JSON.stringify(next)) controller.current.reset(next);
     }, [clock]);
+    React.useEffect(() => {
+      const active = clock?.runId === launch.runId && clock.phase === 'executing' && definition.outlineConfirmed === true;
+      recommendations.current.update({
+        active, writing:active && !!chapter && !clock.paused && !clock.replanning,
+        context:{
+          prompt:definition.prompt || launch.prompt, fields:definition.fields || [],
+          chapters, chapter, supplements:[...(clock?.supplements || []), ...(clock?.pendingMessages || []).map(item=>item.text)]
+        }
+      });
+    }, [clock, definition, chapters, chapter, launch.runId, launch.prompt]);
     function send() {
       if (!text.trim()) return;
-      controller.current.add(text);
-      setText('');
+      if (controller.current.add(text)) setText('');
     }
     return el('div',{className:'generation-input'},
       el('div',{className:'generation-composer-group'},
         el('section',{ref:list,hidden:true}),
+        el('section',{ref:suggestionSlot,hidden:true}),
         el('div',{className:'generation-composer'},
           el('textarea',{rows:1,'aria-label':'补充写作要求',placeholder:'补充写作要求…',value:text,onChange:e=>setText(e.target.value),
             onKeyDown:e=>{if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode!==229){e.preventDefault();send();}}}),
@@ -159,8 +196,7 @@ export function createGeneration(React) {
           el('button', {type:'button', className:'lib-btn research-pause',onClick:pauseOrResume}, paused ? '继续生成' : '暂停生成'),
           pauseError && el('p', {role:'alert'}, pauseError)),
         (clock?.supplements || []).map((message,index)=>el('div',{key:index,className:'generation-query'},message)),
-        clock?.replanning && el(AgentMessage,null,'正在调整计划：' + clock.supplements.at(-1)))),
-        el(GenerationInput,{launch,clock})),
+        clock?.replanning && el(AgentMessage,null,'正在调整计划：' + clock.supplements.at(-1))))),
       el('aside', {id:processId, hidden:!showProcess, className:'generation-process', 'aria-label':'思考过程'},
         el('header', null, el('strong', null, '思考过程'),
           el('button', {type:'button', className:'generation-close', 'aria-label':'关闭思考过程', title:'关闭思考过程', onClick:closeProcess}, '×')),
@@ -168,7 +204,8 @@ export function createGeneration(React) {
           el('p', null, '按已确认的文章大纲撰写《' + title + '》，共 ' + sections.length + ' 个章节。'),
           goal && el('p', null, '研究目标：' + goal)),
         el('div', {className:'generation-process-log'}, steps.slice(0, completed + 1).map(activity)),
-        el('p', {className:'generation-executing', role:'status'}, paused ? '生成已暂停' : clock?.replanning ? '正在按补充要求调整剩余计划' : current ? '正在执行：' + current.title : '执行计划已完成。')));
+        el('p', {className:'generation-executing', role:'status'}, paused ? '生成已暂停' : clock?.replanning ? '正在按补充要求调整剩余计划' : current ? '正在执行：' + current.title : '执行计划已完成。')),
+      el(GenerationInput,{launch,clock,definition,chapters:sections,chapter:sections[completed-1]}));
   };
 }
 
@@ -179,7 +216,7 @@ export function createAgentVisualizationPane(React, ReactDOM) {
     React.useLayoutEffect(() => setSlot(document.getElementById('home-workflow-slot')), []);
     if (!slot) return null;
 
-    const url = new URL('../agent-visualization/index.html?v=c50dfcbd7964', import.meta.url);
+    const url = new URL('../agent-visualization/index.html?v=t1ui20261218', import.meta.url);
     if (launch) {
       url.searchParams.set('session', launch.sessionId);
       url.searchParams.set('run', launch.runId);
@@ -198,10 +235,10 @@ export function createSessionPane(React, ReactDOM) {
     const [slot,setSlot] = React.useState(null);
     React.useLayoutEffect(() => setSlot(document.getElementById('home-workflow-slot')), []);
     if (!slot) return null;
-    const report = kind === 'report' && launch && window.sessionReports.getReport(launch.sessionId);
+    const report = (kind==='report' || kind==='graph') && launch && window.sessionReports.getReport(launch.sessionId);
     return ReactDOM.createPortal(el('section', {className:'workbench-session-pane', 'data-pane':kind, 'aria-label':title},
       report
-        ? el('iframe', {className:'workbench-report-frame', title:'报告详情', src:window.sessionReports.embeddedUrl(launch.sessionId)})
+        ? el('iframe', {className:'workbench-report-frame', title, src:window.sessionReports.embeddedUrl(launch.sessionId,kind)})
         : el('div', {className:'workbench-session-empty'}, '当前浏览器中未找到这份报告，请从左侧选择会话。')), slot);
   };
 }

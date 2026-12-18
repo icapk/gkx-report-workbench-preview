@@ -1,5 +1,5 @@
-import {listOfficialCollections, listOfficialCollectionsWithUploads, listPersonalCollections} from "./knowledge-library.js?v=37e9312b4999";
-import {canUseKnowledgeFile, knowledgeAvailability, knowledgeFileKey, originalKnowledgeFileId, readMatchingScope} from "./knowledge-scope.js?v=a0b0a5076cda";
+import {listOfficialCollections, listOfficialCollectionsWithUploads, listPersonalCollections} from "./knowledge-library.js?v=t1ui20261218";
+import {canUseKnowledgeFile, knowledgeAvailability, knowledgeFileKey, originalKnowledgeFileId, readMatchingScope} from "./knowledge-scope.js?v=t1ui20261218";
 
 export const focusDomainOptions = [
   {id:"ai", name:"人工智能", iconKey:"chip"},

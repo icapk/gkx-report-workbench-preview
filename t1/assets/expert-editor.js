@@ -1,4 +1,4 @@
-import {OPTIONS, parseParagraph} from "./expert-prompt.js?v=f3a93ac61e34";
+import {OPTIONS, parseParagraph} from "./expert-prompt.js?v=t1ui20261218";
 
 export function createExpertEditor(React, LibrarySelect) {
   const el=React.createElement;

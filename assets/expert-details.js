@@ -129,11 +129,25 @@ export function createExpertDetails(React, h, ExpertAvatar) {
             h.jsxs("section",{children:[
               h.jsxs("h3",{children:["包含技能", h.jsx("small",{children:expert.skills.length+" 个"})]}),
               h.jsx("div",{className:"expert-skills",children:expert.skills.map(name =>
-                h.jsx("span",{children:name},name))})
+                h.jsxs("span",{children:[
+                  h.jsx("svg",{className:"expert-skill-icon",width:13,height:13,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.7,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":true,
+                    children:h.jsx("path",{d:"M10 3.5a2 2 0 1 1 4 0v1h3.5A1.5 1.5 0 0 1 19 6v3.5h-1a2 2 0 1 0 0 4h1V17a1.5 1.5 0 0 1-1.5 1.5H14v-1a2 2 0 1 0-4 0v1H6.5A1.5 1.5 0 0 1 5 17v-3.5h1a2 2 0 1 0 0-4H5V6a1.5 1.5 0 0 1 1.5-1.5H10Z"})}),
+                  name
+                ]},name))})
             ]})
           ]})
         ]}),
-        h.jsx("footer",{children:h.jsx("button",{type:"button",onClick:() => onSummon(id),children:"召唤"})}),
+        h.jsxs("footer",{children:[
+          h.jsx("button",{type:"button",className:"expert-footer-cancel",onClick:onClose,children:"关闭"}),
+          h.jsxs("button",{type:"button",className:"expert-footer-summon",onClick:() => onSummon(id),children:[
+            h.jsxs("svg",{width:15,height:15,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.8,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":true,children:[
+              h.jsx("path",{d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"}),
+              h.jsx("circle",{cx:9,cy:7,r:4}),
+              h.jsx("path",{d:"M19 8v6M16 11h6"})
+            ]}),
+            "召唤专家"
+          ]})
+        ]}),
         expanded && h.jsx(ExpertOutline,{expert,panelId,onCollapse:toggleOutline,closeButton})
       ]
     });

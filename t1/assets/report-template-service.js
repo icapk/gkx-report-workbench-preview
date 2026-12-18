@@ -1,6 +1,6 @@
-import {createTemplateMock} from "./report-template-mock.js?v=43baeaea69f2";
-import {WORD_ENDING} from "./report-template-data.js?v=dfea1727ba97";
-export {toReportTemplate} from "./report-template-data.js?v=dfea1727ba97";
+import {createTemplateMock} from "./report-template-mock.js?v=t1ui20261218";
+import {WORD_ENDING} from "./report-template-data.js?v=t1ui20261218";
+export {toReportTemplate} from "./report-template-data.js?v=t1ui20261218";
 
 export const TEMPLATE_SERVICE_MODE = "mock";
 

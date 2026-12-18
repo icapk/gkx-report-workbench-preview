@@ -1,5 +1,5 @@
-import {createTemplateState, restoreTemplateDraft, saveTemplateDraft, templateReducer} from "./report-template-state.js?v=a5e2ca6f135b";
-import {templateService, toReportTemplate} from "./report-template-service.js?v=0ed49cb1246b";
+import {createTemplateState, restoreTemplateDraft, saveTemplateDraft, templateReducer} from "./report-template-state.js?v=t1ui20261218";
+import {templateService, toReportTemplate} from "./report-template-service.js?v=t1ui20261218";
 
 // React and the controlled prompt belong to the existing report composer.
 export function createUseReportTemplates(React) {

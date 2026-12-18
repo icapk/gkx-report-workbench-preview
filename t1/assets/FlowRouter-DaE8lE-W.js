@@ -1,24 +1,24 @@
-import {dispatchExpert,judge} from "./expert-service.js?v=32253f4ffeaf";
-import {expertById} from "./expert-catalog.js?v=e2da177212ce";
-import {createExpertChip} from "./expert-chip.js?v=fc782f556a06";
-import {inferTopic, parseParagraph, removeExpert, restoreExpertDraft, serialize, summon} from "./expert-prompt.js?v=f3a93ac61e34";
-import {createExpertDetails} from "./expert-details.js?v=89305d18001a";
-import {createExpertGallery,sortByActivity} from "./expert-gallery.js?v=8e896da72ec5";
-import {createTemplateLibrary} from "./report-template-library.js?v=c97afb06388b";
-import {createTemplateUpload} from "./report-template-upload.js?v=efc92e81fa76";
-import {createPreviewParts} from "./report-template-preview.js?v=a2cac036b0df";
-import {createTemplatePanel} from "./report-template-panel.js?v=11847de9af2d";
-import {createTemplateComposer} from "./report-template-composer.js?v=84c559e494ce";
-import {createUseReportTemplates} from "./report-template-controller.js?v=d7c3a53a6b5d";
-import {createComposerAddMenu} from "./composer-add-menu.js?v=01497e955350";
-import {createResearchControls, composerAttachmentMeta, researchTokens, removeResearchToken, knowledgeSelection, togglePickerReference} from "./research-controls.js?v=85d684246c0e";
-import {researchFrom, researchAttachments, resolveSelectedLibraries} from "./research-review.js?v=2d7d02850e33";
-import {renderVersionPicker} from "../../preview-versions.js?v=024eb77af974";
-import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=f5ee4e118c8b";
-import {createOutlineReview} from "./outline-review.js?v=cde9984e8855";
-import {createMetricLibrary} from "./metric-library.js?v=535a70ea2f34";
-import {createKnowledgeLibrary} from "./knowledge-library.js?v=37e9312b4999";
-import {lookupTemplate} from "./template-library.js?v=120a259b53f8";
+import {dispatchExpert,judge} from "./expert-service.js?v=t1ui20261218";
+import {expertById} from "./expert-catalog.js?v=t1ui20261218";
+import {createExpertChip} from "./expert-chip.js?v=t1ui20261218";
+import {inferTopic, parseParagraph, removeExpert, restoreExpertDraft, serialize, summon} from "./expert-prompt.js?v=t1ui20261218";
+import {createExpertDetails} from "./expert-details.js?v=t1ui20261218";
+import {createExpertGallery,sortByActivity} from "./expert-gallery.js?v=t1ui20261218";
+import {createTemplateLibrary} from "./report-template-library.js?v=t1ui20261218";
+import {createTemplateUpload} from "./report-template-upload.js?v=t1ui20261218";
+import {createPreviewParts} from "./report-template-preview.js?v=t1ui20261218";
+import {createTemplatePanel} from "./report-template-panel.js?v=t1ui20261218";
+import {createTemplateComposer} from "./report-template-composer.js?v=t1ui20261218";
+import {createUseReportTemplates} from "./report-template-controller.js?v=t1ui20261218";
+import {createComposerAddMenu} from "./composer-add-menu.js?v=t1ui20261218";
+import {createResearchControls, composerAttachmentMeta, researchTokens, removeResearchToken, knowledgeSelection, togglePickerReference} from "./research-controls.js?v=t1ui20261218";
+import {researchFrom, researchAttachments, resolveSelectedLibraries} from "./research-review.js?v=t1ui20261218";
+import {renderVersionPicker} from "../../preview-versions.js?v=t1ui20261218";
+import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=t1ui20261218";
+import {createOutlineReview} from "./outline-review.js?v=t1ui20261218";
+import {createMetricLibrary} from "./metric-library.js?v=t1ui20261218";
+import {createKnowledgeLibrary} from "./knowledge-library.js?v=t1ui20261218";
+import {lookupTemplate} from "./template-library.js?v=t1ui20261218";
 var Rx=t=>{throw TypeError(t)};var Ax=(t,n,r)=>n.has(t)||Rx("Cannot "+r);var wn=(t,n,r)=>(Ax(t,n,"read from private field"),r?r.call(t):n.get(t)),jx=(t,n,r)=>n.has(t)?Rx("Cannot add the same private member more than once"):n instanceof WeakSet?n.add(t):n.set(t,r),ph=(t,n,r,o)=>(Ax(t,n,"write to private field"),o?o.call(t,r):n.set(t,r),r);function Iz(t,n){for(var r=0;r<n.length;r++){const o=n[r];if(typeof o!="string"&&!Array.isArray(o)){for(const l in o)if(l!=="default"&&!(l in t)){const c=Object.getOwnPropertyDescriptor(o,l);c&&Object.defineProperty(t,l,c.get?c:{enumerable:!0,get:()=>o[l]})}}}return Object.freeze(Object.defineProperty(t,Symbol.toStringTag,{value:"Module"}))}function Hz(t){return t&&t.__esModule&&Object.prototype.hasOwnProperty.call(t,"default")?t.default:t}var hh={exports:{}},gc={};/**
  * @license React
  * react-jsx-runtime.production.js
@@ -592,8 +592,11 @@ return y.useEffect(()=>{
          "aria-selected":m===view,tabIndex:m===view?0:-1,onClick:()=>t("projectMode",view),
          children:view==="项目"?"写作项目":"最近报告"
        },view))}),
-     h.jsx("button",{type:"button",className:"research-new-project",title:"新建项目","aria-label":"新建项目",
-       onClick:()=>t("newProject"),children:h.jsx(G9,{"aria-hidden":true})})
+     h.jsx(jm,{delayDuration:300,children:h.jsxs(n4,{children:[
+       h.jsx(a4,{asChild:true,children:h.jsx("button",{type:"button",className:"research-new-project","aria-label":"新建项目",
+         onClick:()=>t("newProject"),children:h.jsx(G9,{"aria-hidden":true})})}),
+       h.jsx(i4,{side:"right",sideOffset:8,collisionPadding:8,children:"新建项目"})
+     ]})})
    ]})
   ]}),
   h.jsxs("div",{id:sidebarId+"-list",className:"writing-project-lists project-session-list","data-node-id":"1:100",role:"tabpanel",
@@ -610,8 +613,7 @@ return y.useEffect(()=>{
      onClick:templateUI.openLibrary,children:[h.jsx(WritingToolIcon,{name:"templates"}),"模板库",
        reviewCount>0 && h.jsx("span",{className:"rt-sidebar-pending","aria-label":reviewCount+" 个模板待确认",children:reviewCount})]}),
    h.jsxs("button",{type:"button",className:"writing-library-link","aria-current":libraryPage==="skills"?"page":undefined,
-     onClick:()=>t("openLibrary","skills"),children:[h.jsx(WritingToolIcon,{name:"skills"}),"技能广场"]}),
-
+     onClick:()=>t("openLibrary","skills"),children:[h.jsx(WritingToolIcon,{name:"skills"}),"技能广场"]})
   ]})
  ]})]})]}),h.jsxs("header",{className:"absolute content-stretch flex items-center justify-between left-0 px-[16px] top-0 w-[1920px]","data-node-id":"1:162",children:[h.jsxs("div",{className:"content-stretch flex gap-[16px] h-[56px] items-center relative shrink-0","data-node-id":"1:163",children:[h.jsxs("div",{className:"content-stretch flex gap-[8px] h-full items-center px-[2px] py-[6px] relative shrink-0","data-node-id":"1:164",children:[h.jsx("div",{className:"relative shrink-0 size-[28px]","data-node-id":"1:165","data-name":"image 1",children:h.jsx("img",{alt:"",className:"absolute inset-0 max-w-none object-cover pointer-events-none size-full",src:BN})}),h.jsx("div",{className:"content-stretch flex flex-col items-start justify-center relative shrink-0","data-node-id":"1:166",children:h.jsx("p",{className:"[word-break:break-word] font-medium leading-[24px] not-italic relative shrink-0 text-[#1d2129] text-[16px] w-full","data-node-id":"1:167",children:"深圳国际科技信息中心"})})]}),h.jsxs("nav",{className:"content-stretch flex gap-[4px] h-full items-center relative shrink-0 w-[584px]","data-node-id":"1:168",children:[h.jsx("button",{type:"button",onClick:()=>t("navigation","首页"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:169",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:170",children:"首页"})}),h.jsx("button",{type:"button",onClick:()=>t("navigation","科学研究"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:171",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:172",children:"科学研究"})}),h.jsx("button",{type:"button",onClick:()=>t("navigation","未来教育"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:173",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:174",children:"未来教育"})}),h.jsx("button",{type:"button",onClick:()=>t("navigation","科技评价"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:175",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:176",children:"科技评价"})}),h.jsxs("button",{type:"button",onClick:()=>t("navigation","战略咨询"),className:"bg-gradient-to-b content-stretch flex flex-col from-[rgba(255,255,255,0.24)] gap-[4px] h-full items-center justify-center px-[8px] py-[9px] relative shrink-0 to-white w-[88px]","data-node-id":"1:177",children:[h.jsx("p",{className:"[word-break:break-word] font-medium leading-[22px] min-w-full not-italic relative shrink-0 text-[#165dff] text-[14px] text-center w-[min-content]","data-node-id":"1:178",children:"战略咨询"}),h.jsx("div",{className:"absolute bg-white h-[4px] left-0 top-0 w-[88px]","data-node-id":"1:179"})]}),h.jsx("button",{type:"button",onClick:()=>t("navigation","应用管理"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:180",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:181",children:"应用管理"})}),h.jsx("button",{type:"button",onClick:()=>t("navigation","集群服务"),className:"content-stretch flex h-full items-center justify-center px-[8px] py-[9px] relative rounded-[2px] shrink-0 w-[88px]","data-node-id":"1:182",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:183",children:"集群服务"})})]})]}),h.jsx("div",{className:"flex flex-row items-center self-stretch","data-node-id":"1:184",children:h.jsxs("div",{className:"content-stretch flex gap-[16px] h-full items-center relative shrink-0",children:[h.jsxs("div",{className:"content-stretch flex items-center relative shrink-0","data-node-id":"1:185",children:[h.jsxs("button",{type:"button",onClick:()=>t("utility","工作台"),className:"content-stretch flex gap-[4px] items-center justify-center px-[11px] py-[6px] relative rounded-[22px] shrink-0","data-node-id":"1:186",children:[h.jsx("div",{className:"relative shrink-0 size-[20px]","data-node-id":"1:187",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:YN})}),h.jsx("p",{className:"[word-break:break-word] font-normal leading-[20px] not-italic relative shrink-0 text-[#4e5969] text-[14px] text-center whitespace-nowrap","data-node-id":"1:194",children:"工作台"})]}),h.jsxs("button",{type:"button",onClick:()=>t("utility","待办中心"),className:"content-stretch flex gap-[4px] items-center px-[11px] py-[6px] relative rounded-[22px] shrink-0","data-node-id":"1:195",children:[h.jsx("div",{className:"relative shrink-0 size-[20px]","data-node-id":"1:196","data-name":"待办清单",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:XN})}),h.jsx("p",{className:"[word-break:break-word] font-normal leading-[20px] not-italic relative shrink-0 text-[#4e5969] text-[14px] text-center whitespace-nowrap","data-node-id":"1:203",children:"待办中心"})]}),h.jsxs("button",{type:"button",onClick:()=>t("utility","消息中心"),className:"content-stretch flex gap-[4px] items-center px-[11px] py-[6px] relative rounded-[22px] shrink-0","data-node-id":"1:204",children:[h.jsx("div",{className:"overflow-clip relative shrink-0 size-[20px]","data-node-id":"1:205","data-name":"图标资产/导航/消息中心",children:h.jsx("div",{className:"absolute inset-[10%_19.42%_11.14%_20%]","data-node-id":"I1:205;931:28","data-name":"Group",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:FN})})}),h.jsx("p",{className:"[word-break:break-word] font-normal leading-[20px] not-italic relative shrink-0 text-[#4e5969] text-[14px] text-center whitespace-nowrap","data-node-id":"1:206",children:"消息中心"})]})]}),h.jsxs("button",{type:"button",onClick:()=>t("utility","李科"),className:"bg-[rgba(255,255,255,0.48)] content-stretch flex gap-[8px] items-center pl-[4px] pr-[8px] py-[4px] relative rounded-[30px] shrink-0","data-node-id":"1:207",children:[h.jsx("div",{className:"content-stretch flex items-center relative shrink-0","data-node-id":"1:208",children:h.jsxs("div",{className:"content-stretch flex gap-[6px] items-center relative shrink-0","data-node-id":"1:209",children:[h.jsxs("div",{className:"grid-cols-[max-content] grid-rows-[max-content] inline-grid leading-[0] place-items-start relative shrink-0","data-node-id":"1:210",children:[h.jsx("div",{className:"col-1 ml-0 mt-0 relative row-1 size-[32px]","data-node-id":"1:211",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:GN})}),h.jsxs("div",{className:"col-1 grid-cols-[max-content] grid-rows-[max-content] inline-grid ml-0 mt-0 place-items-start relative row-1","data-node-id":"1:212",children:[h.jsx("div",{className:"col-1 ml-0 mt-0 relative row-1 size-[32px]","data-node-id":"1:213",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:qN})}),h.jsx("div",{className:"col-1 grid-cols-[max-content] grid-rows-[max-content] inline-grid ml-[9px] mt-[5px] place-items-start relative row-1","data-node-id":"1:214",children:h.jsx("p",{className:"[word-break:break-word] col-1 font-medium leading-[22px] ml-0 mt-0 not-italic relative row-1 text-[14px] text-white whitespace-nowrap","data-node-id":"1:215",children:"李"})})]})]}),h.jsx("div",{className:"content-stretch flex items-center relative shrink-0","data-node-id":"1:216",children:h.jsx("p",{className:"[word-break:break-word] font-normal leading-[22px] not-italic relative shrink-0 text-[#1d2129] text-[14px] whitespace-nowrap","data-node-id":"1:217",children:"李科"})})]})}),h.jsx("div",{className:"relative shrink-0 size-[12px]","data-node-id":"1:218","data-name":"direction/caret-down",children:h.jsx("img",{alt:"",className:"absolute block inset-0 max-w-none size-full",src:KN})})]})]})})]})]})}function Nm({value:t,label:n,focusable:r=!0}){const o=Math.min(100,Math.max(0,t));return h.jsxs("span",{className:"progress-indicator",role:"progressbar",tabIndex:r?0:void 0,"aria-label":n,"aria-valuemin":0,"aria-valuemax":100,"aria-valuenow":o,"aria-valuetext":`${o}%`,children:[h.jsx("span",{className:"report-progress-ring","aria-hidden":"true",style:{background:`conic-gradient(var(--color-primary) ${o}%, #c8d9ff 0)`}}),h.jsxs("span",{className:"progress-tooltip","aria-hidden":"true",children:["生成进度 ",o,"%"]})]})}const r4=8,Om=4,nO=2.2,aO=`#version 300 es
 in vec2 aPosition;
@@ -2065,24 +2067,64 @@ const skillDetailCopy = {
   }
 };
 
-function SkillSelectionIcon({joined=false}) {
+function SkillSelectionIcon() {
   return h.jsx("svg", {
     width:16, height:16, viewBox:"0 0 16 16", className:"text-current", fill:"none", stroke:"currentColor",
     strokeWidth:1.6, strokeLinecap:"round", strokeLinejoin:"round", "aria-hidden":true,
-    children:h.jsx("path",{d:joined ? "M3 8.2 6.4 11.5 13 4.8" : "M8 3v10M3 8h10"})
+    children:h.jsx("path",{d:"M8 3v10M3 8h10"})
   });
 }
 
-function SkillToggleButton({name, added, onAdd, onUse}) {
-  const label = added ? "立即使用「"+name+"」开始报告" : "添加「"+name+"」到首页技能列表";
-  return h.jsxs("button", {
-    type: "button", className: "skill-summon",
-    "aria-label": label, title: label, onClick: () => (added ? onUse() : onAdd()),
-    children: [h.jsx(SkillSelectionIcon, {joined: added}), added ? "立即使用" : "添加技能"]
+function SkillToggleButton({name, applied, canDelete = false, onChange, onUse}) {
+  return h.jsxs("div", {
+    className: "skill-task-step-group",
+    children: [
+      applied && canDelete && h.jsxs("button", {
+        type: "button", className: "skill-task-delete",
+        "aria-label": "删除已添加技能「"+name+"」", title: "从我添加的技能中删除",
+        onClick: () => onChange(name, false),
+        children: [
+          h.jsx("svg", {width:14, height:14, viewBox:"0 0 16 16", fill:"none", stroke:"currentColor", strokeWidth:1.5, strokeLinecap:"round", strokeLinejoin:"round", "aria-hidden":true,
+            children:h.jsx("path", {d:"M3 4.5h10M6 2.5h4M4.5 6v6.5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V6M7 7.5v3m2-3v3"})}),
+          "删除"
+        ]
+      }),
+      h.jsxs("button", {
+        type: "button", className: applied ? "skill-task-use" : "skill-task-button skill-task-add",
+        "aria-label": (applied ? "立即使用" : "添加技能")+"「"+name+"」",
+        title: applied ? "携带已选技能前往对话使用" : "添加到当前报告对话",
+        onClick: () => applied ? onUse(name) : onChange(name, true),
+        children: applied ? "立即使用" : [h.jsx(SkillSelectionIcon, {}), "添加技能"]
+      })
+    ]
   });
 }
 
-function SkillDetailsDialog({skill, detail, addedSkillNames, onAdd, onApply, onExample, onClose}) {
+function SkillArtwork({skill, detail = false}) {
+  const size = detail ? 24 : 18;
+  return h.jsx("span", {
+    className: detail ? "skill-gallery-icon skill-detail-icon" : "skill-gallery-icon",
+    "data-category": skill.category,
+    children: h.jsx("svg", {width:size, height:size, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:1.7,
+      strokeLinecap:"round", strokeLinejoin:"round", "aria-hidden":true,
+      children:h.jsx("path", {d:"M10 3.5a2 2 0 1 1 4 0v1h3.5A1.5 1.5 0 0 1 19 6v3.5h-1a2 2 0 1 0 0 4h1V17a1.5 1.5 0 0 1-1.5 1.5H14v-1a2 2 0 1 0-4 0v1H6.5A1.5 1.5 0 0 1 5 17v-3.5h1a2 2 0 1 0 0-4H5V6a1.5 1.5 0 0 1 1.5-1.5H10Z"})})
+  });
+}
+
+function SkillAddedMessage({visible}) {
+  return h.jsx("div", {className:"skill-added-message", role:"status", "aria-atomic":true,
+    children: visible && h.jsxs("span", {className:"skill-added-message-content", children:[
+      h.jsxs("svg", {width:20, height:20, viewBox:"0 0 20 20", "aria-hidden":true, children:[
+        h.jsx("circle", {cx:10, cy:10, r:8.5, fill:"currentColor"}),
+        h.jsx("path", {d:"m6.5 10 2.25 2.25 4.75-4.75", fill:"none", stroke:"#fff", strokeWidth:1.5,
+          strokeLinecap:"round", strokeLinejoin:"round"})
+      ]}),
+      "已添加"
+    ]})
+  });
+}
+
+function SkillDetailsDialog({skill, detail, applied, showAddedMessage, onToggle, onApply, onExample, onClose}) {
   const dialogRef = y.useRef(null);
   const titleRef = y.useRef(null);
   const backdropPress = y.useRef(false);
@@ -2120,8 +2162,7 @@ function SkillDetailsDialog({skill, detail, addedSkillNames, onAdd, onApply, onE
     },
     children: [
       h.jsxs("header", {className: "skill-detail-header", children: [
-        h.jsx("span", {className: "skill-gallery-icon skill-detail-icon", "data-category":skill.category,
-          children: h.jsx("img", {src: skill.icon, alt: ""})}),
+        h.jsx(SkillArtwork, {skill, detail:true}),
         h.jsxs("div", {className:"skill-detail-info", children: [
           h.jsxs("div", {className:"skill-detail-name", children:[
             h.jsx("h2", {ref: titleRef, id: id + "-title", className: "skill-detail-title", tabIndex: -1, children: skill.name}),
@@ -2155,93 +2196,103 @@ function SkillDetailsDialog({skill, detail, addedSkillNames, onAdd, onApply, onE
         ]})
       ]}),
       h.jsxs("footer", {className: "skill-detail-footer", children: [
-        h.jsx("button", {type:"button",className:"skill-detail-close",onClick:onClose,children:"取消"}),
-        addedSkillNames.has(skill.name)
+        h.jsx("button", {type:"button",className:"skill-detail-close",onClick:onClose,children:"关闭"}),
+        applied
           ? h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>{onClose();onApply();},children:"立即使用"})
-          : h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>onAdd(),children:"添加技能"})
-      ]})
+          : h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>onToggle(skill.name, true),children:"添加技能"})
+      ]}),
+      h.jsx(SkillAddedMessage, {visible:showAddedMessage})
     ]
   });
 }
 
-
-for (const skill of M1) if(skill.detail) skillDetailCopy[skill.id]=skill.detail;
-
-const galleryCategories=window.WorkbenchSkills.categories;
-
-function GalleryControls({query,setQuery,type,onType,search}) {
-  const placeholder="搜索技能、领域或场景";
-  return h.jsxs("div", {className:"skill-gallery-filters library-filter-controls",role:"group","aria-label":"技能筛选",children:[
-          h.jsxs("label", {className:"skill-gallery-search", children:[
-            h.jsxs("svg", {width:16,height:16,viewBox:"0 0 20 20",fill:"none",stroke:"currentColor",strokeWidth:1.7,
-              strokeLinecap:"round","aria-hidden":true,children:[
-                h.jsx("circle",{cx:8.5,cy:8.5,r:6}),h.jsx("path",{d:"m13 13 4.5 4.5"})]}),
-            h.jsx("input", {ref:search,type:"search",className:"lib-field","aria-label":placeholder,
-              placeholder:placeholder,value:query,onChange:event=>setQuery(event.target.value)})
-          ]}),
-          onType && h.jsx("div",{className:"gallery-type",role:"group","aria-label":"技能类型",children:Object.keys(galleryCategories).map(label=>
-            h.jsx("button",{type:"button","aria-pressed":type===label,onClick:()=>onType(label),children:label},label))})
-        ]});
+const businessSkillCategories = ["全部", ...window.WorkbenchSkills.businessCategories, "我添加的"];
+const methodologySkillCategories = [
+  "全部", "环境扫描与预测", "行业与竞争结构", "增长与组合", "综合诊断", "科技评估", "组织与执行", "企业转型与运营", "我添加的"
+];
+function getSkillDetail(skill) {
+  if (skill.detail) return skill.detail;
+  if (skillDetailCopy[skill.id]) return skillDetailCopy[skill.id];
+  return {
+    summary: skill.description,
+    examples: [
+      `使用「${skill.name}」框架分析深圳低空经济产业的核心机遇与关键约束`,
+      `基于「${skill.name}」形成阶段性研判结论与可落地的行动建议`
+    ],
+    scenarios: [
+      [skill.category, "按标准方法论结构化拆解复杂战略议题"],
+      ["多维对比", "结合权威数据与案例形成可追溯的分析框架"],
+      ["决策支撑", "输出清晰的判断依据、优先级排序与实施路径"]
+    ]
+  };
 }
 
-function SkillGallery({ taskSkills, addedSkills, addedSkillNames, onApplySkill, onAddSkill, onRemoveSkill, onUseExample }) {
+function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, onReturn }) {
+  const [tab, setTab] = y.useState("业务");
   const [category, setCategory] = y.useState("全部");
   const search = y.useRef(null);
   const categoryStrip = y.useRef(null);
   const [selectedSkill, setSelectedSkill] = y.useState(null);
   const [query, setQuery] = y.useState("");
-  const [type,setType]=y.useState("业务");
-  const [removeMenuFor,setRemoveMenuFor]=y.useState(null);
-  const skillCategories=["全部", ...galleryCategories[type], "我添加的"];
-  function switchType(next){
-    if(next===type) return;
-    setType(next);
-    setCategory("全部");
-    categoryStrip.current.scrollLeft=0;
-  }
+  const [showAddedMessage, setShowAddedMessage] = y.useState(false);
+  const messageTimer = y.useRef(null);
+  y.useEffect(() => () => clearTimeout(messageTimer.current), []);
   const term = query.trim().toLocaleLowerCase();
-  const showAdded = category==="我添加的";
-  const visibleSkills = showAdded
-    ? [...addedSkills].sort((a,b)=>b.addedAt-a.addedAt).map(item=>M1.find(skill=>skill.name===item.name)).filter(Boolean)
-      .filter(skill => {
-        const terms = [skill.name, skill.category, skill.description, skill.creator, ...skill.tags];
-        return !term || terms.join(" ").toLocaleLowerCase().includes(term);
-      })
-    : M1.filter(skill => {
-    if(skill.type!==type) return false;
-    if (category !== "全部" && category !== skill.category) return false;
-    const terms = [skill.name, skill.category, skill.description, skill.creator, ...skill.tags,
-      ...skillDetailCopy[skill.id].scenarios.flat()];
+  const activeCategories = tab === "方法论" ? methodologySkillCategories : businessSkillCategories;
+  const isMyAdded = category === "我添加的";
+  const filteredSkills = M1.filter(skill => {
+    const skillTab = skill.tab || "业务";
+    if (isMyAdded) {
+      if (!taskSkills.includes(skill.name)) return false;
+    } else {
+      if (skillTab !== tab) return false;
+      if (category !== "全部" && category !== skill.category) return false;
+    }
+    const detail = getSkillDetail(skill);
+    const terms = [skill.name, skill.category, skill.description, skill.creator, ...(skill.tags || []),
+      ...detail.scenarios.flat()];
     return !term || terms.join(" ").toLocaleLowerCase().includes(term);
   });
+  const visibleSkills = filteredSkills;
 
+  function changeSkill(name, include) {
+    onChangeSkill(name, include);
+    if (!include || taskSkills.includes(name)) return;
+    clearTimeout(messageTimer.current);
+    setShowAddedMessage(true);
+    messageTimer.current = setTimeout(() => setShowAddedMessage(false), 3000);
+  }
+
+  function switchTab(nextTab) {
+    if (nextTab === tab) return;
+    setTab(nextTab);
+    setCategory("全部");
+    if (categoryStrip.current) categoryStrip.current.scrollLeft = 0;
+  }
 
   function resetFilters() {
     setQuery("");
     setCategory("全部");
-    categoryStrip.current.scrollLeft = 0;
-    search.current.focus({preventScroll:true});
+    if (categoryStrip.current) categoryStrip.current.scrollLeft = 0;
+    search.current?.focus({preventScroll:true});
   }
 
   function renderCard(skill) {
-    const { name, icon, description } = skill;
+    const { name, description } = skill;
     const headingId = "skill-" + name;
     const isOpen = selectedSkill?.name === name;
-    const added = addedSkillNames.has(name);
-    const removable = showAdded;
+    const applied = taskSkills.includes(name);
     return h.jsxs(l$, {
-      className: "skill-card"+(removable?" skill-card-removable":""), "data-skill": name, role: "article", "aria-labelledby": headingId,
+      className: "skill-card", "data-skill": name, "data-applied": applied, role: "article", "aria-labelledby": headingId,
       onClick: event => {
         if (event.target.closest("button") || window.getSelection()?.toString()) return;
         event.currentTarget.querySelector(".skill-card-title-button")?.focus({preventScroll:true});
-        setRemoveMenuFor(null);
         setSelectedSkill(skill);
       },
       children: [
         h.jsxs(_o, { children: [
           h.jsxs($o, { role: "heading", "aria-level": 3, children: [
-            h.jsx("span", {className:"skill-gallery-icon", "data-category":skill.category,
-              children:h.jsx("img", {src:icon, alt:"", width:20, height:20})}),
+            h.jsx(SkillArtwork, {skill}),
             h.jsx("button", {
               type: "button", className: "skill-card-title-button",
               "aria-label": name + "详情", "aria-haspopup": "dialog", "aria-expanded": isOpen,
@@ -2252,23 +2303,12 @@ function SkillGallery({ taskSkills, addedSkills, addedSkillNames, onApplySkill, 
               children: h.jsx("span", {id: headingId, children: name})
             }),
             h.jsx("span", {className:"skill-card-category", children:skill.category})
-          ] }),
-          h.jsx(c$, { className: "skill-detail-actions", children: [
-            h.jsx(SkillToggleButton, {name, added, onAdd: () => onAddSkill(name), onUse: () => onApplySkill(name)})
           ] })
         ] }),
         h.jsx(Zs, {children: h.jsx(rl, {children: description})}),
-        removable && h.jsxs("div", {className:"skill-card-more-zone", onClick:event=>event.stopPropagation(),
-          children:[
-            removeMenuFor===name && h.jsx("button", {type:"button", className:"skill-remove-button",
-              "aria-label":"移除「"+name+"」", onClick:()=>{onRemoveSkill(name);setRemoveMenuFor(null);}, children:"移除"}),
-            h.jsx("button", {type:"button", className:"skill-card-more", "aria-label":name+"更多操作",
-              "aria-expanded":removeMenuFor===name,
-              onClick:()=>setRemoveMenuFor(current=>current===name?null:name),
-              children:h.jsx("svg",{width:16,height:16,viewBox:"0 0 16 16",fill:"currentColor","aria-hidden":true,children:[
-                h.jsx("circle",{cx:3.5,cy:8,r:1.5}),h.jsx("circle",{cx:8,cy:8,r:1.5}),h.jsx("circle",{cx:12.5,cy:8,r:1.5})
-              ]})})
-          ]})
+        h.jsx("div", { className: "skill-card-footer", children: h.jsx(SkillToggleButton, {
+          name, applied, canDelete: isMyAdded, onChange: changeSkill, onUse: onApplySkill
+        }) })
       ]
     }, name);
   }
@@ -2280,26 +2320,44 @@ function SkillGallery({ taskSkills, addedSkills, addedSkillNames, onApplySkill, 
           h.jsx("h2", {"data-node-id":"7:67", children:
             h.jsx("button", {type:"button", "data-node-id":"7:64", title:"重置技能筛选", onClick:resetFilters, children:"技能广场"})
           }),
+          taskSkills.length > 0 && h.jsx("span", {className:"skill-selection-count", role:"status", children:"已选 "+taskSkills.length+" 个"}),
+          taskSkills.length > 0 && h.jsx("button",{type:"button",className:"skill-back-to-composer",onClick:onReturn,children:"返回报告创作 →"})
         ]}),
-        h.jsx(GalleryControls,{query,setQuery,type,onType:switchType,search})
+        h.jsxs("div", {className:"skill-gallery-filters library-filter-controls",role:"group","aria-label":"技能筛选",children:[
+          h.jsxs("label", {className:"skill-gallery-search", children:[
+            h.jsxs("svg", {width:16,height:16,viewBox:"0 0 20 20",fill:"none",stroke:"currentColor",strokeWidth:1.7,
+              strokeLinecap:"round","aria-hidden":true,children:[
+                h.jsx("circle",{cx:8.5,cy:8.5,r:6}),h.jsx("path",{d:"m13 13 4.5 4.5"})]}),
+            h.jsx("input", {ref:search,type:"search",className:"lib-field","aria-label":"搜索技能、领域或场景",
+              placeholder:"搜索技能、领域或场景",value:query,onChange:event=>setQuery(event.target.value)})
+          ]}),
+          h.jsx("div", {className:"activity-sort", role:"tablist", "aria-label":"技能广场切换",
+            children:["业务", "方法论"].map(choice => h.jsx("button", {
+              type:"button", role:"tab", "aria-selected":choice === tab, "aria-pressed":choice === tab,
+              onClick:() => switchTab(choice), children:choice
+            }, choice))
+          })
+        ]})
       ]}),
-      h.jsx(SkillCategoryStrip, {strip:categoryStrip,label:type==="业务"?"业务分类":"方法族",children:skillCategories.map(item=>
-        h.jsx("button", {type:"button","aria-pressed":item===category,onClick:()=>setCategory(item),children:item},item))},type)
+      h.jsx(SkillCategoryStrip, {strip:categoryStrip,children:activeCategories.map(item=>
+        h.jsx("button", {type:"button","aria-pressed":item===category,onClick:()=>setCategory(item),
+          children:item === "我添加的" && taskSkills.length > 0 ? item + " (" + taskSkills.length + ")" : item},item))})
     ]}),
     visibleSkills.length
       ? h.jsx("section", {className:"skill-grid", "aria-label":"技能列表", children:visibleSkills.map(renderCard)})
       : h.jsxs("div", {className:"skill-search-empty", children:[
-          h.jsx("p", {role:"status", children:"没有找到匹配的技能"}),
-          h.jsx("button", {type:"button",onClick:resetFilters,children:"清空筛选"})
+          h.jsx("p", {role:"status", children:isMyAdded ? "暂未添加技能，可在「业务」或「方法论」中添加" : "没有找到匹配的技能"}),
+          h.jsx("button", {type:"button",onClick:resetFilters,children:isMyAdded ? "查看全部" : "清空筛选"})
         ]}),
-    selectedSkill && h.jsx(SkillDetailsDialog, {
-      skill: selectedSkill, detail: skillDetailCopy[selectedSkill.id],
-      addedSkillNames,
-      onAdd: () => onAddSkill(selectedSkill.name),
+    selectedSkill ? h.jsx(SkillDetailsDialog, {
+      skill: selectedSkill, detail: getSkillDetail(selectedSkill),
+      applied: taskSkills.includes(selectedSkill.name),
+      showAddedMessage,
+      onToggle: changeSkill,
       onApply: () => onApplySkill(selectedSkill.name),
       onExample: example => { onUseExample(selectedSkill.id,example); setSelectedSkill(null); },
       onClose: () => setSelectedSkill(null)
-    })
+    }) : h.jsx(SkillAddedMessage, {visible:showAddedMessage})
   ] });
 }
 
@@ -2420,19 +2478,6 @@ function LinkedLibraryFiles({files}) {
   ]});
 }
 const composerSkillDraftKey = "gkx-writing-prototype:composer-skills";
-const addedSkillsKey = "gkx-writing-prototype:added-skills";
-function loadAddedSkills() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(addedSkillsKey));
-    if (!Array.isArray(raw)) return [];
-    const now = Date.now();
-    return raw.filter(item => item && M1.some(skill => skill.name===item.name))
-      .map((item, index) => ({name:item.name, addedAt:Number(item.addedAt)||now-index}));
-  } catch {return [];}
-}
-function saveAddedSkills(list) {
-  try {localStorage.setItem(addedSkillsKey, JSON.stringify(list));} catch {}
-}
 const {validTaskSkills, taskSkillFields} = window.WorkbenchSkills;
 function reopenComposer(record) {
   if(!record || record.expertDraft || !/\[[^\[\]\n]{1,40}\]/.test(record.prompt)) return record;
@@ -2469,12 +2514,6 @@ function h$({onStartClarification:t,initialLaunch:n,returningToDraft=false,workf
     [taskContextId,setTaskContextId]=y.useState(composer?.sourceTaskId || null),
     composerFolderId=c.folders.find(folder=>folder.name===A)?.id,
     [taskSkills,setTaskSkills]=y.useState(()=>validTaskSkills(composer?.skills)),
-    [addedSkills,setAddedSkills]=y.useState(()=>{
-      const stored=loadAddedSkills();
-      const extras=(composer?validTaskSkills(composer.skills):[]).filter(name=>!stored.some(item=>item.name===name))
-        .map((name,index)=>({name,addedAt:Date.now()-index}));
-      return [...stored,...extras];
-    }),
     [research,setResearch]=y.useState(()=>composerResearchFrom(composer)),
     [pickerEntry,setPickerEntry]=y.useState(null),
     [pickerOpenRequest,setPickerOpenRequest]=y.useState(null),
@@ -2682,42 +2721,18 @@ y.useEffect(()=>{
   }
 },[r,libraryPage,composerFolderId,taskContextId,taskSkills,v,expertDraft,C,modelSelection.id,modelSelection.mode,research]);
 function applyComposerSkill(name) {
-  addSkillToLibrary(name);
   if (!taskSkills.includes(name)) setTaskSkill(name,true);
   showComposer();
 }
-function addSkillToLibrary(name) {
-  if (!M1.some(skill => skill.name===name)) return;
-  setAddedSkills(previous => {
-    if (previous.some(item => item.name===name)) return previous;
-    const next=[{name,addedAt:Date.now()},...previous];
-    saveAddedSkills(next);
-    return next;
-  });
-}
-function removeAddedSkill(name) {
-  setAddedSkills(previous => {
-    const next = previous.filter(item => item.name !== name);
-    saveAddedSkills(next);
-    return next;
-  });
-  setTaskSkills(previous => previous.includes(name) ? previous.filter(skill => skill!==name) : previous);
-}
-function sortedAddedSkills() {
-  return [...addedSkills].sort((a,b)=>b.addedAt-a.addedAt)
-    .map(item=>M1.find(skill=>skill.name===item.name)).filter(Boolean);
-}
 function setTaskSkill(name, include) {
   if (!M1.some(skill => skill.name===name)) return;
-  if (include) addSkillToLibrary(name);
   setTaskSkills(previous => include
     ? (previous.includes(name) ? previous : [...previous,name])
     : previous.filter(skill => skill!==name));
 }
 function useSkillExample(id, text) {
-  if (!skillDetailCopy[id]?.examples.includes(text)) return;
-  const skill=M1.find(item=>item.id===id);
-  if (skill) {addSkillToLibrary(skill.name); if (!taskSkills.includes(skill.name)) setTaskSkill(skill.name,true);}
+  const skill = M1.find(item => item.id === id);
+  if (!skill || !getSkillDetail(skill).examples.includes(text)) return;
   if (expertDraft.blocks.length) {
     if (!composedText.includes(text)) setExpertDraft({...expertDraft,blocks:[...expertDraft.blocks,parseParagraph(text)]});
   } else b(previous => previous.includes(text) ? previous : previous.trim() ? previous.trimEnd()+"\n\n"+text : text);
@@ -2892,8 +2907,8 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
     openPreview:item=>setTemplateScreen({kind:"preview",item}),toggle:toggleTemplateMode,apply:applyTemplate,cancel:cancelTemplate,
     flightFrom,compactDesktop},renderTokens:[
       ...taskSkills.map(name=>{
-        const skill=M1.find(item=>item.name===name);
-        const icon=skill?.icon?h.jsx("img",{className:"composer-skill-symbol",src:skill.icon,alt:"",width:16,height:16}):null;
+        const icon=h.jsx("svg",{className:"composer-skill-symbol",viewBox:"0 0 24 24",width:14,height:14,fill:"none",stroke:"currentColor",strokeWidth:1.7,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":true,
+          children:h.jsx("path",{d:"M10 3.5a2 2 0 1 1 4 0v1h3.5A1.5 1.5 0 0 1 19 6v3.5h-1a2 2 0 1 0 0 4h1V17a1.5 1.5 0 0 1-1.5 1.5H14v-1a2 2 0 1 0-4 0v1H6.5A1.5 1.5 0 0 1 5 17v-3.5h1a2 2 0 1 0 0-4H5V6a1.5 1.5 0 0 1 1.5-1.5H10Z"})});
         return h.jsx(ComposerToken,{kind:"task-skill-chip",name,icon,removeLabel:"从输入框移除技能「"+name+"」",onRemove:()=>setTaskSkill(name,false)},name);
       }),
     ],hasReferences:references.length>0,referenceStrip:h.jsx(ComposerReferenceStrip,{tokens:references,onOpen:openPicker,
@@ -2902,7 +2917,7 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
       onDetails:showExpert,onSummon:summonExpert,onTopic:term=>{expertTopic.current=term;}
     }),
     composerAddMenu:h.jsx(ComposerAddMenu,{
-      skills:sortedAddedSkills(),taskSkills,onSkillChange:setTaskSkill,onPlaza:()=>openLibrary("skills"),
+      skills:M1,taskSkills,onSkillChange:setTaskSkill,onPlaza:()=>openLibrary("skills"),
       templateEnabled:reportTemplates.draft.tplMode,onTemplateToggle:toggleTemplateMode,
       onUploadSource:chooseUploadSource,
       triggerRef:composerAddTrigger
@@ -2911,11 +2926,8 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
       localUploadRef:composerLocalUpload,externalDropRef:templateAttachmentDrop,onDropAttached:item=>re("已添加附件「"+item.name+"」"),returnFocusRef:composerAddTrigger,hideTrigger:true,onComposerUploadsChange:updateComposerUploads,
       openRequest:pickerOpenRequest,onRequestHandled:nonce=>setPickerOpenRequest(current=>current?.nonce===nonce?null:current),
       onOpenKnowledge:enterPickerLibrary},uploadContext),
-    libraryContent:libraryPage==="skills" ? h.jsx("div",{className:"skill-gallery flex flex-col items-start",
-      "data-node-id":"7:100",children:h.jsx(SkillGallery,{taskSkills,
-        addedSkills,addedSkillNames:new Set(addedSkills.map(item=>item.name)),onAddSkill:addSkillToLibrary,
-        onRemoveSkill:removeAddedSkill,
-        onApplySkill:applyComposerSkill,onUseExample:useSkillExample})})
+    libraryContent:libraryPage==="skills" ? h.jsx("div",{className:"skill-gallery skill-plaza flex flex-col items-start",
+      "data-node-id":"7:100",children:h.jsx(SkillGallery,{taskSkills,onReturn:showComposer,onChangeSkill:setTaskSkill,onApplySkill:applyComposerSkill,onUseExample:useSkillExample})})
       : libraryPage==="templates" ? h.jsx(TemplateLibrary,{model:reportTemplates,
       onBack:onShowComposer,onApply:applyTemplate,onCancel:cancelTemplate,
       onUpload:file=>setTemplateScreen({kind:"upload",source:"library",file}),
@@ -2933,7 +2945,7 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
     item:reportTemplates.templates.find(item=>item.id===templateScreen.item.id)||templateScreen.item,
     skills:M1,selected:reportTemplates.draft.tpl===templateScreen.item.id,onApply:applyTemplate,onCancel:cancelTemplate,
     onFavorite:reportTemplates.favorite,onClose:()=>setTemplateScreen(null)}),
-  J&&h.jsx("div",{className:"toast",role:"status",children:J}),h.jsxs("dialog",{ref:ut,className:"prototype-dialog",onCancel:()=>Z(null),onClick:te=>{if(te.target===te.currentTarget){const pe=te.currentTarget.getBoundingClientRect();(te.clientX<pe.left||te.clientX>pe.right||te.clientY<pe.top||te.clientY>pe.bottom)&&Z(null)}},"aria-labelledby":"dialog-title",children:[h.jsxs("div",{className:"dialog-header",children:[h.jsx("h2",{id:"dialog-title",children:O==null?void 0:O.title}),h.jsx("button",{className:"close-button","aria-label":"关闭弹窗",onClick:()=>Z(null),children:"×"})]}),h.jsxs("div",{className:"dialog-body",children:[((O==null?void 0:O.kind.startsWith("rename-"))||(O==null?void 0:O.kind)==="new-project")&&h.jsxs("form",{onSubmit:Za,children:[h.jsx(il,{children:h.jsxs(kr,{"data-invalid":!!Mt,children:[h.jsx(Dr,{htmlFor:"workspace-name",children:"名称"}),h.jsx(JC,{id:"workspace-name",value:Ne,onChange:te=>{St(te.target.value),Rt("")},"aria-invalid":!!Mt,maxLength:120,onFocus:te=>te.currentTarget.select(),autoFocus:!0}),Mt&&h.jsx(i$,{children:Mt})]})}),h.jsxs("div",{className:"dialog-footer",children:[h.jsx("button",{type:"button",className:"secondary-button",onClick:()=>Z(null),children:"取消"}),h.jsx("button",{type:"submit",className:"primary-button",children:"保存"})]})]}),(O==null?void 0:O.kind.startsWith("delete-"))&&h.jsxs(h.Fragment,{children:[h.jsx("p",{children:O.kind==="delete-folder"?`确定删除项目“${Xe==null?void 0:Xe.name}”吗？`:`确定删除报告“${Oe==null?void 0:Oe.title}”吗？`}),O.kind==="delete-folder"&&gt>0&&h.jsxs("p",{className:"dialog-note",style:{marginTop:12},children:["该项目下的 ",gt," 份报告也会一并删除。"]}),h.jsxs("div",{className:"dialog-footer",children:[h.jsx("button",{className:"secondary-button",onClick:()=>Z(null),children:"取消"}),h.jsx("button",{className:"primary-button danger-button",onClick:Zn,children:"确认删除"})]})]}),(O==null?void 0:O.kind)==="module"&&h.jsxs(h.Fragment,{children:[h.jsx("p",{children:"当前原型已还原「战略咨询 · 智能创作报告」页面。"}),h.jsxs("p",{className:"dialog-note",style:{marginTop:12},children:["设计稿未提供「",O.title,"」页面，暂以入口反馈展示。"]}),h.jsx("div",{className:"dialog-footer",children:h.jsx("button",{className:"primary-button",onClick:()=>Z(null),children:"返回报告创作"})})]}),(O==null?void 0:O.kind)==="utility"&&h.jsx(h.Fragment,{children:O.title==="李科"?h.jsxs(h.Fragment,{children:[h.jsx("p",{children:"李科"}),h.jsx("p",{className:"dialog-note",children:"深圳国际科技信息中心 · 原型演示账号"})]}):O.title==="工作台"?h.jsxs(h.Fragment,{children:[h.jsx("p",{children:"智能创作报告"}),h.jsx("p",{className:"dialog-note",children:"可在此继续查看本机上次保存的报告草稿。"}),h.jsx("button",{className:"option-button",style:{width:"100%"},onClick:Te,children:"查看上次创作草稿"})]}):h.jsx("p",{children:O.title==="待办中心"?"暂无待办事项":"暂无新消息"})}),(O==null?void 0:O.kind)==="existing"&&h.jsxs(h.Fragment,{children:[h.jsx("p",{className:"dialog-note",children:Oe?.knowledgeFiles?.length?"可将本任务的关联资料带入报告创作。":"设计稿中的报告示例；未提供报告正文。"}),h.jsx(LinkedLibraryFiles,{files:Oe?.knowledgeFiles}),h.jsxs("p",{children:["所属项目：",st==null?void 0:st.name]}),Oe?.session?.state?.phase==="executing"&&h.jsxs("p",{className:"generation-status",children:[h.jsx(Nm,{value:Oe.progress,label:"报告生成进度"}),"生成进度：",Oe.progress,"%（演示数据）"]}),h.jsx("div",{className:"dialog-footer",children:h.jsx("button",{className:"primary-button",onClick:()=>editLinkedReport(Oe),children:"填写创作需求"})})]}),(O==null?void 0:O.kind)==="generating"&&h.jsxs(h.Fragment,{children:[h.jsxs("p",{className:"generation-status",children:[h.jsx(Nm,{value:Se,label:"报告生成进度"}),"正在生成：",Se,"%"]}),h.jsx("p",{className:"dialog-note",children:"本地原型进度演示，未连接实际模型服务。完成后可查看报告结构草稿。"}),h.jsx("div",{className:"dialog-footer",children:h.jsx("button",{className:"secondary-button",onClick:()=>Z(null),children:"后台查看进度"})})]}),(O==null?void 0:O.kind)==="draft"&&se&&h.jsxs(h.Fragment,{children:[h.jsx("p",{className:"dialog-note",children:"原型草稿 · 已保存在本机浏览器。未连接模型服务，以下为报告结构示例。"}),h.jsxs("div",{className:"report-preview",children:[h.jsxs("p",{children:["项目：",se.project,"　类型：",se.type]}),h.jsxs("p",{children:["模型选项：",se.model]}),h.jsxs("p",{children:["模板：",se.template,"　技能：",validTaskSkills(se.skills).join("、")||"未选择"]}),h.jsx("h3",{children:"写作需求"}),h.jsx("p",{children:se.prompt}),h.jsx(LinkedLibraryFiles,{files:(Oe || c.reports.find(report=>report.id===se.id))?.knowledgeFiles}),librarySections(se).length?h.jsx(LibraryOutline,{context:se}):h.jsxs(h.Fragment,{children:[h.jsx("h3",{children:"一、研究背景与目标"}),h.jsx("p",{children:"待补充研究范围、时间窗口和关键问题。"}),h.jsx("h3",{children:"二、证据与分析"}),h.jsx("p",{children:"待补充权威数据、来源引用和分析过程。"}),h.jsx("h3",{children:"三、战略判断与建议"}),h.jsx("p",{children:"待补充结论、判断依据和实施建议。"})]})]}),h.jsxs("div",{className:"dialog-footer",children:[h.jsx("button",{className:"secondary-button",onClick:()=>editLinkedReport(c.reports.find(report=>report.id===se.id)),children:window.sessionReports.sessionView(se.id)==="report"?"查看报告":window.sessionReports.sessionView(se.id)==="generating"?"查看进度":"继续编辑"}),h.jsx("button",{className:"primary-button",onClick:Qa,children:"下载草稿"})]})]})]})]})]})}const m$=z1("inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",{variants:{variant:{default:"bg-primary text-primary-foreground hover:bg-primary/90",destructive:"bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",outline:"border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",secondary:"bg-secondary text-secondary-foreground hover:bg-secondary/80",ghost:"hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",link:"text-primary underline-offset-4 hover:underline"},size:{default:"h-9 px-4 py-2 has-[>svg]:px-3",xs:"h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",sm:"h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",lg:"h-10 rounded-md px-6 has-[>svg]:px-4",icon:"size-9","icon-xs":"size-6 rounded-md [&_svg:not([class*='size-'])]:size-3","icon-sm":"size-8","icon-lg":"size-10"}},defaultVariants:{variant:"default",size:"default"}});function Mn({className:t,variant:n="default",size:r="default",asChild:o=!1,...l}){const c=o?Uw:"button";return h.jsx(c,{"data-slot":"button","data-variant":n,"data-size":r,className:Ve(m$({variant:n,size:r,className:t})),...l})}const vd=[.23,1,.32,1],W5=900,Js=[{id:"test",tool:"bash",title:"Run a command",input:"bun test --filter checkout",reason:"Check the checkout tests before changing the form.",output:["bun test v1.3.0","checkout/cart.test.ts  ✓ 6 passed","checkout/form.test.ts  ✗ 1 failed","7 tests, 1 failure (412ms)"]},{id:"edit",tool:"write_file",title:"Edit a file",input:{path:"app/checkout/form.tsx",changes:"+4 −2"},reason:"Validate the postcode before submitting.",output:["Wrote app/checkout/form.tsx (+4 −2)"]},{id:"clean",tool:"bash",title:"Run a command",input:"rm -rf .next && bun run build",reason:"Clear the stale build cache, then rebuild.",destructive:!0,output:["removed .next","▲ Next.js 16.2.10","Creating an optimized production build","✓ Compiled in 8.4s"]}],g$=380,R1=/bash|shell|terminal|exec|command/,A1=/write|edit|file|patch/,j1=/fetch|web|browse|http|search/,N1=/mail|send|message|post/;function v$(t){const[n,r]=y.useState(()=>Js.slice(0,1).map(g=>({...g,state:"approval-requested",output:[]}))),o=y.useRef(new Set),l=y.useRef(null),c=y.useCallback(()=>{l.current&&(clearTimeout(l.current),l.current=null)},[]);y.useEffect(()=>c,[c]);const u=y.useCallback((g,x)=>{r(S=>S.map(C=>C.id===g?{...C,...x}:C))},[]),d=y.useCallback(()=>{r(g=>{const x=Js[g.length];if(!x)return g;const S=o.current.has(x.tool)&&!x.destructive;return[...g,{...x,state:S?"approval-responded":"approval-requested",output:[]}]})},[]),m=n.find(g=>g.state==="approval-responded");y.useEffect(()=>{var C,z;if(!(t&&m))return;const g=(C=Js.find(E=>E.id===m.id))==null?void 0:C.output,x=((z=m.output)==null?void 0:z.length)??0,S=setTimeout(()=>{if(g&&x<g.length){u(m.id,{output:g.slice(0,x+1)});return}u(m.id,{state:"output-available"}),d()},g$);return()=>clearTimeout(S)},[t,m,u,d]);const v=y.useCallback((g,x,S)=>{const C=Js.find(z=>z.id===g);S&&C&&o.current.add(C.tool),u(g,{state:x?"approval-responded":"output-denied"}),x||(c(),l.current=setTimeout(d,240))},[u,d,c]),b=y.useCallback(()=>{c(),o.current.clear(),r(Js.slice(0,1).map(g=>({...g,state:"approval-requested",output:[]})))},[c]);return{calls:n,respond:v,reset:b}}function b$(t){const n=t.toLowerCase();return R1.test(n)?"text-emerald-600 dark:text-emerald-400":A1.test(n)?"text-violet-600 dark:text-violet-400":j1.test(n)?"text-sky-600 dark:text-sky-400":N1.test(n)?"text-blue-600 dark:text-blue-400":"text-zinc-500 dark:text-zinc-400"}function x$({call:t}){if(t.icon)return h.jsx(h.Fragment,{children:t.icon});const n=t.tool.toLowerCase(),r="size-4";return R1.test(n)?h.jsx(h6,{"aria-hidden":"true",className:r}):A1.test(n)?h.jsx(l6,{"aria-hidden":"true",className:r}):j1.test(n)?h.jsx(c6,{"aria-hidden":"true",className:r}):N1.test(n)?h.jsx(f6,{"aria-hidden":"true",className:r}):h.jsx(m6,{"aria-hidden":"true",className:r})}const y$=t=>{var n;return typeof t=="string"?t:(n=Object.values(t)[0])==null?void 0:n.toString()};function w$({input:t}){return typeof t=="string"?h.jsxs("pre",{className:"overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-zinc-50 px-3 py-2.5 font-mono text-[13px] text-zinc-900 leading-relaxed ring-1 ring-black/5 dark:bg-white/5 dark:text-zinc-100 dark:ring-white/10",children:[h.jsxs("span",{"aria-hidden":"true",className:"select-none text-zinc-400",children:["$"," "]}),t]}):h.jsx("dl",{className:"grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-lg bg-zinc-50 px-3 py-2.5 text-[13px] ring-1 ring-black/5 dark:bg-white/5 dark:ring-white/10",children:Object.entries(t).map(([n,r])=>h.jsxs("div",{className:"contents",children:[h.jsx("dt",{className:"text-zinc-500 dark:text-zinc-400",children:n}),h.jsx("dd",{className:"min-w-0 truncate font-mono text-zinc-900 dark:text-zinc-100",children:String(r)})]},n))})}function S$({onConfirm:t}){const[n,r]=y.useState(!1),o=y.useRef(null),l=()=>{o.current&&clearTimeout(o.current),r(!0),o.current=setTimeout(()=>{r(!1),t()},W5)},c=()=>{r(!1),o.current&&clearTimeout(o.current)};y.useEffect(()=>()=>{o.current&&clearTimeout(o.current)},[]);const u="Hold to allow";return h.jsxs("button",{"aria-label":"Allow. Press and hold to confirm",className:"relative h-8 select-none overflow-hidden rounded-full bg-red-50 px-3.5 font-medium text-red-700 text-sm outline-hidden ring-1 ring-red-600/15 focus-visible:ring-2 focus-visible:ring-red-500 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-400/20",onBlur:c,onContextMenu:d=>d.preventDefault(),onKeyDown:d=>{(d.key===" "||d.key==="Enter")&&!d.repeat&&(d.preventDefault(),l())},onKeyUp:d=>{(d.key===" "||d.key==="Enter")&&c()},onPointerCancel:c,onPointerDown:d=>{d.button===0&&l()},onPointerLeave:c,onPointerUp:c,type:"button",children:[u,h.jsx("span",{"aria-hidden":"true",className:"absolute inset-0 flex items-center justify-center bg-red-600 text-white",style:{clipPath:n?"inset(0 0 0 0)":"inset(0 100% 0 0)",transition:n?`clip-path ${W5}ms linear`:"clip-path 200ms cubic-bezier(0.23, 1, 0.32, 1)"},children:u})]})}function C$({call:t,onRespond:n,renderInput:r,renderActions:o}){const[l,c]=y.useState(!1),u=y.useId(),d=y.useId();return h.jsxs("section",{"aria-labelledby":d,className:"rounded-xl bg-white p-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)] outline-hidden ring-1 ring-black/5 dark:bg-zinc-900 dark:ring-white/10","data-call-id":t.id,onKeyDown:m=>{m.key==="Escape"&&n(!1,!1)},tabIndex:-1,children:[h.jsxs("header",{className:"mb-2.5 flex items-center gap-2",children:[!t.hideIcon&&h.jsx("span",{className:Ve("flex size-4 shrink-0 items-center justify-center",t.destructive?"text-red-600 dark:text-red-400":b$(t.tool)),children:h.jsx(x$,{call:t})}),h.jsx("h2",{className:"font-medium text-sm text-zinc-900 dark:text-zinc-100",id:d,children:t.title}),h.jsx("span",{className:"font-mono text-xs text-zinc-400 dark:text-zinc-500",children:t.tool}),t.destructive&&h.jsx("span",{className:"ml-auto rounded-full bg-red-50 px-2 py-0.5 font-medium text-[11px] text-red-600 dark:bg-red-500/10 dark:text-red-400",children:"Destructive"})]}),r?r(t):h.jsx(w$,{input:t.input}),t.reason&&h.jsx("p",{className:"mt-2 text-xs text-zinc-500 leading-relaxed dark:text-zinc-400",children:t.reason}),o?o(t):h.jsxs("div",{className:"mt-3 flex flex-wrap items-center gap-2",children:[t.destructive?h.jsx("span",{className:"text-xs text-zinc-400 dark:text-zinc-500",children:"Asks every time"}):h.jsxs("label",{className:"flex cursor-pointer select-none items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400",htmlFor:u,children:[h.jsx("input",{checked:l,className:"peer sr-only",id:u,onChange:m=>c(m.target.checked),type:"checkbox"}),h.jsx("span",{"aria-hidden":"true",className:"flex size-4 items-center justify-center rounded-[5px] bg-white ring-1 ring-zinc-300 ring-inset transition-colors duration-150 ease-out peer-checked:bg-zinc-900 peer-checked:ring-zinc-900 peer-focus-visible:outline-2 peer-focus-visible:outline-zinc-400 peer-focus-visible:outline-offset-2 dark:bg-transparent dark:ring-zinc-600 dark:peer-checked:bg-white dark:peer-checked:ring-white",children:h.jsx("svg",{"aria-hidden":"true",className:"size-3 text-white dark:text-zinc-900",fill:"none",viewBox:"0 0 12 12",children:h.jsx("path",{d:"M2.5 6.2 5 8.5l4.5-5",pathLength:1,stroke:"currentColor",strokeDasharray:1,strokeDashoffset:l?0:1,strokeLinecap:"round",strokeLinejoin:"round",strokeWidth:1.6,style:{transition:`stroke-dashoffset ${l?200:100}ms cubic-bezier(0.23, 1, 0.32, 1)`}})})}),"Don't ask again for ",h.jsx("code",{className:"font-mono",children:t.tool})]}),h.jsxs("div",{className:"ml-auto flex items-center gap-1.5",children:[h.jsx("button",{className:"h-8 rounded-full px-3.5 text-sm text-zinc-600 outline-hidden transition-colors duration-150 hover:bg-zinc-100 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-400/50 active:bg-zinc-200 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white",onClick:()=>n(!1,!1),type:"button",children:"Deny"}),t.destructive?h.jsx(S$,{onConfirm:()=>n(!0,!1)}):h.jsx("button",{className:"h-8 rounded-full bg-zinc-900 px-4 font-medium text-sm text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.16)] outline-hidden transition-colors duration-150 hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-400/60 focus-visible:ring-offset-1 active:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:focus-visible:ring-offset-zinc-900 dark:hover:bg-zinc-200",onClick:()=>n(!0,l),type:"button",children:"Allow"})]})]})]})}function T$({state:t}){return t==="approval-responded"?h.jsxs("svg",{"aria-hidden":"true",className:"size-3.5 motion-safe:animate-spin",fill:"none",style:{animationDuration:"0.8s"},viewBox:"0 0 16 16",children:[h.jsx("circle",{className:"stroke-zinc-200 dark:stroke-zinc-700",cx:"8",cy:"8",r:"6.25",strokeWidth:"1.5"}),h.jsx("path",{className:"stroke-zinc-700 dark:stroke-zinc-200",d:"M8 1.75a6.25 6.25 0 0 1 6.25 6.25",strokeLinecap:"round",strokeWidth:"1.5"})]}):t==="output-available"?h.jsx("svg",{"aria-hidden":"true",className:"size-3.5 text-emerald-600 dark:text-emerald-400",fill:"none",viewBox:"0 0 16 16",children:h.jsx(Si.path,{animate:{pathLength:1},d:"M3.5 8.5 6.5 11.5 12.5 4.5",initial:{pathLength:0},stroke:"currentColor",strokeLinecap:"round",strokeLinejoin:"round",strokeWidth:"1.75",transition:{duration:.3,ease:vd}})}):h.jsx("svg",{"aria-hidden":"true",className:Ve("size-3.5",t==="output-error"?"text-red-500":"text-zinc-400"),fill:"none",viewBox:"0 0 16 16",children:h.jsx("path",{d:"M4.5 4.5l7 7m0-7-7 7",stroke:"currentColor",strokeLinecap:"round",strokeWidth:"1.75"})})}function E$(t){const n=t.toLowerCase();return R1.test(n)?["Running","Ran"]:A1.test(n)?["Editing","Edited"]:j1.test(n)?["Fetching","Fetched"]:N1.test(n)?["Sending","Sent"]:["正在处理","已完成"]}function z$(t){const[n,r]=E$(t.tool);switch(t.state){case"approval-responded":return n;case"output-denied":return"已取消";case"output-error":return"执行中断";default:return r}}function M$({call:t}){var m,v;const n=t.state,r=n==="approval-responded",o=!!((m=t.output)!=null&&m.length)&&n!=="output-denied",[l,c]=y.useState(!1),u=y.useId(),d=o&&(r||l);return h.jsxs("div",{children:[h.jsxs("button",{"aria-controls":o?u:void 0,"aria-expanded":o?d:void 0,className:"group/line flex w-full items-center gap-2.5 rounded-md py-1.5 text-left text-[13px] leading-5 outline-hidden focus-visible:ring-2 focus-visible:ring-zinc-400/40 disabled:cursor-default",disabled:!o||r,onClick:()=>c(b=>!b),type:"button",children:[h.jsx("span",{className:"flex size-4 shrink-0 items-center justify-center",children:h.jsx(T$,{state:n})}),h.jsx("span",{className:Ve("shrink-0",n==="output-denied"?"text-zinc-400 dark:text-zinc-500":"text-zinc-600 dark:text-zinc-300"),children:z$(t)}),h.jsx("code",{className:Ve("min-w-0 truncate font-mono text-[12.5px]",n==="output-denied"?"text-zinc-400 line-through decoration-zinc-300 dark:text-zinc-500 dark:decoration-zinc-600":"text-zinc-900 dark:text-zinc-100"),children:y$(t.input)}),o&&!r&&h.jsx(xw,{"aria-hidden":"true",className:Ve("ml-auto size-3.5 shrink-0 text-zinc-400 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover/line:text-zinc-600 dark:group-hover/line:text-zinc-300",l&&"rotate-90")})]}),h.jsx(Kc,{initial:!1,children:d&&h.jsx(Si.div,{animate:{height:"auto",opacity:1},className:"overflow-hidden",exit:{height:0,opacity:0},id:u,initial:{height:0,opacity:0},transition:{duration:.22,ease:vd},children:h.jsx("pre",{className:"mb-1.5 ml-6.5 overflow-x-auto rounded-lg bg-zinc-50 px-3 py-2 font-mono text-xs text-zinc-600 leading-5 ring-1 ring-black/5 dark:bg-white/5 dark:text-zinc-400 dark:ring-white/10",children:(v=t.output)==null?void 0:v.join(`
+  J&&h.jsx("div",{className:"toast",role:"status",children:J}),h.jsxs("dialog",{ref:ut,className:"prototype-dialog",onCancel:()=>Z(null),onClick:te=>{if(te.target===te.currentTarget){const pe=te.currentTarget.getBoundingClientRect();(te.clientX<pe.left||te.clientX>pe.right||te.clientY<pe.top||te.clientY>pe.bottom)&&Z(null)}},"aria-labelledby":"dialog-title",children:[h.jsxs("div",{className:"dialog-header",children:[h.jsx("h2",{id:"dialog-title",children:O==null?void 0:O.title}),h.jsx("button",{className:"close-button","aria-label":"关闭弹窗",onClick:()=>Z(null),children:"×"})]}),h.jsxs("div",{className:"dialog-body",children:[((O==null?void 0:O.kind.startsWith("rename-"))||(O==null?void 0:O.kind)==="new-project")&&h.jsxs("form",{onSubmit:Za,children:[h.jsx(il,{children:h.jsxs(kr,{"data-invalid":!!Mt,children:[h.jsx(Dr,{htmlFor:"workspace-name",children:"名称"}),h.jsx(JC,{id:"workspace-name",value:Ne,onChange:te=>{St(te.target.value),Rt("")},"aria-invalid":!!Mt,maxLength:120,onFocus:te=>te.currentTarget.select(),autoFocus:!0}),Mt&&h.jsx(i$,{children:Mt})]})}),h.jsxs("div",{className:"dialog-footer",children:[h.jsx("button",{type:"button",className:"secondary-button",onClick:()=>Z(null),children:"取消"}),h.jsx("button",{type:"submit",className:"primary-button",children:"保存"})]})]}),(O==null?void 0:O.kind.startsWith("delete-"))&&h.jsxs(h.Fragment,{children:[h.jsx("p",{children:O.kind==="delete-folder"?`确定删除项目“${Xe==null?void 0:Xe.name}”吗？`:`确定删除报告“${Oe==null?void 0:Oe.title}”吗？`}),O.kind==="delete-folder"&&gt>0&&h.jsxs("p",{className:"dialog-note",style:{marginTop:12},children:["该项目下的 ",gt," 份报告也会一并删除。"]}),h.jsxs("div",{className:"dialog-footer",children:[h.jsx("button",{className:"secondary-button",onClick:()=>Z(null),children:"取消"}),h.jsx("button",{className:"primary-button danger-button",onClick:Zn,children:"确认删除"})]})]}),(O==null?void 0:O.kind)==="module"&&h.jsxs(h.Fragment,{children:[h.jsx("p",{children:"当前原型已还原「战略咨询 · 智能创作报告」页面。"}),h.jsxs("p",{className:"dialog-note",style:{marginTop:12},children:["设计稿未提供「",O.title,"」页面，暂以入口反馈展示。"]}),h.jsx("div",{className:"dialog-footer",children:h.jsx("button",{className:"primary-button",onClick:()=>Z(null),children:"返回报告创作"})})]}),(O==null?void 0:O.kind)==="utility"&&h.jsx(h.Fragment,{children:O.title==="李科"?h.jsxs(h.Fragment,{children:[h.jsx("p",{children:"李科"}),h.jsx("p",{className:"dialog-note",children:"深圳国际科技信息中心 · 原型演示账号"})]}):O.title==="工作台"?h.jsxs(h.Fragment,{children:[h.jsx("p",{children:"智能创作报告"}),h.jsx("p",{className:"dialog-note",children:"可在此继续查看本机上次保存的报告草稿。"}),h.jsx("button",{className:"option-button",style:{width:"100%"},onClick:Te,children:"查看上次创作草稿"})]}):h.jsx("p",{children:O.title==="待办中心"?"暂无待办事项":"暂无新消息"})}),(O==null?void 0:O.kind)==="existing"&&h.jsxs(h.Fragment,{children:[h.jsx("p",{className:"dialog-note",children:Oe?.knowledgeFiles?.length?"可将本任务的关联资料带入报告创作。":"设计稿中的报告示例；未提供报告正文。"}),h.jsx(LinkedLibraryFiles,{files:Oe?.knowledgeFiles}),h.jsxs("p",{children:["所属项目：",st==null?void 0:st.name]}),Oe?.session?.state?.phase==="executing"&&h.jsxs("p",{className:"generation-status",children:[h.jsx(Nm,{value:Oe.progress,label:"报告生成进度"}),"生成进度：",Oe.progress,"%（演示数据）"]}),h.jsx("div",{className:"dialog-footer",children:h.jsx("button",{className:"primary-button",onClick:()=>editLinkedReport(Oe),children:"填写创作需求"})})]}),(O==null?void 0:O.kind)==="generating"&&h.jsxs(h.Fragment,{children:[h.jsxs("p",{className:"generation-status",children:[h.jsx(Nm,{value:Se,label:"报告生成进度"}),"正在生成：",Se,"%"]}),h.jsx("p",{className:"dialog-note",children:"本地原型进度演示，未连接实际模型服务。完成后可查看报告结构草稿。"}),h.jsx("div",{className:"dialog-footer",children:h.jsx("button",{className:"secondary-button",onClick:()=>Z(null),children:"后台查看进度"})})]}),(O==null?void 0:O.kind)==="draft"&&se&&h.jsxs(h.Fragment,{children:[h.jsx("p",{className:"dialog-note",children:"原型草稿 · 已保存在本机浏览器。未连接模型服务，以下为报告结构示例。"}),h.jsxs("div",{className:"report-preview",children:[h.jsxs("p",{children:["项目：",se.project,"　类型：",se.type]}),h.jsxs("p",{children:["模型选项：",se.model]}),h.jsxs("p",{children:["模板：",se.template,"　技能：",validTaskSkills(se.skills).join("、")||"未选择"]}),h.jsx("h3",{children:"写作需求"}),h.jsx("p",{children:se.prompt}),h.jsx(LinkedLibraryFiles,{files:(Oe || c.reports.find(report=>report.id===se.id))?.knowledgeFiles}),librarySections(se).length?h.jsx(LibraryOutline,{context:se}):h.jsxs(h.Fragment,{children:[h.jsx("h3",{children:"一、研究背景与目标"}),h.jsx("p",{children:"待补充研究范围、时间窗口和关键问题。"}),h.jsx("h3",{children:"二、证据与分析"}),h.jsx("p",{children:"待补充权威数据、来源引用和分析过程。"}),h.jsx("h3",{children:"三、战略判断与建议"}),h.jsx("p",{children:"待补充结论、判断依据和实施建议。"})]})]}),h.jsxs("div",{className:"dialog-footer",children:[h.jsx("button",{className:"secondary-button",onClick:()=>editLinkedReport(c.reports.find(report=>report.id===se.id)),children:window.sessionReports.sessionView(se.id)==="report"?"查看报告":window.sessionReports.sessionView(se.id)==="generating"?"查看进度":"继续编辑"}),h.jsx("button",{className:"primary-button",onClick:Qa,children:"下载草稿"})]})]})]})]})]})}const m$=z1("inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",{variants:{variant:{default:"bg-primary text-primary-foreground hover:bg-primary/90",destructive:"bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",outline:"border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",secondary:"bg-secondary text-secondary-foreground hover:bg-secondary/80",ghost:"hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",link:"text-primary underline-offset-4 hover:underline"},size:{default:"h-9 px-4 py-2 has-[>svg]:px-3",xs:"h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",sm:"h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",lg:"h-10 rounded-md px-6 has-[>svg]:px-4",icon:"size-9","icon-xs":"size-6 rounded-md [&_svg:not([class*='size-'])]:size-3","icon-sm":"size-8","icon-lg":"size-10"}},defaultVariants:{variant:"default",size:"default"}});function Mn({className:t,variant:n="default",size:r="default",asChild:o=!1,...l}){const c=o?Uw:"button";return h.jsx(c,{"data-slot":"button","data-variant":n,"data-size":r,className:Ve(m$({variant:n,size:r,className:t})),...l})}const vd=[.23,1,.32,1],W5=900,Js=[{id:"test",tool:"bash",title:"Run a command",input:"bun test --filter checkout",reason:"Check the checkout tests before changing the form.",output:["bun test v1.3.0","checkout/cart.test.ts  ✓ 6 passed","checkout/form.test.ts  ✗ 1 failed","7 tests, 1 failure (412ms)"]},{id:"edit",tool:"write_file",title:"Edit a file",input:{path:"app/checkout/form.tsx",changes:"+4 −2"},reason:"Validate the postcode before submitting.",output:["Wrote app/checkout/form.tsx (+4 −2)"]},{id:"clean",tool:"bash",title:"Run a command",input:"rm -rf .next && bun run build",reason:"Clear the stale build cache, then rebuild.",destructive:!0,output:["removed .next","▲ Next.js 16.2.10","Creating an optimized production build","✓ Compiled in 8.4s"]}],g$=380,R1=/bash|shell|terminal|exec|command/,A1=/write|edit|file|patch/,j1=/fetch|web|browse|http|search/,N1=/mail|send|message|post/;function v$(t){const[n,r]=y.useState(()=>Js.slice(0,1).map(g=>({...g,state:"approval-requested",output:[]}))),o=y.useRef(new Set),l=y.useRef(null),c=y.useCallback(()=>{l.current&&(clearTimeout(l.current),l.current=null)},[]);y.useEffect(()=>c,[c]);const u=y.useCallback((g,x)=>{r(S=>S.map(C=>C.id===g?{...C,...x}:C))},[]),d=y.useCallback(()=>{r(g=>{const x=Js[g.length];if(!x)return g;const S=o.current.has(x.tool)&&!x.destructive;return[...g,{...x,state:S?"approval-responded":"approval-requested",output:[]}]})},[]),m=n.find(g=>g.state==="approval-responded");y.useEffect(()=>{var C,z;if(!(t&&m))return;const g=(C=Js.find(E=>E.id===m.id))==null?void 0:C.output,x=((z=m.output)==null?void 0:z.length)??0,S=setTimeout(()=>{if(g&&x<g.length){u(m.id,{output:g.slice(0,x+1)});return}u(m.id,{state:"output-available"}),d()},g$);return()=>clearTimeout(S)},[t,m,u,d]);const v=y.useCallback((g,x,S)=>{const C=Js.find(z=>z.id===g);S&&C&&o.current.add(C.tool),u(g,{state:x?"approval-responded":"output-denied"}),x||(c(),l.current=setTimeout(d,240))},[u,d,c]),b=y.useCallback(()=>{c(),o.current.clear(),r(Js.slice(0,1).map(g=>({...g,state:"approval-requested",output:[]})))},[c]);return{calls:n,respond:v,reset:b}}function b$(t){const n=t.toLowerCase();return R1.test(n)?"text-emerald-600 dark:text-emerald-400":A1.test(n)?"text-violet-600 dark:text-violet-400":j1.test(n)?"text-sky-600 dark:text-sky-400":N1.test(n)?"text-blue-600 dark:text-blue-400":"text-zinc-500 dark:text-zinc-400"}function x$({call:t}){if(t.icon)return h.jsx(h.Fragment,{children:t.icon});const n=t.tool.toLowerCase(),r="size-4";return R1.test(n)?h.jsx(h6,{"aria-hidden":"true",className:r}):A1.test(n)?h.jsx(l6,{"aria-hidden":"true",className:r}):j1.test(n)?h.jsx(c6,{"aria-hidden":"true",className:r}):N1.test(n)?h.jsx(f6,{"aria-hidden":"true",className:r}):h.jsx(m6,{"aria-hidden":"true",className:r})}const y$=t=>{var n;return typeof t=="string"?t:(n=Object.values(t)[0])==null?void 0:n.toString()};function w$({input:t}){return typeof t=="string"?h.jsxs("pre",{className:"overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-zinc-50 px-3 py-2.5 font-mono text-sm text-zinc-900 leading-relaxed ring-1 ring-black/5 dark:bg-white/5 dark:text-zinc-100 dark:ring-white/10",children:[h.jsxs("span",{"aria-hidden":"true",className:"select-none text-zinc-400",children:["$"," "]}),t]}):h.jsx("dl",{className:"grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-lg bg-zinc-50 px-3 py-2.5 text-sm ring-1 ring-black/5 dark:bg-white/5 dark:ring-white/10",children:Object.entries(t).map(([n,r])=>h.jsxs("div",{className:"contents",children:[h.jsx("dt",{className:"text-zinc-500 dark:text-zinc-400",children:n}),h.jsx("dd",{className:"min-w-0 truncate font-mono text-zinc-900 dark:text-zinc-100",children:String(r)})]},n))})}function S$({onConfirm:t}){const[n,r]=y.useState(!1),o=y.useRef(null),l=()=>{o.current&&clearTimeout(o.current),r(!0),o.current=setTimeout(()=>{r(!1),t()},W5)},c=()=>{r(!1),o.current&&clearTimeout(o.current)};y.useEffect(()=>()=>{o.current&&clearTimeout(o.current)},[]);const u="Hold to allow";return h.jsxs("button",{"aria-label":"Allow. Press and hold to confirm",className:"relative h-8 select-none overflow-hidden rounded-full bg-red-50 px-3.5 font-medium text-red-700 text-sm outline-hidden ring-1 ring-red-600/15 focus-visible:ring-2 focus-visible:ring-red-500 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-400/20",onBlur:c,onContextMenu:d=>d.preventDefault(),onKeyDown:d=>{(d.key===" "||d.key==="Enter")&&!d.repeat&&(d.preventDefault(),l())},onKeyUp:d=>{(d.key===" "||d.key==="Enter")&&c()},onPointerCancel:c,onPointerDown:d=>{d.button===0&&l()},onPointerLeave:c,onPointerUp:c,type:"button",children:[u,h.jsx("span",{"aria-hidden":"true",className:"absolute inset-0 flex items-center justify-center bg-red-600 text-white",style:{clipPath:n?"inset(0 0 0 0)":"inset(0 100% 0 0)",transition:n?`clip-path ${W5}ms linear`:"clip-path 200ms cubic-bezier(0.23, 1, 0.32, 1)"},children:u})]})}function C$({call:t,onRespond:n,renderInput:r,renderActions:o}){const[l,c]=y.useState(!1),u=y.useId(),d=y.useId();return h.jsxs("section",{"aria-labelledby":d,className:"rounded-xl bg-white p-3 shadow-[0_1px_2px_rgb(0_0_0/0.04)] outline-hidden ring-1 ring-black/5 dark:bg-zinc-900 dark:ring-white/10","data-call-id":t.id,onKeyDown:m=>{m.key==="Escape"&&n(!1,!1)},tabIndex:-1,children:[h.jsxs("header",{className:"mb-2.5 flex items-center gap-2",children:[!t.hideIcon&&h.jsx("span",{className:Ve("flex size-4 shrink-0 items-center justify-center",t.destructive?"text-red-600 dark:text-red-400":b$(t.tool)),children:h.jsx(x$,{call:t})}),h.jsx("h2",{className:"font-medium text-sm text-zinc-900 dark:text-zinc-100",id:d,children:t.title}),h.jsx("span",{className:"font-mono text-xs text-zinc-400 dark:text-zinc-500",children:t.tool}),t.destructive&&h.jsx("span",{className:"ml-auto rounded-full bg-red-50 px-2 py-0.5 font-medium text-xs text-red-600 dark:bg-red-500/10 dark:text-red-400",children:"Destructive"})]}),r?r(t):h.jsx(w$,{input:t.input}),t.reason&&h.jsx("p",{className:"mt-2 text-xs text-zinc-500 leading-relaxed dark:text-zinc-400",children:t.reason}),o?o(t):h.jsxs("div",{className:"mt-3 flex flex-wrap items-center gap-2",children:[t.destructive?h.jsx("span",{className:"text-xs text-zinc-400 dark:text-zinc-500",children:"Asks every time"}):h.jsxs("label",{className:"flex cursor-pointer select-none items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400",htmlFor:u,children:[h.jsx("input",{checked:l,className:"peer sr-only",id:u,onChange:m=>c(m.target.checked),type:"checkbox"}),h.jsx("span",{"aria-hidden":"true",className:"flex size-4 items-center justify-center rounded-[5px] bg-white ring-1 ring-zinc-300 ring-inset transition-colors duration-150 ease-out peer-checked:bg-zinc-900 peer-checked:ring-zinc-900 peer-focus-visible:outline-2 peer-focus-visible:outline-zinc-400 peer-focus-visible:outline-offset-2 dark:bg-transparent dark:ring-zinc-600 dark:peer-checked:bg-white dark:peer-checked:ring-white",children:h.jsx("svg",{"aria-hidden":"true",className:"size-3 text-white dark:text-zinc-900",fill:"none",viewBox:"0 0 12 12",children:h.jsx("path",{d:"M2.5 6.2 5 8.5l4.5-5",pathLength:1,stroke:"currentColor",strokeDasharray:1,strokeDashoffset:l?0:1,strokeLinecap:"round",strokeLinejoin:"round",strokeWidth:1.6,style:{transition:`stroke-dashoffset ${l?200:100}ms cubic-bezier(0.23, 1, 0.32, 1)`}})})}),"Don't ask again for ",h.jsx("code",{className:"font-mono",children:t.tool})]}),h.jsxs("div",{className:"ml-auto flex items-center gap-1.5",children:[h.jsx("button",{className:"h-8 rounded-full px-3.5 text-sm text-zinc-600 outline-hidden transition-colors duration-150 hover:bg-zinc-100 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-400/50 active:bg-zinc-200 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white",onClick:()=>n(!1,!1),type:"button",children:"Deny"}),t.destructive?h.jsx(S$,{onConfirm:()=>n(!0,!1)}):h.jsx("button",{className:"h-8 rounded-full bg-zinc-900 px-4 font-medium text-sm text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_1px_2px_rgb(0_0_0/0.16)] outline-hidden transition-colors duration-150 hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-400/60 focus-visible:ring-offset-1 active:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:focus-visible:ring-offset-zinc-900 dark:hover:bg-zinc-200",onClick:()=>n(!0,l),type:"button",children:"Allow"})]})]})]})}function T$({state:t}){return t==="approval-responded"?h.jsxs("svg",{"aria-hidden":"true",className:"size-3.5 motion-safe:animate-spin",fill:"none",style:{animationDuration:"0.8s"},viewBox:"0 0 16 16",children:[h.jsx("circle",{className:"stroke-zinc-200 dark:stroke-zinc-700",cx:"8",cy:"8",r:"6.25",strokeWidth:"1.5"}),h.jsx("path",{className:"stroke-zinc-700 dark:stroke-zinc-200",d:"M8 1.75a6.25 6.25 0 0 1 6.25 6.25",strokeLinecap:"round",strokeWidth:"1.5"})]}):t==="output-available"?h.jsx("svg",{"aria-hidden":"true",className:"size-3.5 text-emerald-600 dark:text-emerald-400",fill:"none",viewBox:"0 0 16 16",children:h.jsx(Si.path,{animate:{pathLength:1},d:"M3.5 8.5 6.5 11.5 12.5 4.5",initial:{pathLength:0},stroke:"currentColor",strokeLinecap:"round",strokeLinejoin:"round",strokeWidth:"1.75",transition:{duration:.3,ease:vd}})}):h.jsx("svg",{"aria-hidden":"true",className:Ve("size-3.5",t==="output-error"?"text-red-500":"text-zinc-400"),fill:"none",viewBox:"0 0 16 16",children:h.jsx("path",{d:"M4.5 4.5l7 7m0-7-7 7",stroke:"currentColor",strokeLinecap:"round",strokeWidth:"1.75"})})}function E$(t){const n=t.toLowerCase();return R1.test(n)?["Running","Ran"]:A1.test(n)?["Editing","Edited"]:j1.test(n)?["Fetching","Fetched"]:N1.test(n)?["Sending","Sent"]:["正在处理","已完成"]}function z$(t){const[n,r]=E$(t.tool);switch(t.state){case"approval-responded":return n;case"output-denied":return"已取消";case"output-error":return"执行中断";default:return r}}function M$({call:t}){var m,v;const n=t.state,r=n==="approval-responded",o=!!((m=t.output)!=null&&m.length)&&n!=="output-denied",[l,c]=y.useState(!1),u=y.useId(),d=o&&(r||l);return h.jsxs("div",{children:[h.jsxs("button",{"aria-controls":o?u:void 0,"aria-expanded":o?d:void 0,className:"group/line flex w-full items-center gap-2.5 rounded-md py-1.5 text-left text-sm leading-5 outline-hidden focus-visible:ring-2 focus-visible:ring-zinc-400/40 disabled:cursor-default",disabled:!o||r,onClick:()=>c(b=>!b),type:"button",children:[h.jsx("span",{className:"flex size-4 shrink-0 items-center justify-center",children:h.jsx(T$,{state:n})}),h.jsx("span",{className:Ve("shrink-0",n==="output-denied"?"text-zinc-400 dark:text-zinc-500":"text-zinc-600 dark:text-zinc-300"),children:z$(t)}),h.jsx("code",{className:Ve("min-w-0 truncate font-mono text-xs",n==="output-denied"?"text-zinc-400 line-through decoration-zinc-300 dark:text-zinc-500 dark:decoration-zinc-600":"text-zinc-900 dark:text-zinc-100"),children:y$(t.input)}),o&&!r&&h.jsx(xw,{"aria-hidden":"true",className:Ve("ml-auto size-3.5 shrink-0 text-zinc-400 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover/line:text-zinc-600 dark:group-hover/line:text-zinc-300",l&&"rotate-90")})]}),h.jsx(Kc,{initial:!1,children:d&&h.jsx(Si.div,{animate:{height:"auto",opacity:1},className:"overflow-hidden",exit:{height:0,opacity:0},id:u,initial:{height:0,opacity:0},transition:{duration:.22,ease:vd},children:h.jsx("pre",{className:"mb-1.5 ml-6.5 overflow-x-auto rounded-lg bg-zinc-50 px-3 py-2 font-mono text-xs text-zinc-600 leading-5 ring-1 ring-black/5 dark:bg-white/5 dark:text-zinc-400 dark:ring-white/10",children:(v=t.output)==null?void 0:v.join(`
 `)})})})]})}function aT({calls:t,onRespond:n,className:r,renderInput:o,renderActions:l}){const c=v$(t===void 0),u=t??c.calls,d=y.useRef(null),m=y.useRef(!1),v=()=>{var T;m.current=!!((T=d.current)!=null&&T.contains(document.activeElement))},b=(T,A,R)=>{v(),t===void 0&&c.respond(T,A,R),n==null||n(T,A,R)},[g]=y.useState(()=>new Set(u.filter(T=>T.state!=="approval-requested").map(T=>T.id))),x=u.filter(T=>T.state==="approval-requested"),S=u.filter(T=>T.state!=="approval-requested"),C=x[0],z=t===void 0&&u.length===Js.length&&x.length===0&&u.every(T=>T.state!=="approval-responded"),E=C==null?void 0:C.id;return y.useEffect(()=>{var R;if(!(E&&m.current))return;m.current=!1;const T=d.current,A=document.activeElement;A&&A!==document.body&&!(T!=null&&T.contains(A))||(R=T==null?void 0:T.querySelector(`[data-call-id="${CSS.escape(E)}"]`))==null||R.focus()},[E]),h.jsx(w1,{reducedMotion:"user",children:h.jsx("div",{className:Ve("w-full max-w-md",r),ref:d,children:h.jsxs("div",{className:"rounded-2xl bg-black/5 p-1.5 dark:bg-white/5",children:[S.length>0&&h.jsx("div",{className:"px-2.5 pt-1 pb-1.5",children:S.map(T=>h.jsx(Si.div,{animate:{opacity:1,height:"auto"},initial:g.has(T.id)?!1:{opacity:0,height:0},transition:{duration:.24,ease:vd},children:h.jsx(M$,{call:T})},T.id))}),h.jsx(Kc,{initial:!1,mode:"popLayout",children:C?h.jsxs(Si.div,{animate:{opacity:1,y:0,filter:"blur(0px)"},exit:{opacity:0,y:-6,filter:"blur(2px)"},initial:{opacity:0,y:8,filter:"blur(2px)"},transition:{duration:.22,ease:vd},children:[x.length>1&&h.jsxs("p",{className:"px-2.5 pb-1.5 text-xs text-zinc-500 tabular-nums dark:text-zinc-400",children:["1 of ",x.length," waiting"]}),h.jsx(C$,{call:C,renderInput:o,renderActions:l,onRespond:(T,A)=>b(C.id,T,A)})]},C.id):null}),z&&h.jsx("div",{className:"flex justify-end px-2.5 pb-1",children:h.jsx("button",{className:"rounded-full px-2.5 py-1 text-xs text-zinc-500 outline-hidden transition-colors duration-150 hover:bg-black/5 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-400/40 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white",onClick:()=>{v(),c.reset()},type:"button",children:"Replay"})})]})})})}function Wf(t){return y.isValidElement(t)?t.props:{}}function iT(t){return y.Children.toArray(t).map(n=>typeof n=="string"||typeof n=="number"?String(n):y.isValidElement(n)?iT(Wf(n).children):"").join("")}function yc({children:t,className:n,...r}){const o=y.Children.toArray(t),l=o.find(g=>y.isValidElement(g)&&g.type===_o),c=o.find(g=>y.isValidElement(g)&&g.type===Qs),u=y.Children.toArray(Wf(l).children),d=u.find(g=>y.isValidElement(g)&&g.type===$o),m=u.find(g=>y.isValidElement(g)&&g.type===rl),v=u.filter(g=>g!==d&&g!==m),b=o.filter(g=>g!==l&&g!==c);return h.jsx("div",{className:n,...r,"data-kokonut-panel":!0,children:h.jsx(aT,{className:"cf-kokonut-card",calls:[{id:"report-clarification",tool:"",title:iT(Wf(d).children),input:{},hideIcon:!0,state:"approval-requested"}],onRespond:()=>{},renderInput:()=>h.jsxs(h.Fragment,{children:[v,m&&h.jsx("p",{className:"cf-kokonut-description",children:Wf(m).children}),b]}),renderActions:()=>h.jsx(h.Fragment,{children:c})})})}function R$({className:t,...n}){return h.jsx(zj,{"data-slot":"radio-group",className:Ve("grid gap-3",t),...n})}function A$({className:t,...n}){return h.jsx(jj,{"data-slot":"radio-group-item",className:Ve("aspect-square size-4 shrink-0 rounded-full border border-input text-primary shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 dark:aria-invalid:ring-destructive/40",t),...n,children:h.jsx(Oj,{"data-slot":"radio-group-indicator",className:"relative flex items-center justify-center",children:h.jsx(s6,{className:"absolute top-1/2 left-1/2 size-2 -translate-x-1/2 -translate-y-1/2 fill-primary"})})})}function Qh({className:t,...n}){return h.jsx("textarea",{"data-slot":"textarea",className:Ve("flex field-sizing-content min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:aria-invalid:ring-destructive/40",t),...n})}function Z5({...t}){return h.jsx(Vj,{"data-slot":"select",...t})}function Q5({...t}){return h.jsx(oN,{"data-slot":"select-group",...t})}function J5({...t}){return h.jsx(Xj,{"data-slot":"select-value",...t})}function ew({className:t,size:n="default",children:r,...o}){return h.jsxs(Uj,{"data-slot":"select-trigger","data-size":n,className:Ve("flex w-fit items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[placeholder]:text-muted-foreground data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",t),...o,children:[r,h.jsx(Fj,{asChild:!0,children:h.jsx(xd,{className:"size-4 opacity-50"})})]})}function tw({className:t,children:n,position:r="item-aligned",align:o="center",...l}){return h.jsx(Wj,{children:h.jsxs(Zj,{"data-slot":"select-content",className:Ve("relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",r==="popper"&&"data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",t),position:r,align:o,...l,children:[h.jsx(j$,{}),h.jsx(aN,{className:Ve("p-1",r==="popper"&&"h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)] scroll-my-1"),children:n}),h.jsx(N$,{})]})})}function Jh({className:t,children:n,...r}){return h.jsxs(lN,{"data-slot":"select-item",className:Ve("relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",t),...r,children:[h.jsx("span",{"data-slot":"select-item-indicator",className:"absolute right-2 flex size-3.5 items-center justify-center",children:h.jsx(fN,{children:h.jsx(sm,{className:"size-4"})})}),h.jsx(cN,{children:n})]})}function j$({className:t,...n}){return h.jsx(dN,{"data-slot":"select-scroll-up-button",className:Ve("flex cursor-default items-center justify-center py-1",t),...n,children:h.jsx(o6,{className:"size-4"})})}function N$({className:t,...n}){return h.jsx(pN,{"data-slot":"select-scroll-down-button",className:Ve("flex cursor-default items-center justify-center py-1",t),...n,children:h.jsx(xd,{className:"size-4"})})}function O$({className:t,value:n,...r}){return h.jsx(uj,{"data-slot":"progress",className:Ve("relative h-2 w-full overflow-hidden rounded-full bg-primary/20",t),...r,children:h.jsx(dj,{"data-slot":"progress-indicator",className:"h-full w-full flex-1 bg-primary transition-all",style:{transform:`translateX(-${100-(n||0)}%)`}})})}const Pc=[.23,1,.32,1],em=24,kf=3,bd=[{id:"search",label:"Searching the web",detail:["query: loading states in agent UIs","visiting 5 websites","reading emilkowal.ski/ui/great-animations","reading developer.apple.com/design"]},{id:"read",label:"Reading 4 sources",detail:["extracting key passages","dropping 1 duplicate source","ranking by relevance"]},{id:"compare",label:"Comparing approaches",detail:["spinners vs. step lists","progress you can verify","checking motion preferences"]},{id:"write",label:"Writing the summary",detail:["drafting 3 sections"]}],k$=750,D$=3200,_$=({step:t,line:n})=>{var o;if(t>=bd.length)return{step:0,line:0};const r=((o=bd[t].detail)==null?void 0:o.length)??0;return n<r?{step:t,line:n+1}:{step:t+1,line:0}};function $$(t,n){const[r,o]=y.useState({step:0,line:0}),[l,c]=y.useState(!0);y.useEffect(()=>{const d=n.current;if(!(t&&d))return;const m=new IntersectionObserver(([v])=>c(v.isIntersecting));return m.observe(d),()=>m.disconnect()},[t,n]);const u=y.useRef(r);return y.useEffect(()=>{if(!(t&&l))return;let d;const m=()=>{const v=u.current.step>=bd.length;d=setTimeout(()=>{u.current=_$(u.current),o(u.current),m()},v?D$:k$)};return m(),()=>clearTimeout(d)},[t,l]),bd.map((d,m)=>{var v;return m<r.step?{...d,status:"done"}:m===r.step?{...d,status:"running",detail:(v=d.detail)==null?void 0:v.slice(0,r.line)}:{...d,status:"pending"}})}function L$({status:t}){return h.jsx("span",{className:"relative flex size-4 shrink-0 items-center justify-center",children:h.jsx(Kc,{initial:!1,mode:"popLayout",children:h.jsxs(Si.span,{animate:{opacity:1,filter:"blur(0px)"},className:"absolute inset-0 flex items-center justify-center",exit:{opacity:0,filter:"blur(2px)"},initial:{opacity:0,filter:"blur(2px)"},transition:{duration:.18,ease:Pc},children:[t==="pending"&&h.jsx("span",{className:"size-1.5 rounded-full bg-zinc-300 dark:bg-zinc-600"}),t==="running"&&h.jsxs("svg",{"aria-hidden":"true",className:"size-3.5 motion-safe:animate-spin",fill:"none",style:{animationDuration:"0.8s"},viewBox:"0 0 16 16",children:[h.jsx("circle",{className:"stroke-zinc-200 dark:stroke-zinc-700",cx:"8",cy:"8",r:"6.25",strokeWidth:"1.5"}),h.jsx("path",{className:"stroke-emerald-600 dark:stroke-emerald-400",d:"M8 1.75a6.25 6.25 0 0 1 6.25 6.25",strokeLinecap:"round",strokeWidth:"1.5"})]}),t==="done"&&h.jsx("svg",{"aria-hidden":"true",className:"size-3.5 text-emerald-600 dark:text-emerald-400",fill:"none",viewBox:"0 0 16 16",children:h.jsx(Si.path,{animate:{pathLength:1},d:"M3.5 8.5 6.5 11.5 12.5 4.5",initial:{pathLength:0},stroke:"currentColor",strokeLinecap:"round",strokeLinejoin:"round",strokeWidth:"1.75",transition:{duration:.3,ease:Pc,delay:.05}})}),t==="error"&&h.jsx("svg",{"aria-hidden":"true",className:"size-3.5 text-red-500",fill:"none",viewBox:"0 0 16 16",children:h.jsx("path",{d:"M4.5 4.5l7 7m0-7-7 7",stroke:"currentColor",strokeLinecap:"round",strokeWidth:"1.75"})})]},t)})})}function P$({lines:t}){const n=Math.max(0,t.length-kf);return h.jsx("div",{"aria-hidden":"true",className:"relative overflow-hidden font-mono text-xs",style:{height:em*Math.min(t.length,kf),maskImage:t.length>kf-1?"linear-gradient(to bottom, rgb(0 0 0 / 0.25), black 70%)":void 0,WebkitMaskImage:t.length>kf-1?"linear-gradient(to bottom, rgb(0 0 0 / 0.25), black 70%)":void 0,transition:"height 240ms cubic-bezier(0.23, 1, 0.32, 1)"},children:h.jsx("div",{className:"transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",style:{transform:`translateY(${-n*em}px)`},children:t.map((r,o)=>h.jsxs(Si.div,{animate:{opacity:1},className:"flex items-center gap-2 text-zinc-500 dark:text-zinc-400",initial:{opacity:0},style:{height:em},transition:{duration:.2,ease:Pc},children:[h.jsx("span",{className:"w-4 select-none text-right text-zinc-300 tabular-nums dark:text-zinc-600",children:o+1}),h.jsx("span",{className:"truncate",children:r})]},`${o}-${r}`))})})}const nw=t=>t<60?`${t}秒`:`${Math.floor(t/60)}分${(t%60).toString().padStart(2,"0")}秒`;function I$(t,n){const[r,o]=y.useState(0),l=y.useRef(null),c=y.useRef(!1);return y.useEffect(()=>{n&&(c.current=!0)},[n]),y.useEffect(()=>{if(!t)return;c.current&&(c.current=!1,l.current=null);const u=l.current??Date.now();l.current=u;const d=()=>o(Math.floor((Date.now()-u)/1e3));d();const m=setInterval(d,500);return()=>clearInterval(m)},[t]),r}const H$=`
 @keyframes kokonut-ai-wave { 50% { opacity: 0.3; } }
 .kokonut-ai-wave { animation: kokonut-ai-wave 1.6s ease-in-out infinite both; }
@@ -4767,9 +4779,20 @@ function tP({initialPreview=false}) {
     if(kind==="project") return {hash,kind,id,launch:null};
     const launch=lookup(id);
     if(!launch) return {hash,id,kind:"missing",launch:null};
+    if (kind==="graph" || kind==="review") {
+      const report=sessions.getReport(id);
+      if (!report) return {hash,id,kind:"missing",launch};
+      const snapshot=launch.agentVisualization && report.revision===launch.runId && sessions.visualizationSnapshot(launch);
+      if (snapshot?.outline?.confirmed && snapshot.timeline && snapshot.time>=snapshot.timeline.end-1e-6 && !snapshot.timeline.tail) return {hash,id,kind:"review-canvas",launch};
+      return {hash,id,kind:"graph",launch};
+    }
     const actual=sessions.sessionView(id);
     if (kind === "clarification" && launch.agentVisualization) return {hash,id,kind:"clarification",launch};
     const next=kind==="compose" && actual!=="report" && actual!=="generating" ? "compose" : actual || "clarification";
+    if (next==="report") {
+      const report=sessions.getReport(id);
+      if (report && !sessions.reviewFinished(report)) return {hash:sessions.hashFor("review",id),id,kind:"graph",launch};
+    }
     return {hash:sessions.hashFor(next,id),id,kind:next,launch};
   }
   const [view,setView]=y.useState(()=>resolve(location.hash || (initialPreview ? "#/clarification" : "")));
@@ -4871,8 +4894,8 @@ function tP({initialPreview=false}) {
     reset();
   }
   function showDemoComposer(seed){location.hash="";sync("");setComposerSeed(seed);}
-  const paneTitle=kind==="generating" ? "报告生成" : ["report","missing"].includes(kind) ? "报告详情" : null;
-  const visualization=kind==="visualization-example" || (kind==="clarification" && launch?.agentVisualization);
+  const paneTitle=kind==="graph" || kind==="review-canvas" ? "可视化图谱" : kind==="generating" ? "报告生成" : ["report","missing"].includes(kind) ? "报告详情" : null;
+  const visualization=kind==="review-canvas" || kind==="visualization-example" || (kind==="clarification" && launch?.agentVisualization);
   const workflow=Boolean(paneTitle) || kind==="clarification" || visualization;
   const libraryPage=kind==="settings" ? "models" : kind==="library" ? id : null;
   const headerTitle=libraryTitles[libraryPage] || paneTitle || (visualization ? "写作会话" : null);

@@ -99,7 +99,7 @@
       });
       list.replaceChildren(...nodes);
     }
-    function changed() { render(); onChange(items.slice()); }
+    function changed() { render(); return onChange(items.slice()) !== false; }
     function remove(id) {
       items = items.filter(item => item.id !== id);
       if (editId === id) editId = null;
@@ -187,7 +187,19 @@
       get first() { return items[0]; },
       get items() { return items.slice(); },
       get held() { return !!drag || (editId !== null && editId === items[0]?.id); },
-      add(text) { if (!text.trim()) return; items.push({id:crypto.randomUUID(),text:text.trim()}); changed(); },
+      add(text, id = crypto.randomUUID()) {
+        if (!text.trim()) return false;
+        if (items.some(item => item.id === id)) return true;
+        const item = {id, text:text.trim()};
+        items.push(item);
+        if (changed()) return true;
+        // A failed save can also replace the list with a newer copy from another tab.
+        if (items.includes(item)) {
+          items = items.filter(entry => entry !== item);
+          render();
+        }
+        return false;
+      },
       remove,
       reset(next = []) { items = next.slice(); editId = null; drag = null; render(); }
     };

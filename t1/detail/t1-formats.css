@@ -1,0 +1,21 @@
+/* Embed the original T1 presentation engine in the UI report workbench. */
+.t1-format-workspace{display:flex;flex-direction:column;min-width:0;min-height:560px}
+.t1-format-tools{gap:12px;flex-wrap:wrap}
+.t1-format-tools button{font:inherit;cursor:pointer}
+.t1-format-tools .rw-format-action{margin-left:auto}
+#format-content .t1-format-preview{flex:none;min-width:0;height:620px;max-height:72vh;min-height:420px;overflow:auto;padding:0}
+#format-content .fmt-stage{min-height:0}
+#format-content .fmt-main{box-sizing:border-box;min-height:0}
+#format-content .fmt-main>.fmt-slide{margin:auto 0 0;min-height:320px;height:auto}
+.t1-format-preview .fmt-slide{max-width:1000px;aspect-ratio:16/9}
+.t1-format-preview .fmt-slide small{color:#22D3EE;letter-spacing:.16em}
+.t1-format-preview .fmt-brief{max-width:800px;margin:20px auto}
+.t1-format-preview .fmt-mini.fmt-cover h2{font-size:5.4cqw}
+.t1-format-preview .fmt-mini .fmt-cover-badge{padding:2px 4px;font-size:3cqw}
+.t1-format-preview .fmt-mini .fmt-cover-meta{font-size:2.4cqw}
+.t1-format-preview .fmt-mini .fmt-demo-tag{font-size:2cqw;padding:1px 3px}
+/* PPT and HTML include their own navigation. Word retains the UI contents pane. */
+.workspace:is([data-format="ppt"],[data-format="html"]) #detail #toc{display:none}
+.workspace:is([data-format="ppt"],[data-format="html"]) #detail #reader .paper{max-width:none}
+@media(max-width:760px){.rw-format-switch{flex-wrap:wrap}.t1-format-tools{gap:8px}}
+#format-content .t1-format-preview>.fmt-web-tech{width:100%;height:100%;max-width:none;min-height:0;aspect-ratio:auto;box-sizing:border-box}

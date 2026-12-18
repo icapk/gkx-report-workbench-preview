@@ -4,7 +4,7 @@
   const portal = "https://icapk.github.io/gkx-ai-strategy-portal/";
   const readingWorkbench = "apps/research-reading/dist/index.html";
   const voiceWorkbench = "apps/voice-enhancement/index.html";
-  const admin = "apps/portal-admin/dist/index.html?v=20260826-user-data-api";
+  const admin = "apps/portal-admin/dist/index.html?v=t1ui20261218";
   const topicService = "https://skxdemo.unicomcn.tech:30999/development/search";
   const informationDisplay = "https://skxrules.unicomcn.tech:30999/";
 
@@ -46,7 +46,7 @@
       ["AI 分析与智能分发工作台", "apps/ai-distribution/index.html"],
       ["语音增强与适配工作台", voiceWorkbench],
       ["管理后台", admin],
-      ["文档中心", "document-center.html?v=20260909-doc-cleanup"],
+      ["文档中心", "document-center.html?v=t1ui20261218"],
       ["示例系统"],
       ["示例系统"]
     ],

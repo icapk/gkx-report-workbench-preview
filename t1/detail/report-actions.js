@@ -170,7 +170,7 @@
   async function knowledge(draft={name:title.slice(0,80),query:'',selected:''}) {
     const host=modal('保存至知识库'); dialog.classList.add('ra-kb-dialog');
     body.append(node('p','ra-hint','正在读取知识库…'));
-    const kb=await import('../assets/knowledge-library.js?v=aa104a6d4ff7');
+    const kb=await import('../assets/knowledge-library.js?v=t1ui20261218');
     const catalog=await kb.listCollections();
     if(!host.isConnected) return;
     body.replaceChildren();
@@ -253,7 +253,7 @@
       const value=name.value.trim(); if(!value || creating) return;
       creating=true; create.disabled=true;
       try {
-        const kb=await import('../assets/knowledge-library.js?v=aa104a6d4ff7');
+        const kb=await import('../assets/knowledge-library.js?v=t1ui20261218');
         const catalog=await kb.listCollections();
         if(catalog.some(lib=>lib.name.toLocaleLowerCase()===value.toLocaleLowerCase())) { error.textContent='该知识库名称已存在';name.focus();return; }
         const id=crypto.randomUUID();await kb.persist({id,version:0,created:Date.now(),name:value,summary:note.value.trim(),files:[]});
@@ -265,7 +265,7 @@
     body.append(nameLabel,name,noteLabel,note,error);footer.append(button('取消',back),create);name.focus();
   }
   async function knowledgeList() {
-    const host=modal('已保存的报告'),kb=await import('../assets/knowledge-library.js?v=aa104a6d4ff7');
+    const host=modal('已保存的报告'),kb=await import('../assets/knowledge-library.js?v=t1ui20261218');
     const records=savedCopies(await kb.listCollections());if(!host.isConnected)return;
     if(!records.length)body.append(node('p','ra-hint','此会话暂无已保存的副本。'));
     for (const {lib,file} of records) {
@@ -864,6 +864,8 @@
     return save;
   }
   function presentation(kind){
+    const uiTab=document.querySelector('#rw-format-switch [data-format="'+kind+'"]');
+    if(uiTab){uiTab.click();return;}
     const word=kind==='word';
     const pane=document.getElementById('format-preview');
     const bar=document.getElementById('format-tools');
@@ -924,7 +926,8 @@
     } catch(e){notify(e.name==='QuotaExceededError'?'浏览器存储空间不足，请释放空间后重试。':e.message||'操作未完成，请重试。');}
   }
   function init(options) {
-    document.getElementById('format-switch').onclick=e=>{
+    const legacySwitch=document.getElementById('format-switch');
+    if(legacySwitch)legacySwitch.onclick=e=>{
       const target=e.target.closest('[data-format]');
       if(!target || target.getAttribute('aria-pressed')==='true')return;
       try{hideSelection();presentation(target.dataset.format);}catch(error){notify(error.message);}
@@ -936,9 +939,9 @@
     else original=read('baseline',original);
     editor.addEventListener('input',e=>{hideSelection();changed?.(e);});
     const previewPane=document.getElementById('format-preview');
-    previewPane.addEventListener('mouseup',showSelection);
-    previewPane.addEventListener('keyup',e=>{if(e.shiftKey)showSelection();});
-    previewPane.addEventListener('input',hideSelection);
+    previewPane?.addEventListener('mouseup',showSelection);
+    previewPane?.addEventListener('keyup',e=>{if(e.shiftKey)showSelection();});
+    previewPane?.addEventListener('input',hideSelection);
     editor.addEventListener('mouseup',showSelection);
     editor.addEventListener('keyup',e=>{if(e.shiftKey) showSelection();else if(e.key==='Escape') hideSelection();});
     document.addEventListener('pointerdown',e=>{
@@ -949,5 +952,5 @@
     document.addEventListener('scroll',e=>{if(!selectionBar?.contains(e.target))hideSelection();if(menu)removeMenu();},true);
     window.addEventListener('resize',()=>{removeMenu();hideSelection();});
   }
-  window.reportActions={init,run,notify,download,wordBlob,downloadQualitySnapshot,safeHTML:sanitiseHTML};
+  window.reportActions={init,run,notify,download,wordBlob,downloadQualitySnapshot,safeHTML:sanitiseHTML,loadLibrary,renderFormat:buildFormat};
 })();

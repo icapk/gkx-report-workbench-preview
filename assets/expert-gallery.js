@@ -68,21 +68,28 @@ export function createExpertGallery(React, h, SkillCategoryStrip) {
       },
       children:[
         h.jsxs("div", {className:"expert-card-top", children:[
-          h.jsx(ExpertAvatar, {expert}),
+          h.jsx(ExpertAvatar, {expert, size: 36}),
           h.jsx("button", {type:"button", ref:title, className:"expert-card-name", onClick:openDetails,
-            "aria-haspopup":"dialog", "aria-label":expert.name+"详情", children:expert.name})
+            "aria-haspopup":"dialog", "aria-label":expert.name+"详情", children:expert.name}),
+          h.jsxs("span", {className:"skill-card-category expert-card-count", children:[
+            h.jsx("svg", {className:"expert-count-icon", width:13, height:13, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:1.7, strokeLinecap:"round", strokeLinejoin:"round", "aria-hidden":true,
+              children:h.jsx("path", {d:"M10 3.5a2 2 0 1 1 4 0v1h3.5A1.5 1.5 0 0 1 19 6v3.5h-1a2 2 0 1 0 0 4h1V17a1.5 1.5 0 0 1-1.5 1.5H14v-1a2 2 0 1 0-4 0v1H6.5A1.5 1.5 0 0 1 5 17v-3.5h1a2 2 0 1 0 0-4H5V6a1.5 1.5 0 0 1 1.5-1.5H10Z"})}),
+            expert.skills.length+" 个技能"
+          ]})
         ]}),
         h.jsx("p", {className:"expert-card-intro", title:expert.intro, children:expert.pos}),
-        h.jsx("p", {className:"expert-card-example", children:"例如："+expert.eg}),
         h.jsxs("div", {className:"expert-card-meta", children:[
-          h.jsx("span", {className:"skill-card-category expert-card-count", children:expert.skills.length+" 个技能"}),
           h.jsx("span", {className:"expert-card-usage", children:expert.usage.toLocaleString("zh-CN")+" 次使用"}),
           h.jsxs("button", {type:"button", className:"expert-summon", "aria-label":"召唤专家："+expert.name,
             onClick:event => {
               setQuiet(event.detail > 0);
               onSummon(expert.id);
             }, children:[
-              h.jsx("img", {src:"./icons/sidebar/experts.svg", width:16, height:16, alt:""}),
+              h.jsxs("svg", {width:14, height:14, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:1.8, strokeLinecap:"round", strokeLinejoin:"round", "aria-hidden":true, children:[
+                h.jsx("path", {d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"}),
+                h.jsx("circle", {cx:9, cy:7, r:4}),
+                h.jsx("path", {d:"M19 8v6M16 11h6"})
+              ]}),
               "召唤专家"
             ]})
         ]})

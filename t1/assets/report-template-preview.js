@@ -1,5 +1,5 @@
-import {skillNodes} from './report-template-data.js?v=dfea1727ba97';
-import {createTemplateUI, showTemplateDialog, templateDate} from './report-template-ui.js?v=1229f3ebe44e';
+import {skillNodes} from './report-template-data.js?v=t1ui20261218';
+import {createTemplateUI, showTemplateDialog, templateDate} from './report-template-ui.js?v=t1ui20261218';
 
 export const chapterNumerals = ['一','二','三','四','五','六'];
 export function createPreviewParts(React) {

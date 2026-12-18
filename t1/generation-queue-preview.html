@@ -11,7 +11,7 @@
     body { margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center; padding:16px; background:#f4f4f4; color:var(--t1); font:14px/1.55 "PingFang SC",-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif; }
     button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
     button:focus-visible { outline:2px solid var(--t2); outline-offset:2px; }
-    .chat { width:min(100%,430px); height:min(554px,calc(100dvh - 32px)); min-height:280px; display:flex; flex-direction:column; border:1px solid var(--line); border-radius:14px; background:white; box-shadow:0 8px 30px #0000000b; }
+    .chat { width:min(100%,430px); height:min(620px,calc(100dvh - 32px)); min-height:280px; display:flex; flex-direction:column; border:1px solid var(--line); border-radius:14px; background:white; box-shadow:0 8px 30px #0000000b; }
     .chat header { display:flex; align-items:center; gap:6px; padding:13px 16px; border-bottom:1px solid var(--line); }
     h1 { margin:0 auto 0 0; font-size:16px; font-weight:600; }
     .tool { display:grid; place-items:center; width:28px; height:28px; border-radius:5px; color:var(--t2); }
@@ -92,6 +92,69 @@
 .generation-composer button { display:grid; place-items:center; flex:none; width:28px; height:28px; padding:0; border:0; border-radius:8px; background:#2a2a2a; color:white; cursor:pointer; }
 .generation-composer button:hover { background:#111; }
 .generation-composer button:disabled { background:#c9c9c9; cursor:default; }
+.writing-recommendation {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5e5e5;
+  border-radius: 11px 11px 0 0;
+  background: #fafafa;
+  color: #262626;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  text-align: left;
+}
+.writing-recommendation[hidden] { display: none; }
+.wr-header, .wr-actions { display: flex; align-items: center; gap: 6px; }
+.wr-header strong { font-weight: 500; }
+.wr-header svg { flex: none; color: #555; }
+.wr-time { margin-inline-start: auto; color: #696969; font-size: 12px; font-variant-numeric: tabular-nums; }
+.wr-copy { margin: 6px 0 8px; font-size: 14px; line-height: 21px; overflow-wrap: anywhere; color: #444; }
+.wr-actions { justify-content: flex-end; }
+.wr-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #555;
+  cursor: pointer;
+  font-weight: 500;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.wr-actions .wr-add { background: #292929; color: white; }
+.wr-actions .wr-add:hover { background: #111; }
+.wr-actions .wr-skip:hover { background: #eee; color: #222; }
+.wr-actions button:focus-visible { outline: 2px solid #555; outline-offset: 2px; }
+.wr-error { margin-right: auto; font-size: 12px; color: #555; }
+.generation-queue:not([hidden]) + .writing-recommendation { border-radius: 0; }
+.generation-composer-group:has(> :is(.generation-queue,.writing-recommendation):not([hidden])) > :is(.composer,.generation-composer) {
+  border-radius: 0 0 11px 11px;
+}
+.generation-composer-group:has(> .writing-recommendation:not([hidden])) .gq-list {
+  max-height: clamp(68px, 18vh, 138px);
+}
+#graphSuggestion {
+  width: min(480px, calc(100% - 24px));
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#graphSuggestion:has(.writing-recommendation:not([hidden])) { margin-top: 12px; }
+#graphSuggestion .writing-recommendation {
+  background: white;
+  border: 1px solid #dedede;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 6%);
+}
+@media (max-height: 520px) {
+  .writing-recommendation { padding-block: 6px; }
+  .wr-copy { margin-block: 3px 5px; font-size: 12px; line-height: 18px; }
+}
   </style>
 </head>
 <body>
@@ -105,6 +168,7 @@
     <footer>
       <div class="generation-composer-group">
         <section id="queue" hidden></section>
+        <section id="recommendation" hidden></section>
         <form class="composer" id="composer">
           <textarea rows="1" id="query" aria-label="补充写作要求" placeholder="补充写作要求…"></textarea>
           <button class="send off" id="send" type="submit" disabled aria-label="加入队列" data-gq-tip>
@@ -216,7 +280,7 @@
       });
       list.replaceChildren(...nodes);
     }
-    function changed() { render(); onChange(items.slice()); }
+    function changed() { render(); return onChange(items.slice()) !== false; }
     function remove(id) {
       items = items.filter(item => item.id !== id);
       if (editId === id) editId = null;
@@ -304,11 +368,204 @@
       get first() { return items[0]; },
       get items() { return items.slice(); },
       get held() { return !!drag || (editId !== null && editId === items[0]?.id); },
-      add(text) { if (!text.trim()) return; items.push({id:crypto.randomUUID(),text:text.trim()}); changed(); },
+      add(text, id = crypto.randomUUID()) {
+        if (!text.trim()) return false;
+        if (items.some(item => item.id === id)) return true;
+        const item = {id, text:text.trim()};
+        items.push(item);
+        if (changed()) return true;
+        // A failed save can also replace the list with a newer copy from another tab.
+        if (items.includes(item)) {
+          items = items.filter(entry => entry !== item);
+          render();
+        }
+        return false;
+      },
       remove,
       reset(next = []) { items = next.slice(); editId = null; drag = null; render(); }
     };
   };
+})();
+/* Local writing preview. Only suggest a preference within a confirmed chapter. */
+(() => {
+  'use strict';
+  const lifetime = 15_000;
+  const dimensions = [
+    {
+      matches: /对标|竞争格局|竞争分析|比较分析|对比分析/,
+      specified: /市场份额|客户群体|技术路线|商业模式|比较维度|对比维度/,
+      preference: '优先对比市场份额和技术路线，说明差异对竞争优势的影响。'
+    },
+    {
+      matches: /产业链|供应链|关键环节/,
+      specified: /供应集中度|替代难度|供应商集中|可替代性/,
+      preference: '从供应集中度和替代难度两个角度，分析关键环节的风险。'
+    },
+    {
+      matches: /风险|约束|预警/,
+      specified: /风险类型|发生概率|影响程度|影响范围|风险分级/,
+      preference: '按发生概率和影响程度排列风险，优先说明需要提前应对的事项。'
+    },
+    {
+      matches: /政策|监管/,
+      specified: /执行主体|政策层级|适用对象|申报条件/,
+      preference: '重点说明政策适用对象、执行主体和落地条件。'
+    },
+    {
+      matches: /趋势|预测|发展方向|变化信号/,
+      specified: /领先指标|拐点|短期波动|长期趋势|情景预测/,
+      preference: '区分短期波动与长期趋势，列出判断趋势变化的关键信号。'
+    },
+    {
+      matches: /落地|实施方案|行动计划|对策建议|发展建议|路径选择/,
+      specified: /实施顺序|优先次序|资源投入|实施难度|优先级排序/,
+      preference: '结合预期收益和实施难度，给出行动建议的优先顺序。'
+    },
+    {
+      matches: /研究背景|对象界定|研究范围|现状分析|发展概况|产业概述/,
+      specified: /纳入标准|排除标准|纳入范围|排除范围|统计边界|统计口径/,
+      preference: '明确分析对象的纳入和排除标准，避免混用不同统计口径。'
+    }
+  ];
+
+  function suggest({prompt, fields, chapters, chapter, supplements}) {
+    if (!chapter?.title || !chapters?.length) return null;
+    const start = chapters.findIndex(item => item.title === chapter.title);
+    if (start < 0) return null;
+    const known = [prompt, ...(fields || []).map(field => field.value), ...(supplements || [])].join('\n');
+    if (/按专家的默认口径执行|不需要补充|无需补充|不再询问/.test(known)) return null;
+    // Prefer a remaining chapter so the queued instruction can be applied before its draft is written.
+    const remaining = [...chapters.slice(start + 1), chapter];
+    for (const rule of dimensions) {
+      if (rule.specified.test(known)) continue;
+      const target = remaining.find(item => {
+        const title = item?.title?.trim();
+        if (!title || chapters.filter(ch => ch?.title?.trim() === title).length !== 1) return false;
+        const topic = [title, ...(item.children || [])].join(' ');
+        const requirements = [topic, item.writingInstructions, item.body].join(' ');
+        return rule.matches.test(topic) && !rule.specified.test(requirements)
+          && !known.includes('在「' + title + '」中，');
+      });
+      if (target) return {chapter:target.title.trim(), preference:rule.preference};
+    }
+    return null;
+  }
+
+  function mount(root, {sessionId, runId, enqueue}) {
+    const key = sessionId && runId ? 'gkx-writing:recommendation:v1:' + JSON.stringify([sessionId,runId]) : null;
+    let record = read(), active = false, timer = 0, visibleId = null;
+    root.classList.add('writing-recommendation');
+    root.hidden = true;
+    root.setAttribute('aria-label','推荐补充信息');
+    root.innerHTML = `
+      <div class="wr-header">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true">
+          <path d="M9 18c0-2.8-4-4-4-9a7 7 0 1 1 14 0c0 5-4 6.2-4 9ZM9 21h6M12 18v-6m-2-2 2 2 2-2"/>
+        </svg>
+        <strong>推荐补充信息</strong>
+        <span class="wr-time" role="timer"></span>
+      </div>
+      <p class="wr-copy" aria-live="polite"></p>
+      <div class="wr-actions">
+        <span class="wr-error" role="status"></span>
+        <button type="button" class="wr-skip">跳过</button>
+        <button type="button" class="wr-add">加入队列</button>
+      </div>`;
+    const clock = root.querySelector('.wr-time');
+    const copy = root.querySelector('.wr-copy');
+    const error = root.querySelector('.wr-error');
+    const accept = root.querySelector('.wr-add');
+
+    function read() {
+      if (!key) return null;
+      try {
+        const item = JSON.parse(localStorage.getItem(key));
+        return item?.id && Number.isFinite(item.expiresAt) ? item : null;
+      } catch { return null; }
+    }
+    function save(item) {
+      record = item;
+      if (key) {
+        try { localStorage.setItem(key, JSON.stringify(item)); }
+        catch { /* The current page can still show and expire the preview. */ }
+      }
+    }
+    function hide() {
+      clearTimeout(timer);
+      root.hidden = true;
+      visibleId = null;
+    }
+    function finish(state) {
+      save({id:record.id,expiresAt:record.expiresAt,state});
+      hide();
+    }
+    function tick() {
+      clearTimeout(timer);
+      if (!active || record?.state !== 'pending') return hide();
+      const remaining = record.expiresAt - Date.now();
+      if (remaining <= 0) return finish('expired');
+      if (visibleId !== record.id) {
+        visibleId = record.id;
+        copy.textContent = '在「' + record.chapter + '」中，' + record.preference;
+        error.textContent = '';
+        root.hidden = false;
+      }
+      const seconds = Math.ceil(remaining / 1000);
+      clock.textContent = seconds + ' 秒后跳过';
+      timer = setTimeout(tick, remaining - (seconds - 1) * 1000);
+    }
+    function pending() {
+      const latest = read() || record;
+      if (!active || latest?.state !== 'pending' || latest.id !== visibleId || latest.expiresAt <= Date.now()) {
+        record = latest;
+        tick();
+        return false;
+      }
+      return true;
+    }
+    root.querySelector('.wr-skip').addEventListener('click', () => {
+      if (pending()) finish('skipped');
+    });
+    accept.addEventListener('click', () => {
+      if (!pending() || accept.disabled) return;
+      accept.disabled = true;
+      try {
+        if (enqueue(copy.textContent,record.id)) {
+          finish('accepted');
+          return;
+        }
+      } catch {
+        // Keep the suggestion available for another attempt until its original deadline.
+      } finally { accept.disabled = false; }
+      error.textContent = '未能加入队列，请重试';
+    });
+    function sync(event) {
+      if (event.key !== key) return;
+      record = read();
+      tick();
+    }
+    if (key) window.addEventListener('storage',sync);
+    return {
+      update(state) {
+        active = state.active;
+        if (!active) return hide();
+        if (!record && state.writing) {
+          const suggestion = suggest(state.context);
+          if (suggestion) {
+            record = read();
+            if (!record) save({...suggestion, id:crypto.randomUUID(),state:'pending',expiresAt:Date.now()+lifetime});
+          }
+        }
+        if (!visibleId && record?.state === 'pending') tick();
+      },
+      destroy() {
+        active = false;
+        hide();
+        window.removeEventListener('storage',sync);
+      }
+    };
+  }
+  window.WritingRecommendations = {mount};
 })();
   </script>
   <script>
@@ -333,11 +590,18 @@
       input.style.height = Math.min(112, Math.max(28, input.scrollHeight)) + 'px';
       const off = !input.value.trim(); get('send').disabled = off; get('send').classList.toggle('off',off);
     }
+    let recommendation;
     function reset() {
       log.replaceChildren();
       message('bubble','比较深圳低空物流的两种示范场景。');
       message('activity','正在撰写「场景分析」');
       queue.reset(initial.map((text,i) => ({id:String(i),text})));
+      recommendation?.destroy();
+      recommendation = window.WritingRecommendations.mount(get('recommendation'), {
+        enqueue:(text,id)=>queue.add(text,id)
+      });
+      const chapters = [{title:'场景分析'}, {title:'落地方案'}];
+      recommendation.update({active:true, writing:true, context:{chapters, chapter:chapters[0]}});
       get('next').disabled = false; input.value = ''; syncInput();
     }
     get('next').addEventListener('click', () => {

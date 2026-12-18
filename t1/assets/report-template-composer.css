@@ -21,8 +21,8 @@
   transition: transform 280ms cubic-bezier(.16,1,.3,1), width 120ms;
 }
 .report-template-switch:hover .report-template-track { background: #b8bec8; }
-.report-template-switch[aria-checked="true"] .report-template-track { background: var(--color-primary,#165dff); }
-.report-template-switch[aria-checked="true"]:hover .report-template-track { background: #4080ff; }
+.report-template-switch[aria-checked="true"] .report-template-track { background: #1d2129; }
+.report-template-switch[aria-checked="true"]:hover .report-template-track { background: #333942; }
 .report-template-switch[aria-checked="true"] .report-template-track::after { transform: translateX(12px); }
 .report-template-switch:active .report-template-track::after { width: 14px; }
 .report-template-switch[aria-checked="true"]:active .report-template-track::after { transform: translateX(10px); }
@@ -54,7 +54,7 @@
   border: 1px solid #e2defb;
   border-radius: 6px;
   background: #f5f4ff;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 20px;
   animation: report-template-appear 210ms ease-out;
 }

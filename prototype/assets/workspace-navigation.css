@@ -138,3 +138,13 @@
   display:inline-grid; place-items:center; min-width:18px; height:18px; margin-inline-start:auto;
   padding:0 5px; border-radius:9px; background:#fff1dc; color:#995500; font:600 11px/1 system-ui;
 }
+
+.strategy-workspace .writing-scroll-content[data-library-page="skills"] .skill-plaza {
+  position: relative;
+  margin: 24px auto 0;
+  width: 100%;
+  max-width: 1200px;
+  gap: 16px;
+  line-height: 1.5;
+}
+.skill-plaza .resource-header { top: 0; }

@@ -2,7 +2,7 @@ import {
   readMatchingScope, setMatchingScope, canUseKnowledgeFile, knowledgeAvailability,
   knowledgeMembership, knowledgeCovered, toggleKnowledge,
   isKnowledgeAdmitted, setKnowledgeAdmission, knowledgeAdmissionEvent, knowledgeAdmissionStoragePrefix
-} from "./knowledge-scope.js?v=a0b0a5076cda";
+} from "./knowledge-scope.js?v=t1ui20261218";
 
 const DATABASE = "gkx-writing-knowledge-v1";
 const STORE = "collections";
@@ -903,9 +903,7 @@ export function createKnowledgeLibrary(React, Menu) {
       h("div",{className:"kb-search-field"},
         h("svg",{width:16,height:16,viewBox:"0 0 16 16",fill:"none",stroke:"currentColor",strokeWidth:1.3,
           strokeLinecap:"round","aria-hidden":true},h("path",{d:"M10.9 10.9 14 14m-1.7-6.5a4.8 4.8 0 1 1-9.6 0 4.8 4.8 0 0 1 9.6 0"})),
-        h("input",{ref:inputRef,className:"lib-field",type:"search","aria-label":label,placeholder,value,onChange:event=>onChange(event.target.value)})),
-      btn("查询",undefined,{type:"submit",className:"lib-btn lib-primary"}),
-      btn("重置",undefined,{type:"reset"}));
+        h("input",{ref:inputRef,className:"lib-field",type:"search","aria-label":label,placeholder,value,onChange:event=>onChange(event.target.value)})));
   }
 
   function KnowledgeSearchToolbar({className,actions,search}) {
@@ -1075,9 +1073,21 @@ export function createKnowledgeLibrary(React, Menu) {
     }
     function renderCard(c) {
       const titleId=scopeId+"-collection-"+c.id;
+      const admitted=!official&&isKnowledgeAdmitted(scope,c.id);
+      const action=admitted?"移出库":"入库";
       const open=()=>{
         returnToRow.current=null;setOpenId(c.id);setFileId("");resetDetailSearch();
       };
+      function changeAdmission() {
+        const next=!isKnowledgeAdmitted("personal",c.id);
+        const destination="报告资料 → 个人知识库";
+        try {
+          setKnowledgeAdmission("personal",c.id,next);
+          notify?.(next?"已将「"+c.name+"」加入「"+destination+"」":"已从「"+destination+"」移出「"+c.name+"」，已引用的资料不受影响");
+        } catch {
+          notify?.("未能更新入库状态，请检查浏览器存储权限后重试。");
+        }
+      }
       const bytes=c.files.reduce((total,file)=>total+(file.size||0),0);
       return h("article",{key:c.id,className:"lib-card kb-gallery-card kb-material-library-card","aria-labelledby":titleId,
         onClick:event=>{
@@ -1106,6 +1116,8 @@ export function createKnowledgeLibrary(React, Menu) {
           const display=kind==="ready"?"解析完成":label;
           const transitory=!!item.uploadStage;
           const hasDownload=!!item.blob||!official&&!!fileDownloadText(item);
+          const selected=knowledgeMembership(research,scope,current,item)||knowledgeCovered(research,scope,current,item);
+          const taskLabel=selected?"移出库":"入库";
           return h("article",{key:item.id,className:"kb-file-card","data-upload-stage":item.uploadStage},
             h("div",{className:"kb-file-card-head"},
               h("div",{className:"kb-file-card-name"},knowledgeFileIcon(h,item,{alignInk:true}),h("h4",{title:item.name},item.name)),
@@ -1143,7 +1155,7 @@ export function createKnowledgeLibrary(React, Menu) {
             h(KnowledgeSearchToolbar,{className:"kb-material-toolbar",
               actions:h(CollectionUpload,{key:current.id,collection:current,upload:currentUpload,onUploadState:updateUpload,onUploadStart:resetDetailSearch,onSaved:onUploadSaved,notify}),
               search:{label:"搜索文件标题、全文关键词",placeholder:"搜索文件标题、全文关键词",value:detailDraft,
-                onChange:setDetailDraft,onQuery:()=>setDetailQuery(detailDraft),onReset:resetDetailSearch}}),
+                onChange:value=>{setDetailDraft(value);setDetailQuery(value);},onQuery:()=>setDetailQuery(detailDraft),onReset:resetDetailSearch}}),
             fileCards(files),
             !files.length&&empty(term?"未找到匹配的文件":"暂无文件，点击上传文件添加资料。")));
     }
@@ -1165,7 +1177,7 @@ export function createKnowledgeLibrary(React, Menu) {
           entry&&onBackToPicker&&btn("返回资料选择",backToPicker,{key:"return",className:"kb-detail-back kb-library-return"})
         ],
         search:{label:"搜索知识库",placeholder:"搜索知识库或文件",value:queryDraft,inputRef:searchInput,
-          onChange:setQueryDraft,onQuery:()=>{setQuery(queryDraft);setPage(0);},onReset:resetListSearch}}),
+          onChange:value=>{setQueryDraft(value);setQuery(value);setPage(0);},onQuery:()=>{setQuery(queryDraft);setPage(0);},onReset:resetListSearch}}),
       h("span",{className:"sr-only",role:"status"},ready&&!error&&q?"找到 "+filtered.length+" 个知识库":""),
       !ready ? empty("正在读取知识库…") : error ? empty(error) : h("div",{className:"kb-material-gallery"},
         filtered.slice(index*PAGE_SIZE,(index+1)*PAGE_SIZE).map(renderCard)),
