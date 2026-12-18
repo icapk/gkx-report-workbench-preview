@@ -70,9 +70,9 @@
 .qa-review .qa-rule-list { padding: 0; margin: 6px 0 0; list-style: none; }
 .qa-review .qa-rule-list > li { padding: 10px 0; }
 .qa-review .qa-rule-list > li + li { border-top: 1px solid var(--color-border-1); }
-.qa-review .qa-rule-list .qa-between > strong { font-size: 13px; }
+.qa-review .qa-rule-list .qa-between > strong { font-size: 14px; }
 .qa-review .qa-rule-list .qa-meta { margin-top: 3px; }
-.qa-review .qa-rule-problems { margin: 6px 0 0; padding-inline-start: 18px; color: var(--color-text-2); font-size: 13px; }
+.qa-review .qa-rule-problems { margin: 6px 0 0; padding-inline-start: 18px; color: var(--color-text-2); font-size: 12px; }
 .qa-review .qa-rule-problems li::marker { color: #cb8011; }
 .qa-review .arco-collapse-item { border-color: var(--color-border-2); }
 .qa-review .arco-collapse-item-header { padding-inline-start: 0; }
@@ -88,15 +88,15 @@
 .qa-review .arco-collapse-item-header-title { min-width: 0; overflow-wrap: anywhere; }
 .qa-review .arco-badge-status-text { font-size: 12px; color: var(--color-text-2); }
 .qa-review .arco-collapse-item-extra { white-space: nowrap; }
-.qa-review .qa-quote { padding: 9px 12px; border-radius: 4px; background: var(--color-fill-1); font-size: 13px; overflow-wrap: anywhere; }
+.qa-review .qa-quote { padding: 9px 12px; border-radius: 4px; background: var(--color-fill-1); font-size: 12px; overflow-wrap: anywhere; }
 .qa-review .qa-quote + .qa-quote { margin-top: 6px; }
 .qa-review .qa-quote p { margin-top: 3px; }
 .qa-review .qa-detail-list { margin: 11px 0; }
-.qa-review .qa-detail-list td { vertical-align: top; font-size: 13px; }
+.qa-review .qa-detail-list td { vertical-align: top; font-size: 14px; }
 .qa-review .qa-detail-list .arco-descriptions-item-label { white-space: nowrap; padding-inline-end: 12px; }
 .qa-review .qa-detail-list .arco-descriptions-item-value { overflow-wrap: anywhere; }
 .qa-review .qa-round-block p { color: var(--color-text-2); }
-.qa-review .qa-empty { margin: 12px 0; color: var(--color-text-2); font-size: 13px; }
+.qa-review .qa-empty { margin: 12px 0; color: var(--color-text-2); font-size: 12px; }
 .qa-review .qa-history-tools { align-items: flex-start; flex-wrap: wrap; }
 .qa-review .qa-history-tools .qa-meta { margin-top: 2px; }
 .qa-review .qa-task-record { border-top: 1px solid var(--color-border-2); margin-top: 16px; padding-top: 16px; overflow-wrap: anywhere; }
@@ -104,7 +104,7 @@
 .qa-review .qa-task-record > .arco-timeline { margin: 16px 0 0; }
 .qa-review .qa-record:not(:last-child) { padding-bottom: 14px; }
 .qa-review .qa-record .arco-timeline-item-content { min-width: 0; }
-.qa-review .qa-round-block { padding-top: 8px; font-size: 13px; }
+.qa-review .qa-round-block { padding-top: 8px; font-size: 14px; }
 .qa-review .qa-round-actions { margin: 6px 0 0 -7px; gap: 0 4px; }
 @property --qa-locate-fill {
   syntax: "<color>";
@@ -126,7 +126,7 @@
 .qa-material-dialog .qa-target-list > .arco-checkbox, .qa-material-dialog .qa-library .arco-checkbox { display: flex; align-items: flex-start; margin: 0; padding: 7px 10px; }
 .qa-material-dialog .qa-target-list > .arco-checkbox + .arco-checkbox { border-top: 1px solid var(--color-border-2); }
 .qa-material-dialog .qa-target-list > .arco-checkbox-checked { background: var(--color-primary-light-1); }
-.qa-material-dialog .qa-library { padding: 8px; font-size: 13px; }
+.qa-material-dialog .qa-library { padding: 8px; font-size: 14px; }
 .qa-material-dialog .qa-file-list > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 8px; background: var(--color-fill-1); }
 .qa-material-dialog .qa-file-list span { min-width: 0; overflow-wrap: anywhere; }
 .qa-material-dialog .qa-notice { margin-top: 8px; }

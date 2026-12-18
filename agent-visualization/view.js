@@ -557,7 +557,7 @@
     var BASIS = {
       c1: '研究范围「中国市场；未来三年」 · 模板第 1 章', c2: '研究主题「新能源汽车行业」 · 模板第 2 章 · 政策汇编',
       c3: '研究目标「重点看竞争格局和区域差异」 · 模板第 3 章 · 对标案例', c4: '研究目标「判断发展趋势」 · 模板第 4 章',
-      c5: '目标读者「企业管理层；业务规划」 · 模板第 5 章', c6: '模板第 6 章 · 技能「证据核验」'
+      c5: '目标读者「企业管理层；业务规划」 · 模板第 5 章', c6: '模板第 6 章 · 技能「引用核验」'
     };
     var SK0 = { c2: ['七链产业分析'], c3: ['企业检索与诊断'], c4: ['观点论证'], c6: ['证据核验'] };
     /* 写作指令的默认问题（照截图那版的写法：“本章回答：……”） */
@@ -570,8 +570,19 @@
       c5: '本章回答：给管理层的建议分几步走？',
       c6: '本章回答：全部引用的出处是否齐备？'
     };
-    /* 技能库照他 12-09 发的“现有大纲确认”截图：十个，带说明（说明略有压缩，全文在截图记忆里） */
-    var SKDEF = [
+    /* Keep the outline-specific tools and resolve renamed catalog skills by their earlier labels. */
+    const catalog = (window.WorkbenchSkills?.catalog || []).filter(skill => skill.tab === '业务' || expert);
+    const catalogByName = new Map();
+    for (const skill of catalog) {
+      catalogByName.set(skill.name, skill);
+      if (skill.legacyName) catalogByName.set(skill.legacyName, skill);
+      if (skill.id === 'industry') catalogByName.set('七链产业分析', skill);
+    }
+    function skillName(name) { return catalogByName.get(name)?.name ?? name; }
+    function outlineSkillNames(names) {
+      return Array.isArray(names) ? [...new Set(names.map(skillName))] : [];
+    }
+    const skillDefinitions = new Map([
       ['证据核验', '逐条核对报告中的可验证主张，标记为已核对、存疑或缺来源'],
       ['报告写作', '优先用你给的材料和已有结果，关键结论缺支撑时按主题补查'],
       ['区域创新活力与协同', '按地区和年份查活力、要素或协同指标'],
@@ -582,38 +593,31 @@
       ['科技服务机构分析', '查科技服务机构的指标和模型结果'],
       ['企业检索与诊断', '定位企业，查技术、经营或竞争力评价和诊断排名'],
       ['产业招引与培育', '按目标查候选企业，整理推荐依据']
-    ];
-    /* 按功能分组（他 12-09 定的：全列出来用户懵）+ 推荐一个。
-       推荐的前置条件：本章（或子标题）标题关键词 × 技能适用场景的映射；无命中兜底“报告写作” */
-    var SKGRP = [
+    ].filter(([name]) => !catalogByName.has(name)));
+    for (const skill of catalog) skillDefinitions.set(skill.name, skill.description);
+    const skillGroups = [
       ['检索与分析', ['七链产业分析', '企业检索与诊断', '政策检索与适配', '区域创新活力与协同', '科技服务机构分析', '产业招引与培育']],
       ['研判与论证', ['技术研判', '观点论证']],
       ['写作与核验', ['报告写作', '证据核验']]
-    ];
-    if (expert) {
-      const catalog = window.parent.WorkbenchSkills.catalog;
-      SKDEF.push(...catalog.map(skill => [skill.name, skill.description]));
-      SKGRP.push(['技能广场', catalog.map(skill => skill.name)]);
-    }
-    function recSkill(key, j) {
-      var ch = chOf(key); if (!ch) return '报告写作';
-      var t = key === 'concl' ? '结论' : (j != null ? (ch.subs[j] || '') : ch.t) || '';
-      var R = [[/产业链|产业/, '七链产业分析'], [/竞争|对标|企业|厂商/, '企业检索与诊断'], [/政策|合规/, '政策检索与适配'],
-        [/区域/, '区域创新活力与协同'], [/技术/, '技术研判'], [/证据|来源/, '证据核验'], [/结论|建议|判断|机会|诊断/, '观点论证']];
-      for (var i = 0; i < R.length; i++) if (R[i][0].test(t)) return R[i][1];
-      return '报告写作';
-    }
+    ].map(([group, names]) => [group, names.filter(name => !catalogByName.has(name))])
+      .filter(([, names]) => names.length);
+    if (catalog.length) skillGroups.push(['技能广场', catalog.map(skill => skill.name)]);
     var LINE0 = [{ t: '现状界定', at: 0 }, { t: '产业链拆解', at: 1 }, { t: '竞争对标', at: 2 }, { t: '结论建议', at: 4 }];
     var EL = null, CHIPSEL = null, ST = null, KN = 0, runGen = 0, RUNLOG = [], cache = {}, drag = null, TA_PH0 = '', GATES = {};
 
     function cp(o) { return JSON.parse(JSON.stringify(o)); }
     function stageW() { try { return stage.getBoundingClientRect().width || 1200; } catch (e) { return 1200; } }
     function mkCh(id, name, note, subs, sk) {
-      return { key: 'k' + (++KN), id: id || '', t: name || '', note: '', basis: id ? BASIS[id] : '按你的修改要求补充 · 原依据见相邻章节', subs: (subs || []).slice(), sm: (subs || []).map(function () { return ''; }), ssk: (subs || []).map(function () { return []; }), sk: (sk || []).slice(), instr: (id && INSTR0[id]) || '', mark: '' };      /* 写作指令预填“本章回答：…”（现有版行为，12-09 他定回来的） */
+      return { key: 'k' + (++KN), id: id || '', t: name || '', note: '', basis: id ? BASIS[id] : '按你的修改要求补充 · 原依据见相邻章节', subs: (subs || []).slice(), sm: (subs || []).map(function () { return ''; }), ssk: (subs || []).map(function () { return []; }), sk: outlineSkillNames(sk), instr: (id && INSTR0[id]) || '', mark: '' };      /* 写作指令预填“本章回答：…”（现有版行为，12-09 他定回来的） */
     }
     function addSub(ch, t, mark) { ch.subs.push(t || ''); ch.sm.push(mark || ''); if (!ch.ssk) ch.ssk = []; ch.ssk.push([]); }
     function skTarget(ch, j) { if (j == null) return ch.sk; if (!ch.ssk) ch.ssk = []; while (ch.ssk.length < ch.subs.length) ch.ssk.push([]); return ch.ssk[j]; }
-    // Only bind an applicable skill to a chapter. Manual selections break ties.
+    const specificSkillTopics = {
+      '市场规模与增长分析': /市场规模|市场容量|市场份额|市场增速|市场增长|规模与增速/,
+      '重点企业对标分析': /企业对标|企业布局|竞争者(?:产品|能力|对比)|竞品对比|重点企业对比/,
+      '产学研合作网络分析': /产学研|(?:高校|科研机构|研究团队).*(?:合作|布局)|合作(?:网络|机构)|技术创新与科研布局/
+    };
+    // Prefer a specific chapter match within either the manual or recommended choices.
     const skillTopics = {
       '产业链与七链分析': /产业链|企业布局|区域产业|竞争者概览/,
       '技术路线识别': /技术|风险识别|产品与能力/,
@@ -624,6 +628,12 @@
       '深度研究编排': /概述|背景|范围|市场|企业布局|趋势/,
       '报告结构编排': /概述|建议|结语/
     };
+    function specificChapterSkill(names, title) {
+      return names.find(name => specificSkillTopics[name]?.test(title));
+    }
+    function matchChapterSkill(names, title) {
+      return specificChapterSkill(names, title) || names.find(name => skillTopics[name]?.test(title));
+    }
     function applyExpertOutline() {
       const result = launch.expertResult;
       if (result.relevance === 'high') {
@@ -635,9 +645,10 @@
         });
       }
       if (!result.invoke_expert) return;
-      const skills = [...new Set([...launch.skills, ...result.recommended_skills])];
+      const chosen = outlineSkillNames(launch.skills);
+      const recommended = outlineSkillNames(result.recommended_skills);
       ST.chs.concat(ST.concl).forEach(chapter => {
-        const match = skills.find(name => skillTopics[name]?.test(chapter.t));
+        const match = matchChapterSkill(chosen, chapter.t) || matchChapterSkill(recommended, chapter.t);
         if (match) chapter.sk = [match];
       });
     }
@@ -663,19 +674,33 @@
           chapter.instr = section.writingInstructions || '';
           chapter.templateSection = section;
           if (expert) {
-            chapter.sk = section.skills || [];
-            chapter.ssk = section.children.map((_, j) => section.childSkills?.[j] || []);
+            chapter.sk = outlineSkillNames(section.skills);
+            chapter.ssk = section.children.map((_, j) => outlineSkillNames(section.childSkills?.[j]));
           }
           return chapter;
         });
         if (ending) ST.concl.templateSection = ending;
-        if (expert && ending) ST.concl.sk = ending.skills || [];
+        if (expert && ending) ST.concl.sk = outlineSkillNames(ending.skills);
       } else if (expert) applyExpertOutline();
+      else if (!example) {
+        const chosen = outlineSkillNames(launch.skills);
+        ST.chs.forEach(chapter => {
+          const match = specificChapterSkill(chosen, chapter.t);
+          if (match) chapter.sk = [match];
+        });
+      }
       if (expert) DONE_TXT = '报告大纲已生成，共 ' + ST.chs.length + ' 章，请核对后确认。';
       ST.vers = [{ name: 'V1 · 初稿', snap: snap() }];
     }
     function snap() { return cp({ title: ST.title, chs: ST.chs, concl: ST.concl, rem: ST.rem, line: ST.line }); }
-    function load(s) { var d = cp(s); ST.title = d.title; ST.chs = d.chs; ST.concl = d.concl; ST.rem = d.rem; ST.line = d.line || cp(LINE0); }
+    function load(s) {
+      var d = cp(s);
+      d.chs.concat(d.concl).forEach(chapter => {
+        chapter.sk = outlineSkillNames(chapter.sk);
+        if (chapter.ssk) chapter.ssk = chapter.ssk.map(outlineSkillNames);
+      });
+      ST.title = d.title; ST.chs = d.chs; ST.concl = d.concl; ST.rem = d.rem; ST.line = d.line || cp(LINE0);
+    }
     function chOf(key) { if (key === 'concl') return ST.concl; for (var i = 0; i < ST.chs.length; i++) if (ST.chs[i].key === key) return ST.chs[i]; return null; }
     function idxOf(key) { for (var i = 0; i < ST.chs.length; i++) if (ST.chs[i].key === key) return i; return -1; }
     function firstSent(s) { s = String(s || ''); var i = s.indexOf('。'); return i > 0 ? s.slice(0, i + 1) : s; }
@@ -1130,19 +1155,25 @@
     function renderSkillResults() {
       var ch = chOf(ST.pop.key), j = ST.pop.j;
       var cur = ch === ST.concl ? ch.sk : skTarget(ch, j);
-      function skItem(s) {
-        var on = cur.indexOf(s[0]) >= 0;
-        return '<button type="button" class="olx-pop-i" data-sk="' + esc(s[0]) + '" aria-pressed="' + on + '"><span class="nm">' + esc(s[0]) + '</span><small>' + esc(s[1]) + '</small></button>';
+      function skItem(name) {
+        var on = cur.includes(name);
+        return '<button type="button" class="olx-pop-i" data-sk="' + esc(name) + '" aria-pressed="' + on + '"><span class="nm">' + esc(name) + '</span><small>' + esc(skillDefinitions.get(name)) + '</small></button>';
       }
-      function skDef(name) { for (var i2 = 0; i2 < SKDEF.length; i2++) if (SKDEF[i2][0] === name) return SKDEF[i2]; return null; }
       var html = '';
       if (ST.pop.q) {
-        var list = SKDEF.filter(function (s) { return s[0].indexOf(ST.pop.q) >= 0 || s[1].indexOf(ST.pop.q) >= 0; });
-        html += list.length ? list.map(skItem).join('') : '<p class="olx-pop-h">没有对得上的 Skill</p>';
+        const q = ST.pop.q.trim().toLocaleLowerCase();
+        const matches = new Set();
+        for (const [name, skill] of catalogByName) {
+          if (name.toLocaleLowerCase().includes(q) || skill.category.includes(q)) matches.add(skill.name);
+        }
+        for (const [name, description] of skillDefinitions) {
+          if (name.toLocaleLowerCase().includes(q) || description.toLocaleLowerCase().includes(q)) matches.add(name);
+        }
+        html += matches.size ? [...matches].map(skItem).join('') : '<p class="olx-pop-h">没有对得上的 Skill</p>';
       } else {
         /* 推荐组已去掉（12-10 他定的：没有推荐逻辑就不摆）；全量按功能分组 */
-        SKGRP.forEach(function (g) {
-          html += '<p class="olx-pop-g">' + g[0] + '</p>' + g[1].map(function (n2) { return skItem(skDef(n2)); }).join('');
+        skillGroups.forEach(function ([group, names]) {
+          html += '<p class="olx-pop-g">' + group + '</p>' + names.map(skItem).join('');
         });
       }
       EL.pop.querySelector('.olx-pop-results').innerHTML = html;

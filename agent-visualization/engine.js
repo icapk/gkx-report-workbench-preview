@@ -52,14 +52,16 @@ var Core = (function () {
   ];
   var TYPE = {}; TYPES.forEach(function (t) { TYPE[t.id] = t; });
 
+  const industrySkill = '产业链与七链分析';
+  const evidenceSkill = '引用核验';
   var INPUTS = [
     { id: 'need', name: '研究需求', kind: '任务描述', icon: 'message', full: '研究需求' },
     { id: 'note', name: '研究说明', kind: '本地上传', icon: 'file-text', full: '研究说明.txt' },
     { id: 'policy', name: '政策汇编', kind: '知识库', icon: 'library', full: '2025 新能源汽车产业政策汇编' },
     { id: 'case', name: '对标案例', kind: '案例广场', icon: 'folder', full: '动力电池企业对标案例' },
     { id: 'tpl', name: '报告模板', kind: '模板', icon: 'template', full: '产业研究报告模板' },
-    { id: 'sk1', name: '产业研究', kind: '技能', icon: 'puzzle', full: '产业研究' },
-    { id: 'sk2', name: '证据核验', kind: '技能', icon: 'puzzle', full: '证据核验' }
+    { id: 'sk1', name: industrySkill, kind: '技能', icon: 'puzzle', full: industrySkill },
+    { id: 'sk2', name: evidenceSkill, kind: '技能', icon: 'puzzle', full: evidenceSkill }
   ];
 
   /* 采用的 12 份资料（示例）。前 3 份是用户带来的 */
@@ -170,7 +172,7 @@ var Core = (function () {
       l4: function () { return CHAPTERS.map(function (c) { return '<p data-node="' + c.id + '">' + c.n + '　' + escapeText(c.name) + '</p>'; }).join(''); }
     },
     {
-      id: 'search', type: 'search', title: '检索资料', dur: 5.0, skill: '产业研究', ins: ['need', 'note', 'policy', 'case', 'sk1'],
+      id: 'search', type: 'search', title: '检索资料', dur: 5.0, skill: industrySkill, ins: ['need', 'note', 'policy', 'case', 'sk1'],
       found: function (p) { return Math.min(23, Math.round(sub(p, 0, .8) * 23)); },
       sum: function (p) { return p < .8 ? '找到 ' + this.found(p) + ' 份' : p < 1 ? '找到 23 份，正在筛选' : '找到 23 份，采用 12 份'; },
       det: function (p) { var n = this.found(p) - 3; return p < .8 ? '正在查：' + (n < 7 ? '知识库' : n < 8 ? '案例广场' : n < 13 ? '政策文件' : '公开数据') : '正在筛选可用的资料'; },
@@ -299,7 +301,7 @@ var Core = (function () {
       }
     },
     {
-      id: 'verify', type: 'verify', title: '核验证据', dur: 4.5, skill: '证据核验', ins: ['sk2'], back: true,
+      id: 'verify', type: 'verify', title: '核验证据', dur: 4.5, skill: evidenceSkill, ins: ['sk2'], back: true,
       outs: CHAPTERS.map(function (c, i) { return [c.id, i / 6, (i + 1) / 6]; }),
       hits: function (p) { return (p >= 2 / 6 ? 1 : 0) + (p >= 3 / 6 ? 1 : 0) + (p >= 4 / 6 ? 1 : 0); },
       sum: function (p) { return p < 1 ? '已核验 ' + Math.min(6, Math.floor(p * 6)) + ' / 6 章' : '3 处待核查'; },

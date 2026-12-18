@@ -42,7 +42,9 @@ export function createTemplateEditor(React) {
     const [category, setCategory] = React.useState("全部");
     const [sort,setSort] = React.useState("usage");
     const [query,setQuery] = React.useState("");
-    const categories = ["全部",...new Set(skills.map(s=>s.category))];
+    const availableCategories = new Set(skills.map(skill => skill.category));
+    const businessCategories = window.WorkbenchSkills.businessCategories.filter(name => availableCategories.has(name));
+    const categories = ["全部", ...new Set([...businessCategories, ...availableCategories])];
     const needle = query.trim().toLocaleLowerCase();
     const results = skills.filter(skill => (category==="全部" || skill.category===category) &&
       (skill.name+skill.description).toLocaleLowerCase().includes(needle)).sort((a,b) =>
