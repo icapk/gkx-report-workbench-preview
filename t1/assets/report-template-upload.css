@@ -11,7 +11,7 @@
 .lib-dialog.rtu-confirm { width:min(420px,calc(100vw - 32px)); }
 .rtu-dialog .rtu-head { align-items:flex-start; padding:26px 30px 18px; }
 .rtu-head h2 { margin:0; font-size:21px; line-height:29px; font-weight:600; outline:none; }
-.rtu-sub { margin:4px 0 0; font-size:13px; line-height:20px; color:var(--color-secondary); }
+.rtu-sub { margin:4px 0 0; font-size:12px; line-height:20px; color:var(--color-secondary); }
 .rtu-dialog .rtu-body { padding:2px 30px 4px; }
 .rtu-dialog .rtu-foot { border-top:0; padding:18px 30px 20px; gap:10px; }
 .rtu-foot > .lib-btn { min-height:36px; padding:7px 16px; }
@@ -22,10 +22,10 @@
 .rtu-drop-pick:is(:hover,[data-over=true]), .rtu-file[data-over=true] { border-color:var(--color-primary); background:#f1f5ff; }
 .rtu-drop-pick[data-error=true] { border-color:#cb4239; background:#fff8f7; }
 .rtu-links { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin:10px 0 20px; }
-.rtu-link { display:inline-flex; align-items:center; gap:4px; padding:0; border:0; background:none; color:var(--color-primary); font:inherit; font-size:13px; text-decoration:none; cursor:pointer; }
+.rtu-link { display:inline-flex; align-items:center; gap:4px; padding:0; border:0; background:none; color:var(--color-primary); font:inherit; font-size:14px; text-decoration:none; cursor:pointer; }
 .rtu-link:hover { text-decoration:underline; }
 .rtu-file { display:flex; align-items:center; gap:12px; padding:14px 16px; border-style:solid; background:#fff; }
-.rtu-file-badge { display:grid; place-items:end center; width:36px; height:40px; padding-bottom:4px; flex:none; clip-path:polygon(0 0,70% 0,100% 27%,100% 100%,0 100%); border-radius:4px; background:#477bcc; color:#fff; font-size:11px; font-weight:600; }
+.rtu-file-badge { display:grid; place-items:end center; width:36px; height:40px; padding-bottom:4px; flex:none; clip-path:polygon(0 0,70% 0,100% 27%,100% 100%,0 100%); border-radius:4px; background:#477bcc; color:#fff; font-size:12px; font-weight:600; }
 .rtu-file-badge[data-format=md] { background:#52647a; }
 .rtu-file-badge[data-format=json] { background:#b46a24; }
 .rtu-file-badge[data-format=txt] { background:#647580; }
@@ -44,7 +44,7 @@
 .rtu-note { color:var(--color-secondary); }
 .rtu-note { margin-right:auto; font-size:12px; line-height:18px; }
 .rtu-wizard,.rtu-stages { list-style:none; margin:0; padding:0; }
-.rtu-wizard { display:flex; align-items:center; gap:7px; margin-top:8px; font-size:12px; color:var(--color-secondary); }
+.rtu-wizard { display:flex; align-items:center; gap:7px; margin-top:8px; font-size:14px; color:var(--color-secondary); }
 .rtu-wizard li { display:flex; align-items:center; gap:5px; }
 .rtu-wizard li + li::before { content:''; width:22px; height:1px; background:var(--color-border); margin-right:3px; }
 .rtu-wizard i { display:grid; place-items:center; width:18px; height:18px; border-radius:50%; background:#edf0f5; font-style:normal; font-size:11px; }
@@ -72,18 +72,18 @@
 .rtu-paper-row { display:flex; align-items:center; gap:8px; min-height:30px; overflow-wrap:anywhere; animation:rtu-row .24s ease-out both; }
 .rtu-paper-row[data-kind=title] { justify-content:center; font-size:16px; font-weight:600; margin-bottom:8px; }
 .rtu-paper-row[data-kind=chapter] { font-weight:600; }
-.rtu-paper-row[data-kind=sub] { padding-left:22px; font-size:13px; color:var(--color-secondary); }
-.rtu-skill { display:inline-flex; align-items:center; flex:none; gap:3px; font-size:11px; font-weight:500; border-radius:4px; padding:1px 5px; background:#eef3fd; color:#365a94; }
+.rtu-paper-row[data-kind=sub] { padding-left:22px; font-size:14px; color:var(--color-secondary); }
+.rtu-skill { display:inline-flex; align-items:center; flex:none; gap:3px; font-size:12px; font-weight:500; border-radius:4px; padding:1px 5px; background:#eef3fd; color:#365a94; }
 .rtu-skill img { width:13px; height:13px; }
-.rtu-prompt { margin-top:10px; padding:10px 14px; border-radius:4px; background:white; font-size:13px; overflow-wrap:anywhere; }
+.rtu-prompt { margin-top:10px; padding:10px 14px; border-radius:4px; background:white; font-size:14px; overflow-wrap:anywhere; }
 .rtu-prompt mark { background:#edf2ff; color:var(--color-primary); }
 .rtu-ghosts i { display:block; height:9px; background:#edf0f5; border-radius:4px; margin-bottom:14px; }
 .rtu-ghosts i:first-child { height:12px; margin:6px auto 22px; }
 .rtu-failed { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:8px; text-align:center; }
 .rtu-failed > span { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; color:#bb3935; background:#fff0ed; font-size:22px; }
-.rtu-failed p { font-size:13px; color:var(--color-secondary); }
+.rtu-failed p { font-size:12px; color:var(--color-secondary); }
 .rtu-failed .lib-btn + .lib-btn { margin-left:8px; }
-.rtu-cancel-job { flex:none; border:0; background:none; color:#bc332c; font:inherit; font-size:13px; padding:5px; cursor:pointer; }
+.rtu-cancel-job { flex:none; border:0; background:none; color:#bc332c; font:inherit; font-size:14px; padding:5px; cursor:pointer; }
 .rtu-foot .rtu-danger { background:#c5342d; border-color:#c5342d; color:white; }
 .rtu-drop-anchor { display:contents; }
 [data-node-id="7:25"]:has(.rtu-drop-anchor) { position:relative; }

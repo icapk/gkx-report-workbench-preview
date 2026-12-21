@@ -1,4 +1,4 @@
-import { createPlaceholderEditor, placeholderKinds, validatePlaceholder } from './outline-placeholders.js?v=6bd7c0cf42c6';
+import { createPlaceholderEditor, placeholderKinds, validatePlaceholder } from './outline-placeholders.js?v=t1ui20261218';
 
 const defaults = {font:'微软雅黑', size:15, lineHeight:1.8, align:'left'};
 const fonts = ['微软雅黑', '宋体', '黑体', '楷体', '仿宋', 'Arial', 'Times New Roman'];

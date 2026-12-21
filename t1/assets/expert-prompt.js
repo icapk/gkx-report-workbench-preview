@@ -1,4 +1,4 @@
-import {expertById} from "./expert-catalog.js?v=e2da177212ce";
+import {expertById} from "./expert-catalog.js?v=t1ui20261218";
 
 export const OPTIONS = {
  '对比维度': ['产品与技术','市场份额','商业模式','客户群体'],

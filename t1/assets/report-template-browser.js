@@ -1,8 +1,8 @@
-import {cardInteractions,createTemplateUI} from './report-template-ui.js?v=1229f3ebe44e';
-import {skillNodes} from './report-template-data.js?v=dfea1727ba97';
-import {createPreviewParts} from './report-template-preview.js?v=a2cac036b0df';
-import {TEMPLATE_CATEGORIES, WORD_ENDING} from './report-template-data.js?v=dfea1727ba97';
-import {favoriteTemplates, sortPanelMine} from './report-template-state.js?v=a5e2ca6f135b';
+import {cardInteractions,createTemplateUI} from './report-template-ui.js?v=t1ui20261218';
+import {skillNodes} from './report-template-data.js?v=t1ui20261218';
+import {createPreviewParts} from './report-template-preview.js?v=t1ui20261218';
+import {TEMPLATE_CATEGORIES, WORD_ENDING} from './report-template-data.js?v=t1ui20261218';
+import {favoriteTemplates, sortPanelMine} from './report-template-state.js?v=t1ui20261218';
 
 const stages = ['上传中','解析文档结构','生成大纲','配置 Skill','生成提示词'];
 const numbers = '零一二三四五六七八九';

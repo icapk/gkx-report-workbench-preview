@@ -5,13 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <title>Agent 可视化</title>
-  <link rel="stylesheet" href="../assets/expert-portraits.css?v=4097268a4082">
-  <link rel="stylesheet" href="view.css?v=31555b07f070">
-  <link rel="stylesheet" href="../assets/generation-queue.css?v=db5e5d6d1181">
-  <script defer src="../assets/generation-queue.js?v=3412a2aaea68"></script>
-  <script defer src="../assets/report-hover-icon.js?v=b9dbbd402b52"></script>
-  <script defer src="engine.js?v=26dbac21bc1a"></script>
-  <script defer src="view.js?v=bebfe97ede62"></script>
+  <link rel="stylesheet" href="../assets/expert-portraits.css?v=t1ui20261218">
+  <link rel="stylesheet" href="../detail/quality-network.css?v=t1ui20261218">
+  <link rel="stylesheet" href="view.css?v=t1ui20261218">
+  <link rel="stylesheet" href="../assets/generation-queue.css?v=t1ui20261218">
+  <script defer src="../assets/generation-queue.js?v=t1ui20261218"></script>
+  <link rel="stylesheet" href="../assets/writing-recommendations.css?v=t1ui20261218">
+  <script defer src="../assets/writing-recommendations.js?v=t1ui20261218"></script>
+  <script defer src="../assets/report-hover-icon.js?v=t1ui20261218"></script>
+  <script defer src="../assets/skill-catalog.js?v=t1ui20261218"></script>
+  <script defer src="network.js?v=t1ui20261218"></script>
+  <script defer src="engine.js?v=t1ui20261218"></script>
+  <script defer src="../detail/quality-review-data.js?v=t1ui20261218"></script>
+  <script defer src="../detail/vendor/arco-review.js?v=t1ui20261218"></script>
+  <script defer src="view.js?v=t1ui20261218"></script>
 </head>
 <body>
 <div class="app" id="app">
@@ -31,6 +38,7 @@
     <p class="hint" aria-hidden="true">拖动平移 · 滚轮缩放</p>
 
     <section class="now" id="now" data-mode="running" aria-label="当前在做什么">
+      <div id="liveQualityHud"></div>
       <div class="crew" id="crew" role="group" aria-label="参与的智能体" data-off></div>
       <div class="now-head"><h1 class="now-title" id="nowHead" aria-live="polite" aria-atomic="true"><span id="nowTitle"></span><span class="now-obj" id="nowObj"></span></h1><button type="button" class="now-go" id="nowGo" hidden></button></div>
       <div class="now-stack"><p class="now-det" id="nowDet" aria-hidden="true"></p><div class="fin" id="fin" aria-label="核心结论" hidden></div></div>
@@ -40,6 +48,7 @@
         <b class="num" id="nowPct">0%</b>
         <span>用时 <b class="num" id="nowTime">00:00</b></span>
       </div>
+      <div id="graphSuggestion"></div>
     </section>
 
     <div class="outs" id="outs" role="group" aria-label="生成的内容"></div>
@@ -58,6 +67,7 @@
     </div>
     <div class="side-scroll" id="sideScroll" role="tabpanel" aria-label="对话"><div class="hist" id="hist"></div></div>
     <div class="mat-scroll" id="matScroll" role="tabpanel" tabindex="0" aria-label="可用材料清单">
+      <section id="sourceRecord" class="qr-inspect" hidden></section>
       <p class="mat-flow" id="matFlow" hidden aria-label="材料到报告的过程"><b class="num" id="mfSrc">0</b> 份材料<i>→</i><b class="num" id="mfData">0</b> 条数据<i>→</i><b class="num" id="mfCite">0</b> 处引用<i>→</i><b class="num" id="mfCh">0</b> 章</p>
       <p class="mat-empty" id="matEmpty">图谱里收集到的材料，会归集到这里</p>
       <ol class="mat-list" id="matList"></ol>
@@ -66,6 +76,7 @@
     <div class="side-foot" id="foot">
       <div class="generation-composer-group" id="messageComposerGroup">
         <section id="messageQueue" hidden></section>
+        <section id="writingSuggestion" hidden></section>
         <div class="composer" id="composer">
           <textarea id="ta" rows="1" placeholder="补充写作要求…" aria-label="输入研究需求"></textarea>
           <button type="button" class="send" id="send" aria-label="发送" data-gq-tip><span id="sendIco"></span></button>

@@ -7,7 +7,7 @@
   const oldGenerationDuration = 6000;
   const queueHolds = new Map();
   const home = new URL('../index.html', document.currentScript.src);
-  const detail = new URL('../detail/index.html?v=5b4d05201fe0', document.currentScript.src);
+  const detail = new URL('../detail/index.html?v=t1ui20261220v', document.currentScript.src);
   // The composer can omit the report type, including on tasks saved by older versions.
   function normalizeWorkspace(workspace) {
     if (Array.isArray(workspace?.reports)) {
@@ -301,7 +301,9 @@
           skills:launch.skills,skillSnapshots:launch.skillSnapshots,taskDefinition:definition};
         report.draft = draft;
         const content = window.buildSessionReportContent({report,draft,definition,launch,phase:'complete',project:draft.project});
-        report.publishedReport = {...content,revision:launch.runId,date:report.updatedAt,type:report.type,
+        const previous=report.publishedReport;
+        const qualityStartedAt=previous?.revision===launch.runId ? previous.qualityStartedAt || previous.date || report.updatedAt : report.updatedAt;
+        report.publishedReport = {...content,revision:launch.runId,date:report.updatedAt,qualityStartedAt,type:report.type,
           history:timeline(report,state),sourceDetails:[...filesFor(report), ...(definition.outlineSettings?.files || [])].map(file=>({title:file.name,text:file.text || ''}))};
         report.generated = true;
         report.notified = true;
@@ -459,7 +461,7 @@
     try { return decodeURIComponent(hash.slice(prefix.length)); } catch { return null; }
   }
   function readRoute(hash) {
-    const match = /^#\/(clarification|generating|report|history|session|compose|project)\/([^/]+)$/.exec(hash);
+    const match = /^#\/(clarification|generating|report|graph|review|history|session|compose|project)\/([^/]+)$/.exec(hash);
     if (!match) return null;
     try { return {kind:match[1], id:decodeURIComponent(match[2])}; } catch { return null; }
   }
@@ -483,18 +485,28 @@
     return true;
   }
   function returnToSession(id) { return openSession(id); }
+  function showGraph(id) {
+    return getReport(id) ? navigate('graph',id) : false;
+  }
+  function reviewFinished(report) {
+    return window.QualityCycle.delivered(window.QualityCycle.connect(report,report.sessionId,report.html).get());
+  }
+  function showReview(id) { return navigate('review',id); }
   function showReport(id) {
-    return getReport(id) ? navigate('report',id) : false;
+    const report=getReport(id);
+    return report ? navigate(reviewFinished(report)?'report':'review',id) : false;
   }
   function openSession(id) {
     finishElapsed(id);
     const kind=sessionView(id);
+    if (kind==='report') return showReport(id);
     return kind ? navigate(kind,id) : false;
   }
   function openProject(id) { return navigate('project',id); }
-  function embeddedUrl(id) {
+  function embeddedUrl(id,kind) {
     const url=new URL(detail);
     url.searchParams.set('session',id); url.searchParams.set('embedded','1');
+    if (kind==='graph') url.searchParams.set('view','graph');
     return url.href;
   }
   function again(id) {
@@ -505,5 +517,5 @@
     sessionStorage.removeItem('gkx-writing-prototype:clarification-launch');
     return navigate('compose',id);
   }
-  window.sessionReports = {normalizeWorkspace,resumeGeneration:scheduleClock,setGenerationPaused,changeQueue,holdQueue,begin,save,cancelOutline,restore,visualizationSnapshot,getReport,generationFor,launchFor,openSession,returnToSession,showReport,again,openProject,embeddedUrl,readRoute,hashFor,sessionView,routeId,sessionHash,writingLocked,finishedWriting,sidebarStatus,markStatusRead,sameRequest,historyFor:timeline};
+  window.sessionReports = {normalizeWorkspace,resumeGeneration:scheduleClock,setGenerationPaused,changeQueue,holdQueue,begin,save,cancelOutline,restore,visualizationSnapshot,getReport,generationFor,launchFor,openSession,returnToSession,showReport,showGraph,showReview,reviewFinished,again,openProject,embeddedUrl,readRoute,hashFor,sessionView,routeId,sessionHash,writingLocked,finishedWriting,sidebarStatus,markStatusRead,sameRequest,historyFor:timeline};
 })();

@@ -26,7 +26,7 @@
 .writing-scroll-content:has(>.workbench-pane-bar) { height:100%; min-height:0; padding:0; display:grid; grid-template-rows:54px minmax(0,1fr); }
 .writing-scroll-content[data-workflow-active=true]>.workbench-pane-bar + .home-workflow-slot { min-height:0; }
 .workbench-session-pane { height:100%; min-height:0; display:grid; grid-template-rows:minmax(0,1fr); overflow:hidden; color:#1d2939; font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
-.workbench-pane-bar { display:flex; align-items:center; gap:16px; min-width:0; padding:0 16px; border-bottom:1px solid #edf0f5; font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; color:#657287; }
+.workbench-pane-bar { display:flex; align-items:center; gap:16px; min-width:0; padding:0 16px; border-bottom:1px solid #edf0f5; font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; color:#657287; }
 .workbench-pane-bar [aria-controls="writing-project-panel"] { position:relative; inset:auto; flex:none; margin:0; }
 .workbench-report-frame { display:block; width:100%; height:100%; min-height:0; border:0; background:white; }
 .workbench-session-empty { padding:36px; color:#657287; }
@@ -44,7 +44,7 @@
 /* Generation uses the outline page header and keeps each transcript independently scrollable. */
 .generation-stage > .generation-workspace {
   display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
   height: 100%;
   min-width: 0;
   color: #1d2129;
@@ -52,6 +52,16 @@
   line-height: 1.55;
 }
 .generation-workspace[data-process="true"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.generation-workspace > .generation-column { grid-area:1 / 1; }
+.generation-workspace > .generation-process { grid-area:1 / 2; }
+.generation-workspace > .generation-input { grid-area:2 / 1; }
+.generation-workspace[data-process="true"] > .generation-column { grid-row:1 / span 2; }
+.generation-workspace[data-process="true"] > .generation-input {
+  grid-column:2;
+  width:100%;
+  border-inline-start:1px solid #d8dce3;
+  padding-inline:clamp(18px,2vw,40px);
+}
 .generation-workspace *, .generation-workspace *::before, .generation-workspace *::after { box-sizing: border-box; }
 .generation-thread, .generation-process {
   min-width: 0;
@@ -132,7 +142,7 @@
 }
 .generation-workspace details[open] > summary > .generation-caret { margin-top: 3px; transform: rotate(225deg); }
 .generation-plan { margin-top: 26px; }
-.generation-progress-count { margin-left: auto; color: #596579; font-variant-numeric: tabular-nums; font-size: 13px; }
+.generation-progress-count { margin-left: auto; color: #596579; font-variant-numeric: tabular-nums; font-size: 12px; }
 .generation-chapters { list-style: none; margin: 0; padding: 5px 15px; }
 .generation-chapters li {
   position: relative;
@@ -142,7 +152,7 @@
   gap: 8px;
   min-height: 30px;
   padding-block: 5px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .generation-chapters li:not(:last-child)::before {
   content: "";
@@ -154,7 +164,7 @@
   background: #dfe3ea;
 }
 .generation-chapters li[data-state="done"]::before { background: #0ab446; }
-.generation-chapters small { padding-top: 1px; color: #788396; font-size: 11px; }
+.generation-chapters small { padding-top: 1px; color: #788396; font-size: 12px; }
 .generation-dot {
   position: relative;
   display: grid;
@@ -250,8 +260,8 @@
 }
 .generation-activity[data-current="true"] .generation-activity-state { color: #2363eb; }
 .generation-activity-title { min-width: 0; overflow-wrap: anywhere; font-weight: 550; }
-.generation-activity-body { margin: 0 0 6px 7px; font-size: 13px; }
-.generation-executing { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; color: #687487; font-size: 13px; }
+.generation-activity-body { margin: 0 0 6px 7px; font-size: 12px; }
+.generation-executing { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; color: #687487; font-size: 12px; }
 .generation-executing::before {
   content: "";
   flex: none;
