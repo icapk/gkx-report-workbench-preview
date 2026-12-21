@@ -58,7 +58,7 @@
   }
   async function pptx(projection,filename) {
     if(!projection.slides.length)throw Error('当前正文没有可导出的汇报内容。');
-    const Pptx=await window.reportActions.loadLibrary('pptxgen-4.0.1.js','PptxGenJS');
+    const Pptx=await window.reportActions.loadLibrary('pptxgen.bundle.js','PptxGenJS');
     const deck=new Pptx();deck.layout='LAYOUT_WIDE';deck.author='报告工作台';deck.subject='汇报提纲';deck.title=projection.title;
     deck.theme={headFontFace:'Microsoft YaHei',bodyFontFace:'Microsoft YaHei',lang:'zh-CN'};
     for(const [index,record] of projection.slides.entries()){

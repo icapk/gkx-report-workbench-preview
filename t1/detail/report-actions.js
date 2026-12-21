@@ -451,7 +451,7 @@
     const selection=getSelection();
     if(!selection?.rangeCount || selection.isCollapsed) return;
     const range=selection.getRangeAt(0);
-    const owner=range.startContainer.parentElement?.closest('.fmt-slide [contenteditable],.fmt-brief')||editor;
+    const owner=range.startContainer.parentElement?.closest('.fmt-slide [contenteditable]')||editor;
     if(!owner.contains(range.startContainer)||!owner.contains(range.endContainer)||!selection.toString().trim())return;
     selectedRange=range.cloneRange();
     const box=range.getBoundingClientRect(); selectionBar=node('div','ra-selection'); selectionBar.setAttribute('aria-label','选中文字操作');
@@ -519,38 +519,6 @@
       formatDrafts.set(storagePrefix+key,value);
       try{write(key,value);}catch{notify('当前修改仅在本页保留，请及时下载');}
     }
-    const label={ppt:'PPT',html:'HTML',brief:'领导汇报版'}[kind];
-    const snapshot=()=>formatDrafts.get(storagePrefix+key)??read(key,null);
-    const history=()=>read(key+':history',[{name:'原始版本',date:created,data:null}]);
-    function create(){
-      const records=history(),name='V'+records.length;
-      records.push({name,date:Date.now(),data:snapshot()});
-      try{write(key+':history',records);notify(label+' 已创建版本 '+name);}
-      catch{notify('本地存储不足，未能创建版本');}
-    }
-    function manage(){
-      modal(label+' · 版本管理');
-      for(const record of history().reverse()){
-        const row=node('div','ra-version-row'),info=node('div');
-        info.append(node('b','',record.name),node('small','',timeLabel(record.date)));
-        const actions=node('div','ra-row-actions');
-        actions.append(button('预览',()=>{
-          modal(label+' · '+record.name,{wide:true});
-          const view=node('div','fmt-history'),tools=node('div');
-          buildFormat(kind,view,tools,record.data);
-          view.querySelectorAll('[contenteditable]').forEach(x=>x.contentEditable='false');
-          body.append(tools,view);footer.append(button('返回版本管理',manage));
-        },'ra-link'),button('恢复',()=>{
-          modal('恢复版本');
-          body.append(node('p','','将当前'+label+'替换为「'+record.name+'」，未保存为版本的修改将被覆盖。'));
-          footer.append(button('取消',manage),button('确认恢复',()=>{
-            persist(record.data);dismiss();presentation(kind);notify('已恢复 '+record.name);
-          },'ra-primary'));
-        },'ra-link'));
-        row.append(info,actions);body.append(row);
-      }
-    }
-    if(!historical)bar.append(button('新建版本',create),button('版本管理',manage));
     const groups=reportSections();
     if(!groups.length && kind!=='html')throw Error('请先补充报告正文');
     const demo=sessionId==='t1-demo';
@@ -592,7 +560,9 @@
         el.classList.toggle('fmt-cover',n===0);
         if(!n){
           el.replaceChildren(node('span','fmt-cover-badge',demoMarks?'智能汇报 · 示意稿':'智能汇报'),node('span','fmt-cover-line'));
-          el.append(node('h2','',slides[n].heading),node('div','fmt-cover-meta',coverMeta));
+          const sky=node('div','fmt-cover-sky');
+          for(let k=0;k<14;k++)sky.append(document.createElement('i'));
+          el.append(node('h2','',slides[n].heading),node('div','fmt-cover-meta',coverMeta),sky);
         }else{
           const points=node('div','fmt-points');
           slides[n].lines.forEach(line=>points.append(node('p','',line)));
@@ -601,7 +571,7 @@
         }
         if(demoMarks && (n===0 || /[0-9]/.test(slides[n].heading+slides[n].lines.join(' '))))
           el.append(node('span','fmt-demo-tag','示意数据'));
-        if(el===page)el.querySelectorAll('h2,.fmt-points p').forEach((field,j)=>{
+        if(el===page)el.querySelectorAll('h2,p').forEach((field,j)=>{
           field.setAttribute('contenteditable','plaintext-only');
           field.setAttribute('aria-label',j?'编辑正文 '+j:'编辑幻灯片标题');
           field.oninput=()=>{
@@ -655,9 +625,8 @@
             slide.addShape(deck.ShapeType.line,{x:.9,y:2.32,w:11.5,h:0,line:{color:'22D3EE',width:1}});
             lines.forEach((line,j)=>{
               const unit=4.6/lines.length;
-              slide.addShape(deck.ShapeType.roundRect,{x:1,y:2.58+j*unit,w:11.15,h:.68,rectRadius:.1,fill:{color:'22D3EE',transparency:92},line:{color:'22D3EE',transparency:82}});
-              text(String(j+1).padStart(2,'0'),{x:1.18,y:2.58+j*unit,w:.55,h:.68,fontSize:13,color:'22D3EE',bold:true});
-              text(line,{x:1.82,y:2.58+j*unit,w:10.1,h:.68,fontSize:16,color:'E2E8F0',lineSpacing:26});
+              slide.addShape(deck.ShapeType.rect,{x:1,y:2.58+j*unit+unit/2-.06,w:.12,h:.12,fill:{color:'22D3EE'},line:{transparency:100}});
+              text(line,{x:1.35,y:2.58+j*unit,w:10.6,h:.68,fontSize:16,color:'E2E8F0',lineSpacing:26});
             });
           }else{
             slide.addShape(deck.ShapeType.rect,{x:0,y:0,w:13.33,h:7.5,fill:{color:'0D1F3C',transparency:45},line:{transparency:100}});
@@ -670,49 +639,16 @@
             text('基于报告内容自动生成',{x:.9,y:5.18,w:6.4,h:.4,fontSize:16,color:'E2E8F0'});
             text(reportDate+' · 共 '+slides.length+' 页',{x:.9,y:5.62,w:6.4,h:.35,fontSize:12,color:'94A3B8'});
             slide.addShape(deck.ShapeType.line,{x:.9,y:6.42,w:4.4,h:0,line:{color:'22D3EE',width:1}});
+            for(let k=0;k<14;k++){
+              const w=.58, h=.22+((k*7)%5)*.17;
+              slide.addShape(deck.ShapeType.rect,{x:.55+k*.62,y:7.3-h,w,h,fill:{color:'22D3EE',transparency:82},line:{color:'22D3EE',transparency:55}});
+            }
           }
           if(demoMarks && (idx===0 || /[0-9]/.test(heading+lines.join(' ')))) slide.addText('示意数据',{x:11.65,y:6.78,w:1.25,h:.3,fontSize:10,color:'F59E0B',bold:true,fontFace:'Microsoft YaHei',fit:'shrink',margin:0});
           text((idx+1)+' / '+slides.length,{x:11.8,y:6.92,w:.85,h:.25,fontSize:10,color:'94A3B8',align:'right'});
         });
         download(await deck.write({outputType:'blob'}),title+'.pptx');
       };
-    }else if(kind==='brief'){
-      const sheet=node('article','ra-preview fmt-brief');
-      sheet.append(node('h1','',title),node('small','','领导汇报版 · 原文摘录'));
-      if(demo){
-        sheet.lastChild.textContent='领导汇报版 · 模拟决策材料 · 以下数值均为演示假设';
-        for(const [name,text] of [
-          ['一、提请审议','建议批准六周验证计划，优先验证医疗急送的全程时效，同步采集园区真实订单。请指定一名跨部门负责人，协调院区、园区和运营方。本轮暂不采购设备，不承诺常态运营。'],
-          ['二、医疗急送优先的依据','按地面配送 45 分钟、飞行 12 分钟、交接 15 分钟测算，每次可节省 18 分钟。若交接增至 25 分钟，优势将缩至 8 分钟。应以请求至签收的全程数据验收，重点压缩取送、复核与签收等待。'],
-          ['三、园区扩点需要满足的条件','假设每日固定费用 1,200 元、每票变动费用 8 元，地面每票 20 元，日均 100 单才持平。60 单时每票多支出 8 元，150 单时每票节省 4 元。请园区先核实可承接订单，并将返程和异常转运计入成本。'],
-          ['四、风险与暂停条件','验证阶段仅用模拟件，保留地面配送。许可条件不满足、交接记录缺失或温控异常时立即暂停。若连续两周时效改善不足 15 分钟，先核查交接和调度，再决定是否继续。'],
-          ['五、六周后的决策依据','前两周核实合规条件并建立地面基线，中间两周开展同路段、同时段配对测试，最后两周复核成本与时效。第六周提交逐单记录、异常台账、成本复核表及继续、调整或终止建议，由主管部门决定是否扩点。']
-        ])sheet.append(node('h2','',name),node('p','',text));
-      }else{
-      const pools=[[],[],[]];
-      for(const {heading,lines} of groups){
-        if(/参考文献|数据来源与/.test(heading))continue;
-
-        const index=/建议|措施|行动|对策|提请决策/.test(heading)?2:/风险|挑战|问题/.test(heading)?1:0;
-        const excerpt=lines.join(' ').slice(0,230)+(lines.join(' ').length>230?'…':'');
-        const item={heading,excerpt};
-        if(/结论|摘要|核心观点/.test(heading))pools[index].unshift(item);
-        else pools[index].push(item);
-      }
-      pools.forEach((items,i)=>{
-        if(!items.length)return;
-        sheet.append(node('h2','',['核心要点','风险与挑战','行动建议与待决事项'][i]));
-        for(const {heading,excerpt} of items.slice(0,i?3:5)){
-          const p=node('p');if(heading!==title)p.append(node('strong','',heading+'　'));
-          p.append(excerpt);sheet.append(p);
-        }
-      });
-      }
-      if(typeof draft==='string')sheet.innerHTML=sanitiseHTML(draft);
-      sheet.setAttribute('contenteditable','true');
-      sheet.setAttribute('aria-label','编辑领导汇报版');
-      sheet.oninput=()=>persist(sheet.innerHTML);
-      pane.append(sheet);save=()=>makeWord(sheet.innerHTML,title+'-领导汇报版');
     }else{
       const paper=exportRoot(editor.innerHTML);paper.remove();paper.classList.remove('ra-export');
       paper.classList.add('fmt-web','fmt-web-tech');
@@ -722,25 +658,6 @@
       if(config.title)header.textContent=config.title;
       if(config.compact)paper.classList.add('web-compact');
       if(config.color==='青绿')paper.classList.add('web-green');
-      if(!historical)bar.prepend(button('✦ AI 修改',()=>{
-        modal('AI 修改 HTML');
-        const field=node('textarea','ra-field');
-        field.placeholder='例如：切换为青绿主题，精简正文';
-        body.append(node('p','ra-hint','本地演示 · 修改整页，不需要选中文字。可组合下列指令，或输入“标题改为：新标题”。'),field);
-        for(const option of ['精简正文','完整正文','青绿主题','蓝色主题']){
-          body.append(button(option,()=>{field.value+=(field.value?'，':'')+option;}));
-        }
-        footer.append(button('取消',dismiss),button('应用修改',()=>{
-          const text=field.value.trim(),name=text.match(/标题改为[：:]\s*(.+)/);
-          if(!name&&!/精简|完整|青绿|蓝色/.test(text)){field.placeholder='请选择支持的指令';body.append(node('p','ra-hint','请使用上方示例指令。'));return;}
-          const next={...config};
-          if(name)next.title=name[1];
-          if(/精简|完整/.test(text))next.compact=text.includes('精简');
-          if(/青绿|蓝色/.test(text))next.color=text.includes('青绿')?'青绿':'蓝色';
-          persist(next);dismiss();presentation('html');
-        },'ra-primary'));field.focus();
-      },'ra-link'));
-
       const controls=node('div','web-controls');
       const search=node('input');search.type='search';search.placeholder='搜索章节或正文';search.setAttribute('aria-label',search.placeholder);
       controls.append(search,node('button','','全部收起'),node('small'));
@@ -783,13 +700,6 @@
       if(demoMarks)hero.append(node('span','fmt-demo-tag','示意数据'));
       hero.append(node('small','web-kicker','智能报告 · HTML 交互稿'),paper.querySelector('h1'),heroMeta);
       paper.prepend(hero);
-      const screen=button('⛶ 全屏展示',async()=>{
-        if(document.fullscreenElement){await document.exitFullscreen();return;}
-        try{await paper.requestFullscreen();}
-        catch{paper.classList.toggle('web-max');screen.textContent=paper.classList.contains('web-max')?'退出全屏':'⛶ 全屏展示';}
-      },'web-screen');
-      paper.onfullscreenchange=()=>{screen.textContent=document.fullscreenElement?'退出全屏':'⛶ 全屏展示';};
-      hero.append(screen);
       function interact(root){
         const input=root.querySelector('.web-controls input'),btn=root.querySelector('.web-controls > button');
         const items=[...root.querySelectorAll('.web-chapters > details')];
@@ -847,7 +757,7 @@
       interact(paper);
         paper.querySelectorAll('img').forEach(img=>img.src=img.src);
         save=async()=>{
-          const copy=paper.cloneNode(true);copy.querySelector('.web-screen').remove();copy.classList.remove('web-max');
+          const copy=paper.cloneNode(true);copy.querySelector('.web-screen')?.remove();copy.classList.remove('web-max');
           const [css,runtimeCss,runtimeJs]=await Promise.all(['report-actions.css','html-runtime.css','html-runtime.js'].map((file,i)=>{
             const url=new URL(file,i?libraryBase:new URL('../',libraryBase)).href;
             return fetch(url).then(r=>{if(!r.ok)throw Error('HTML 样式组件读取失败');return r.text()});
@@ -872,7 +782,7 @@
     const content=node('div'), tools=node('div');
     if(!word){
       const save=buildFormat(kind,content,tools);
-      const btn=button('下载 '+({ppt:'PPT',html:'HTML',brief:'汇报版 Word'}[kind]),async()=>{
+      const btn=button('下载 '+({ppt:'PPT',html:'HTML'}[kind]),async()=>{
         btn.disabled=true;
         try{await save();}catch(e){notify(e.message||'下载失败，请重试');}
         finally{btn.disabled=false;}
@@ -900,7 +810,7 @@
   function downloadMenu(anchor) {
     if(menu){removeMenu();return;}
     menu=node('div','ra-menu');menu.setAttribute('role','menu');
-    for(const [label,key] of [['Word 文档（.docx）','docx'],['PPT 演示','ppt'],['HTML 网页','html'],['领导汇报版','brief'],['PDF 文档（.pdf）','pdf']]){
+    for(const [label,key] of [['Word 文档（.docx）','docx'],['PPT 演示','ppt'],['HTML 网页','html'],['PDF 文档（.pdf）','pdf']]){
       const b=button(label,()=>{removeMenu();run(key,anchor);},'ra-menu-item'); b.setAttribute('role','menuitem');menu.append(b);
     }
     document.body.append(menu);
@@ -915,7 +825,7 @@
       switch(action){
         case 'copy':return await copyReport();
         case 'download':return downloadMenu(anchor);
-        case 'ppt':case 'html':case 'brief':return await buildFormat(action,node('div'),node('div'))();
+        case 'ppt':case 'html':return await buildFormat(action,node('div'),node('div'))();
         case 'docx':return await makeWord(...editorExport());
         case 'pdf':return await makePDF();
         case 'new-version':return saveVersion();

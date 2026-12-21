@@ -6,12 +6,12 @@
   <title>报告详情 · 智能创作报告</title>
   <link rel="icon" href="../assets/portal-brand.png">
   <link rel="stylesheet" href="layout.css?v=t1ui20261218">
-  <link rel="stylesheet" href="report-actions.css?v=t1ui20261218">
+  <link rel="stylesheet" href="report-actions.css?v=t1ui20261220d">
   <link rel="stylesheet" href="vendor/arco-review.css?v=t1ui20261218">
   <link id="writing-graph-style" rel="stylesheet" href="../agent-visualization/view.css?v=t1ui20261218" media="not all">
   <link rel="stylesheet" href="quality-network.css?v=t1ui20261218">
   <link rel="stylesheet" href="quality-review.css?v=t1ui20261218">
-  <link rel="stylesheet" href="report-workbench.css?v=t1ui20261218">
+  <link rel="stylesheet" href="report-workbench.css?v=t1ui20261220v">
   <script defer src="quality-cycle.js?v=t1ui20261218"></script>
   <script defer src="quality-review-data.js?v=t1ui20261218"></script>
   <script defer src="quality-archive.js?v=t1ui20261218"></script>
@@ -19,14 +19,14 @@
   <script defer src="quality-supplement.js?v=t1ui20261218"></script>
   <script defer src="vendor/arco-review.js?v=t1ui20261218"></script>
   <script defer src="quality-review.js?v=t1ui20261218"></script>
-  <script defer src="report-actions.js?v=t1ui20261218"></script>
+  <script defer src="report-actions.js?v=t1ui20261220v"></script>
   <script defer src="report-perspectives.js?v=t1ui20261218"></script>
-  <script defer src="report-view-export.js?v=t1ui20261218"></script>
-  <script defer src="report-workbench.js?v=t1ui20261218"></script>
+  <script defer src="report-view-export.js?v=t1ui20261220v"></script>
+  <script defer src="report-workbench.js?v=t1ui20261220v"></script>
   <script defer src="../assets/report-hover-icon.js?v=t1ui20261218"></script>
   <script defer src="../agent-visualization/network.js?v=t1ui20261218"></script>
-  <script defer src="workspace.js?v=t1ui20261218"></script>
-  <link rel="stylesheet" href="t1-formats.css?v=t1ui20261218">
+  <script defer src="workspace.js?v=t1ui20261220b"></script>
+  <link rel="stylesheet" href="t1-formats.css?v=t1ui20261220v">
 </head>
 <body>
   <main class="workspace" data-highlights="on">
@@ -44,7 +44,6 @@
           <button type="button" class="rw-format-tab" role="tab" aria-selected="true" data-format="word">Word</button>
           <button type="button" class="rw-format-tab" role="tab" aria-selected="false" data-format="ppt">PPT</button>
           <button type="button" class="rw-format-tab" role="tab" aria-selected="false" data-format="html">HTML</button>
-          <button type="button" class="rw-format-tab" role="tab" aria-selected="false" data-format="brief">领导汇报版</button>
         </div>
         <span id="report-graph-nav" class="qa-arco" hidden></span>
       </div>
@@ -62,8 +61,6 @@
           <div id="rw-perspective-menu" class="rw-menu" role="menu" hidden>
             <button type="button" class="rw-menu-item" role="menuitemradio" aria-checked="true" data-perspective="full">全文编辑<small>可改写</small></button>
             <button type="button" class="rw-menu-item" role="menuitemradio" aria-checked="false" data-perspective="brief">决策简报<small>高层速览</small></button>
-            <button type="button" class="rw-menu-item" role="menuitemradio" aria-checked="false" data-perspective="research">研究版<small>完整论据</small></button>
-            <button type="button" class="rw-menu-item" role="menuitemradio" aria-checked="false" data-perspective="slides">PPT 提纲<small>演示分页</small></button>
           </div>
         </div>
         <span class="rw-bar-sep" aria-hidden="true"></span>
@@ -82,8 +79,7 @@
             <button type="button" class="rw-menu-item" role="menuitem" data-version-action="versions">版本管理</button>
             <div class="rw-menu-sep"></div>
             <button type="button" class="rw-menu-item" role="menuitem" data-version-action="copy">复制全文</button>
-            <button type="button" class="rw-menu-item" role="menuitem" data-version-action="download">导出文档（Word / PDF）</button>
-            <button type="button" class="rw-menu-item" role="menuitem" data-version-action="html">下载离线网页（.html）</button>
+            <button type="button" class="rw-menu-item" role="menuitem" data-version-action="download">导出</button>
             <button type="button" class="rw-menu-item" role="menuitem" data-version-action="knowledge">保存至知识库</button>
           </div>
         </div>

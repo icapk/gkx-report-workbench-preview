@@ -5,7 +5,7 @@
 <script defer src="report-actions.js"></script></head>
 <body><main class="document-pane" id="document-pane">
 <div id="format-switch" role="group" aria-label="报告呈现方式">
-<button data-format="word">Word</button><button data-format="ppt">PPT</button><button data-format="html">HTML</button><button data-format="brief">领导汇报版</button></div>
+<button data-format="word">Word</button><button data-format="ppt">PPT</button><button data-format="html">HTML</button></div>
 <div class="tool-row"><div id="report-tools"><button onclick="reportActions.run('docx')">下载 Word</button></div><div id="format-tools"></div></div>
 <div id="format-preview"></div><div id="reading-layout" class="reader"><article class="ra-preview fmt-web" id="editor">
 <h1>深圳低空物流示范场景研究</h1>
@@ -37,6 +37,6 @@ addEventListener('DOMContentLoaded',()=>{
  const editor=document.querySelector('#editor');
  reportActions.init({editor,title:editor.querySelector('h1').textContent,sessionId:'t1-demo'});
  const key=location.hash.slice(1);
- document.querySelector('[data-format="'+(['brief','html','word'].includes(key)?key:'ppt')+'"]').click();
+ document.querySelector('[data-format="'+(['html','word'].includes(key)?key:'ppt')+'"]').click();
 });
 </script></body></html>

@@ -3,9 +3,7 @@
   'use strict';
   const modes = [
     {id:'full', label:'全文编辑', download:'正文'},
-    {id:'brief', label:'决策简报', download:'简报'},
-    {id:'research', label:'研究版', download:'研究版'},
-    {id:'slides', label:'PPT 提纲', download:'提纲'}
+    {id:'brief', label:'决策简报', download:'简报'}
   ];
   const viewFor = id => modes.find(view=>view.id===id);
   const node = (tag,cls,text)=>{
@@ -86,13 +84,6 @@
         section('action','下一步行动',steps.slice(0,3));
       }
       section('limits','决策前还要确认',remaining.length?remaining:take(m.gaps,3));
-    } else if(mode==='research'){
-      section('scope','研究问题与范围',[[goal,'研究问题'],[scope,'分析范围'],[m.meta['目标读者']||m.meta['目标受众'],'使用对象']]
-        .filter(([r])=>r).map(([r,label])=>({type:'field',label,text:r.text,record:r})));
-      section('method','分析口径与对照方法',take(m.methods,3));
-      section('data','原文图表',m.tables.map(t=>({type:'table',rows:t.rows,record:t})));
-      section('claims','判断与证据出处',unique(m.judgments.filter(r=>r.trail.some(t=>/结论|摘要|判断|建议/.test(t))).concat(m.judgments.slice(0,1))).slice(0,4).map(r=>({type:'claim',text:r.text,record:r,refs:r.refs||[]})));
-      section('limits','证据缺口与审查意见',[...take(m.gaps,2),...remaining]);
     }
     const slides=[];
     const slide=(role,headline,rows,tableRows)=>{
@@ -122,7 +113,7 @@
       for(const [i,s] of slides.entries())section('slide',s.headline,[{type:'slide',index:i+1,slide:s}]);
     }
     if(!sections.length)section('body','正文要点',take(m.records,3));
-    return {mode,label:viewFor(mode).label,title:m.title,sections,slides,entries:m.entries,version:m.review.version};
+    return {mode,label:viewFor(mode)?.label || (mode==='slides' ? 'PPT 演示' : mode),title:m.title,sections,slides,entries:m.entries,version:m.review.version};
   }
   function renderProjection(doc,live,openSource) {
     const root=node('article','pv-article pv-'+doc.mode);root.append(node('h1','pv-title',doc.title));

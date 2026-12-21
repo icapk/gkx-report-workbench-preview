@@ -77,8 +77,33 @@
 
   let activeContent = editor;
   function renderToc(rootEl) {
-    if (rootEl) activeContent = rootEl;
+    if (rootEl && rootEl.nodeType === 1) activeContent = rootEl;
     clickedScrollTop = null;
+    if (Array.isArray(rootEl)) {
+      headings = [];
+      const buttons = rootEl.map(item => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.title = item.label;
+        b.textContent = item.label;
+        const depth = Number(item.depth ?? 0);
+        b.dataset.depth = String(depth);
+        b.style.setProperty('--toc-indent', (8 + depth * 14) + 'px');
+        b.addEventListener('click', () => {
+          if (compactToc.matches) {
+            setToc(false);
+            tocToggle.focus({preventScroll:true});
+          }
+          item.activate?.();
+          selectLink(b);
+        });
+        return b;
+      });
+      activeLink = null;
+      tocItems.replaceChildren(...buttons);
+      highlightSection();
+      return;
+    }
     headings = [...activeContent.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(el => el.textContent.trim());
     const first = headings[0];
     const hasTitle = first?.tagName === 'H1' && (first.textContent.trim() === report.title || activeContent.querySelectorAll('h1').length === 1);

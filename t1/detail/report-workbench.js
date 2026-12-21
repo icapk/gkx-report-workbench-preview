@@ -113,7 +113,7 @@
       if (event.key === 'Escape') { closeAllMenus(); hideFloatBar(); }
     });
 
-    // 4. 当前格式切换（Word / PPT / HTML）与当前视角切换（全文编辑 / 决策简报 / 研究版 / PPT 提纲）
+    // 4. 当前格式切换（Word / PPT / HTML）与当前视角切换（全文编辑 / 决策简报）
     let currentFormat = 'word';
     let currentPerspective = 'full';
     let currentProjection = null;
@@ -123,6 +123,157 @@
     const perspectiveLabel = document.getElementById('rw-perspective-label');
     const perspectiveMenu = document.getElementById('rw-perspective-menu');
     const engine = window.ReportPerspectives;
+
+    // 结构产物（PPT / 网页）：正文更新后保留旧版并标记过期，由用户一键同步
+    const formatSync = { ppt: { snapshot: '', stale: false, node: null, manualEdits: {}, pendingKeep: [] }, html: { snapshot: '', stale: false, node: null } };
+    function refreshSyncButtons() {
+      const btn = formatHost.querySelector('[data-fmt-sync]');
+      if (!btn || currentFormat === 'word') return;
+      const state = formatSync[currentFormat];
+      btn.classList.toggle('rw-sync-stale', !!state.stale);
+      btn.textContent = '一键更新';
+      btn.disabled = !state.stale;
+    }
+    editor.addEventListener('input', () => {
+      ['ppt', 'html'].forEach(fmt => {
+        if (editor.innerHTML !== formatSync[fmt].snapshot) formatSync[fmt].stale = true;
+      });
+      refreshSyncButtons();
+    });
+
+    function buildFormatNode(fmt) {
+      const state = formatSync[fmt];
+      state.node = fmt === 'ppt' ? buildPptDeck() : buildT1Format(fmt);
+      state.snapshot = editor.innerHTML;
+      state.stale = false;
+          state.node.querySelector('[data-fmt-sync]')?.addEventListener('click', event => {
+        const finishSync = keptCount => {
+          buildFormatNode(fmt);
+          formatHost.replaceChildren(state.node);
+          const tocTitle = document.querySelector('#toc .toc-heading strong');
+          if (tocTitle) tocTitle.textContent = ({ppt:'幻灯片页次',html:'网页目录'})[fmt];
+          if (fmt === 'html') {
+            const links = [...formatHost.querySelectorAll('.web-grid nav a')];
+            onTocRefresh?.(links.map(link => ({label: link.textContent.trim(), depth: 0, activate: () => link.click()})));
+          } else {
+            onTocRefresh?.(formatHost);
+          }
+          reader.scrollTop = 0;
+          refreshSyncButtons();
+          const kept = fmt === 'ppt' ? keptCount : 0;
+          window.reportActions?.notify('已按最新正文更新' + ({ ppt: ' PPT 演示稿', html: ' 网页交互稿' }[fmt] || '') + (kept ? '，保留 ' + kept + ' 页手工修改' : ''));
+        };
+        if (fmt !== 'ppt') { finishSync(); return; }
+        const manualCount = formatHost.querySelectorAll('.rw-slide[data-manual="1"]').length;
+        if (!manualCount) { finishSync(); return; }
+        const manualSlides = [...formatHost.querySelectorAll('.rw-slide[data-manual="1"]')].map(card => {
+          const idx = card.dataset.slideIdx;
+          const num = String(Number(idx) + 1).padStart(2, '0');
+          const title = card.querySelector('.rw-slide-title')?.textContent.trim();
+          return { idx, num, title: title || (Number(idx) === 0 ? '封面页' : '第 ' + num + ' 页') };
+        });
+        showSyncChoice(event.currentTarget, manualCount, manualSlides, keptList => {
+          const manual = {};
+          keptList.forEach(idx => {
+            const card = formatHost.querySelector('.rw-slide[data-slide-idx="' + idx + '"]');
+            if (!card) return;
+            manual[idx] = {
+              title: card.querySelector('.rw-slide-title')?.textContent.trim() || '',
+              bullets: [...card.querySelectorAll('.rw-slide-bullets li')].map(li => li.textContent.trim())
+            };
+          });
+          formatSync.ppt.manualEdits = manual;
+          formatSync.ppt.pendingKeep = [];
+          finishSync(keptList.length);
+        });
+      });
+    }
+
+    let syncChoicePop = null;
+    function closeSyncChoice() {
+      syncChoicePop?.remove(); syncChoicePop = null;
+      document.removeEventListener('pointerdown', onSyncChoiceDocPointer, true);
+    }
+    function onSyncChoiceDocPointer(e) {
+      if (syncChoicePop && !syncChoicePop.contains(e.target)) closeSyncChoice();
+    }
+    function showSyncChoice(anchor, count, slides, onChoice) {
+      closeSyncChoice();
+      const pending = new Set(formatSync.ppt.pendingKeep || []);
+      syncChoicePop = document.createElement('div');
+      syncChoicePop.className = 'rw-sync-pop';
+      syncChoicePop.innerHTML =
+        '<div class="rw-sync-card">' +
+          '<strong>同步更新</strong>' +
+          '<p>检测到 ' + count + ' 页含手工调整。可先定位查看，再选择保留的页面；确认后其余页面将更新为最新正文。</p>' +
+          '<div class="rw-sync-list-head">' +
+            '<span>含手工调整的页面</span>' +
+            '<button type="button" class="rw-sync-keep-all" data-role="keep-all">一键全部保留</button>' +
+          '</div>' +
+          '<div class="rw-sync-list">' +
+            slides.map(slide =>
+              '<div class="rw-sync-row' + (pending.has(slide.idx) ? ' kept' : '') + '" data-idx="' + slide.idx + '">' +
+                '<span class="rw-sync-page-num">' + slide.num + '</span>' +
+                '<div class="rw-sync-page-info"><b>' + slide.title + '</b><small>含手工调整' + (pending.has(slide.idx) ? ' · 将保留' : '') + '</small></div>' +
+                '<div class="rw-sync-page-actions">' +
+                  '<button type="button" class="rw-sync-mini" data-role="locate">定位</button>' +
+                  '<button type="button" class="rw-sync-mini rw-sync-keep" data-role="keep">' + (pending.has(slide.idx) ? '取消保留' : '保留') + '</button>' +
+                '</div>' +
+              '</div>'
+            ).join('') +
+          '</div>' +
+          '<div class="rw-sync-footer">' +
+            '<button type="button" class="rw-sync-all" data-role="all-update">全部更新</button>' +
+            '<button type="button" class="rw-sync-cancel" data-role="cancel">取消</button>' +
+            '<button type="button" class="rw-sync-confirm" data-role="confirm">确认更新</button>' +
+          '</div>' +
+        '</div>';
+      document.body.append(syncChoicePop);
+      document.addEventListener('pointerdown', onSyncChoiceDocPointer, true);
+      const keptIdx = () => [...syncChoicePop.querySelectorAll('.rw-sync-row.kept')].map(row => row.dataset.idx);
+      const syncKeepState = () => {
+        formatSync.ppt.pendingKeep = keptIdx();
+        syncChoicePop.querySelectorAll('.rw-sync-row').forEach(row => {
+          const kept = row.classList.contains('kept');
+          row.querySelector('.rw-sync-page-info small').textContent = '含手工调整' + (kept ? ' · 将保留' : '');
+          row.querySelector('[data-role="keep"]').textContent = kept ? '取消保留' : '保留';
+        });
+      };
+      const locateSlide = row => {
+        const card = formatHost.querySelector('.rw-slide[data-slide-idx="' + row.dataset.idx + '"]');
+        if (!card) return;
+        syncKeepState();
+        closeSyncChoice();
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('rw-slide-locate');
+        setTimeout(() => card.classList.remove('rw-slide-locate'), 2200);
+        const num = card.querySelector('.rw-slide-num')?.textContent || '';
+        window.reportActions?.notify('已定位到手工修改页 ' + num + '，可再次点击一键更新继续同步');
+      };
+      syncChoicePop.addEventListener('click', e => {
+        if (e.target === syncChoicePop) { closeSyncChoice(); return; }
+        const row = e.target.closest('.rw-sync-row');
+        const role = e.target.closest('[data-role]')?.dataset.role;
+        if (role === 'locate' && row) { locateSlide(row); return; }
+        if (role === 'keep' && row) { row.classList.toggle('kept'); syncKeepState(); return; }
+        if (role === 'keep-all') {
+          syncChoicePop.querySelectorAll('.rw-sync-row').forEach(el => el.classList.add('kept'));
+          syncKeepState();
+          return;
+        }
+        if (role === 'cancel') { closeSyncChoice(); return; }
+        if (role === 'all-update') {
+          syncChoicePop.querySelectorAll('.rw-sync-row').forEach(el => el.classList.remove('kept'));
+          syncKeepState();
+          return;
+        }
+        if (role === 'confirm') {
+          const kept = keptIdx();
+          closeSyncChoice();
+          onChoice(kept);
+        }
+      });
+    }
 
     function openSourceBlock(el) {
       if (currentFormat !== 'word') switchFormat('word');
@@ -135,6 +286,136 @@
       }
     }
 
+    function buildPptDeck() {
+      const m = engine ? engine.collect(editor, report, entries, cycle) : null;
+      const proj = engine && m ? engine.makeProjection('slides', m) : null;
+      const title = editor.querySelector('h1')?.textContent.trim() || report.title || '研究报告';
+      const slides = proj?.slides?.length ? proj.slides : [{ role: '汇报议题', headline: title, bullets: [] }];
+      const total = slides.length;
+      const wrap = document.createElement('div');
+      wrap.className = 'rw-ppt-deck';
+
+      const bar = document.createElement('div');
+      bar.className = 'rw-format-bar';
+      bar.innerHTML =
+        '<span class="rw-format-meta">PPT 演示视图 · 共 <strong>' + total + '</strong> 页（16:9）</span>' +
+        '<button type="button" class="rw-format-action rw-sync-btn" data-fmt-sync>一键更新</button>';
+      wrap.append(bar);
+
+      const deck = document.createElement('div');
+      deck.className = 'rw-ppt-deck';
+
+      const markSlideManual = card => {
+        card.dataset.manual = '1';
+        if (!card.querySelector('.rw-slide-manual')) {
+          const chip = document.createElement('span');
+          chip.className = 'rw-slide-manual';
+          chip.textContent = '已手工调整';
+          const head = card.querySelector('.rw-slide-head');
+          const pageNo = head?.querySelector('.rw-slide-num');
+          if (head && pageNo) head.insertBefore(chip, pageNo);
+          else head?.append(chip);
+        }
+      };
+      const bindTextEditing = el => {
+        el.contentEditable = 'true';
+        el.setAttribute('spellcheck', 'false');
+        el.addEventListener('input', () => markSlideManual(el.closest('.rw-slide')));
+        el.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+      };
+
+      slides.forEach((slide, idx) => {
+        const num = String(idx + 1).padStart(2, '0');
+        const tot = String(total).padStart(2, '0');
+        const card = document.createElement('section');
+        card.className = 'rw-slide' + (idx === 0 ? ' rw-slide-cover' : '');
+        card.dataset.slideIdx = String(idx);
+
+        const head = document.createElement('div');
+        head.className = 'rw-slide-head';
+        const badge = document.createElement('span');
+        badge.className = 'rw-slide-role';
+        badge.textContent = slide.role || ('第 ' + (idx + 1) + ' 页');
+        const pageNo = document.createElement('span');
+        pageNo.className = 'rw-slide-num';
+        pageNo.textContent = num + ' / ' + tot;
+        head.append(badge, pageNo);
+
+        const h2 = document.createElement('h2');
+        h2.className = 'rw-slide-title';
+        h2.textContent = slide.headline || title;
+        bindTextEditing(h2);
+
+        const body = document.createElement('div');
+        body.className = 'rw-slide-body';
+        if (slide.bullets?.length) {
+          const ul = document.createElement('ul');
+          ul.className = 'rw-slide-bullets';
+          slide.bullets.forEach(b => {
+            const li = document.createElement('li');
+            li.textContent = typeof b === 'string' ? b : b.text;
+            bindTextEditing(li);
+            ul.append(li);
+          });
+          body.append(ul);
+        }
+        if (slide.table?.length) {
+          const tableWrap = document.createElement('div');
+          tableWrap.className = 'pv-table-wrap';
+          const tbl = document.createElement('table');
+          tbl.className = 'pv-table';
+          slide.table.forEach((row, rIdx) => {
+            const tr = document.createElement('tr');
+            row.forEach(cell => {
+              const td = document.createElement(rIdx === 0 ? 'th' : 'td');
+              td.textContent = cell;
+              tr.append(td);
+            });
+            tbl.append(tr);
+          });
+          tableWrap.append(tbl);
+          body.append(tableWrap);
+        }
+
+        const foot = document.createElement('div');
+        foot.className = 'rw-slide-foot';
+        const brand = document.createElement('span');
+        brand.textContent = '战略咨询 · 智能创作报告';
+        foot.append(brand);
+        const originEl = slide.origin?.el || slide.bullets?.[0]?.record?.el;
+        if (originEl) {
+          const jump = document.createElement('button');
+          jump.type = 'button';
+          jump.className = 'rw-slide-jump';
+          jump.textContent = '定位 Word 原文 →';
+          jump.addEventListener('click', () => openSourceBlock(originEl));
+          foot.append(jump);
+        }
+
+        card.append(head, h2, body, foot);
+        deck.append(card);
+
+      });
+
+      wrap.append(deck);
+      // 应用保留的手工调整（按页序号覆盖标题与要点）
+      const manualEdits = formatSync.ppt.manualEdits || {};
+      Object.entries(manualEdits).forEach(([idxStr, edit]) => {
+        const card = deck.querySelector('.rw-slide[data-slide-idx="' + idxStr + '"]');
+        if (!card) return;
+        if (edit.title && card.querySelector('.rw-slide-title')) card.querySelector('.rw-slide-title').textContent = edit.title;
+        const lis = card.querySelectorAll('.rw-slide-bullets li');
+        (edit.bullets || []).forEach((text, j) => { if (lis[j]) lis[j].textContent = text; });
+        markSlideManual(card);
+      });
+      wrap.addEventListener('paste', e => {
+        e.preventDefault();
+        const text = e.clipboardData?.getData('text/plain');
+        if (text) document.execCommand('insertText', false, text);
+      });
+      return wrap;
+    }
+
     function buildT1Format(kind) {
       const wrap=document.createElement('div');
       wrap.className='t1-format-workspace';
@@ -143,19 +424,52 @@
       const pane=document.createElement('div');
       pane.className='t1-format-preview';
       const save=window.reportActions.renderFormat(kind,pane,tools);
-      const download=document.createElement('button');
-      download.type='button';download.className='rw-format-action';
-      download.textContent=({ppt:'下载 PPT',html:'下载 HTML',brief:'下载汇报版 Word'})[kind];
-      download.addEventListener('click',async()=>{
-        download.disabled=true;
-        try{await save();}catch(error){window.reportActions.notify(error.message||'下载失败，请重试');}
-        finally{download.disabled=false;}
-      });
-      tools.append(download);wrap.append(tools,pane);return wrap;
+      const sync=document.createElement('button');
+      sync.type='button';sync.className='rw-format-action rw-sync-btn';sync.dataset.fmtSync='';
+      sync.textContent='一键更新';
+      tools.prepend(sync);
+      wrap.append(tools,pane);
+      if (kind === 'html') {
+        const fileName=(pane.querySelector('.fmt-web h1')?.textContent.trim() || report.title || '报告') + '.html';
+        const fileBtn=document.createElement('button');
+        fileBtn.type='button';fileBtn.className='rw-web-file';fileBtn.textContent=fileName;
+        fileBtn.title='点击铺满页面预览';
+        const focusBar=document.createElement('div');
+        focusBar.className='rw-web-focus-bar';focusBar.hidden=true;
+        focusBar.innerHTML='<button type="button" class="rw-web-close" data-web-focus-close aria-label="退出网页预览">✕</button><span class="rw-web-focus-name">'+fileName+'</span>';
+        let parentDoc=null;
+        try {
+          if (window.parent && window.parent !== window) parentDoc = window.parent.document;
+        } catch {}
+        if (parentDoc && !parentDoc.getElementById('t1-page-focus-style')) {
+          const pageStyle=parentDoc.createElement('style');
+          pageStyle.id='t1-page-focus-style';
+          pageStyle.textContent='html.t1-page-focus,html.t1-page-focus body{overflow:hidden!important}' +
+            'html.t1-page-focus main{backdrop-filter:none!important;filter:none!important;transform:none!important}' +
+            'html.t1-page-focus .workbench-report-frame{position:fixed;inset:0;z-index:99999;width:100vw;height:100vh;max-width:none;border-radius:0;box-shadow:none}';
+          parentDoc.head.append(pageStyle);
+        }
+        const setParentFocus=on=>{try{parentDoc?.documentElement.classList.toggle('t1-page-focus',on);}catch{}};
+        window.addEventListener('pagehide',()=>setParentFocus(false));
+        const onKey=e=>{if(e.key==='Escape')setFocus(false);};
+        const setFocus=on=>{
+          wrap.classList.toggle('rw-web-focus',on);
+          setParentFocus(on);
+          focusBar.hidden=!on;
+          if(on)pane.scrollTop=0;
+          if(on)document.addEventListener('keydown',onKey);
+          else document.removeEventListener('keydown',onKey);
+        };
+        fileBtn.addEventListener('click',()=>setFocus(true));
+        focusBar.querySelector('[data-web-focus-close]').addEventListener('click',()=>setFocus(false));
+        tools.prepend(fileBtn);
+        wrap.append(focusBar);
+      }
+      return wrap;
     }
 
     function switchFormat(fmt) {
-      if (!['word', 'ppt', 'html', 'brief'].includes(fmt)) return;
+      if (!['word', 'ppt', 'html'].includes(fmt)) return;
       currentFormat = fmt;
       workspace.dataset.format = fmt;
       formatSwitch?.querySelectorAll('[data-format]').forEach(btn => {
@@ -180,11 +494,21 @@
       if (perspectiveWrap) perspectiveWrap.hidden = true;
       formatHost.hidden = false;
 
-      formatHost.replaceChildren(buildT1Format(fmt));
+      const state = formatSync[fmt];
+      if (!state.node) buildFormatNode(fmt);
+      formatHost.replaceChildren(state.node);
+      state.stale = editor.innerHTML !== state.snapshot;
       refsSection.hidden = true;
-      if (tocTitle) tocTitle.textContent = ({ppt:'幻灯片页次',html:'网页目录',brief:'汇报版目录'})[fmt];
-      onTocRefresh?.(formatHost);
+      if (tocTitle) tocTitle.textContent = ({ppt:'幻灯片页次',html:'网页目录'})[fmt];
+      if (fmt === 'html') {
+        const links = [...formatHost.querySelectorAll('.web-grid nav a')];
+        const items = links.map(link => ({label: link.textContent.trim(), depth: 0, activate: () => link.click()}));
+        onTocRefresh?.(items);
+      } else {
+        onTocRefresh?.(formatHost);
+      }
       reader.scrollTop = 0;
+      refreshSyncButtons();
     }
 
     formatSwitch?.addEventListener('click', event => {
@@ -215,11 +539,11 @@
         perspectiveHost.replaceChildren(engine.renderProjection(currentProjection, true, openSourceBlock));
         editor.hidden = true;
         perspectiveHost.hidden = false;
-        refsSection.hidden = id !== 'research' || entries.length === 0;
+        refsSection.hidden = true;
         highlightBtn.hidden = true;
       }
       const tocTitle = document.querySelector('#toc .toc-heading strong');
-      if (tocTitle) tocTitle.textContent = ({ full: '报告目录', brief: '简报目录', research: '研究目录', slides: '提纲页次' })[id] || '报告目录';
+      if (tocTitle) tocTitle.textContent = ({ full: '报告目录', brief: '简报目录' })[id] || '报告目录';
       onTocRefresh?.(id === 'full' ? editor : perspectiveHost);
       reader.scrollTop = 0;
     }
@@ -245,13 +569,6 @@
           el.setAttribute('aria-checked', String(el === btn));
         });
         window.reportActions?.notify('已切换至版本 ' + btn.dataset.ver);
-        return;
-      }
-      if (act === 'html') { await window.reportActions.run('html', btn); return; }
-      if (act === 'pptx' && currentPerspective === 'slides' && window.ReportViewExport) {
-        const title = editor.querySelector('h1')?.textContent.trim() || report.title;
-        await window.ReportViewExport.pptx(currentProjection, title + ' · PPT 提纲');
-        window.reportActions?.notify('已下载 PPT 提纲');
         return;
       }
       window.reportActions?.run(act, document.getElementById('rw-version-trigger'));
