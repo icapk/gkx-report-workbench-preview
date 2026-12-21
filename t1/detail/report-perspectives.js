@@ -60,6 +60,7 @@
   function item(text,record){return {type:'text',text,record};}
   const take=(rows,count)=>unique(rows).slice(0,count).map(r=>item(r.text,r));
   function makeProjection(mode,m) {
+    const bySection=rx=>m.records.filter(r=>r.trail.some(t=>rx.test(t)));
     const goal=m.meta['研究目标']||m.meta['委托目标']||m.meta['报告目标'];
     const scope=m.meta['研究范围'];
     const lead=m.judgments[0];
@@ -68,22 +69,34 @@
     const table=m.tables[0];
     const remaining=m.issues.map(x=>({type:'review',text:x.title,detail:x.needed||x.suggestion||'',section:x.location,version:m.review.version}));
     const sections=[];
-    const section=(kind,title,blocks)=>{if(blocks.length)sections.push({kind,title,blocks});};
+    const section=(kind,title,blocks,question)=>{if(blocks.length)sections.push({kind,title,blocks,question});};
     if(mode==='brief'){
-      const focus=goal?[{type:'question',text:goal.text,record:goal}]:[];
-      if(lead)focus.push({type:'lead',text:lead.text,record:lead});
       const boundary=m.gaps.find(r=>/待验证|不足以|无法比较/.test(r.text))||m.gaps[0];
-      if(boundary && boundary.el!==lead?.el)focus.push({type:'boundary',text:boundary.text,record:boundary});
-      section('decision',goal?'要决定什么':'当前判断',focus);
-      if(table?.rows.length>1 && table.rows[0].length>=2){
-        const last=table.rows[0].length-1;
-        section('compare',table.rows[0][0]+'比较',[{type:'table',rows:table.rows.slice(0,5).map(row=>[row[0],row[last]]),record:table}]);
-      }
-      if(action) {
-        const steps=sentences(action.text).map(t=>item(t,action));
-        section('action','下一步行动',steps.slice(0,3));
-      }
-      section('limits','决策前还要确认',remaining.length?remaining:take(m.gaps,3));
+      const findings=take([...bySection(/核心发现|主要发现|研究发现|现状分析|发现/),...m.methods],3);
+      const problems=take([...bySection(/问题|差距|痛点|挑战/),...m.gaps],3);
+      const compare=table?.rows.length>1 && table.rows[0].length>=2
+        ? [{type:'table',rows:table.rows.slice(0,5).map(row=>[row[0],row[table.rows[0].length-1]]),record:table}] : [];
+      const suggestions=action?[action,...m.actions.filter(r=>r!==action)].slice(0,2).map(r=>item(r.text,r)):[];
+      const risks=[...take(m.records.filter(r=>/风险|保障|前提|不确定/.test(r.text)),2),...remaining];
+      const decisionItems=take(m.records.filter(r=>/需要领导|拍板|协调|请示|审批/.test(r.text)),3);
+      const decision=decisionItems.length?decisionItems
+        :(boundary?[{type:'question',text:boundary.text,record:boundary}]
+        :(goal?[{type:'question',text:goal.text,record:goal}]
+        :(lead?[item(lead.text,lead)]:take(m.records,1))));
+      const background=goal?[{type:'question',text:goal.text,record:goal}]:[];
+      if(scope)background.push({type:'field',label:'研究范围',text:scope.text,record:scope});
+      const reader=m.meta['目标读者']||m.meta['目标受众'];
+      if(reader)background.push({type:'field',label:'使用对象',text:reader.text,record:reader});
+      if(!background.length)background.push(...take(bySection(/背景|引言|概述/).length?bySection(/背景|引言|概述/):m.records,2));
+      const steps=action?sentences(action.text).slice(0,3).map(t=>item(t,action)):take(bySection(/落地|实施|计划|路径|后续/),3);
+      section('conclusion','核心结论',take(m.judgments,3).length?take(m.judgments,3):take(m.records,2),'我们得出了什么判断？');
+      section('background','背景与研究目的',background,'为什么要做这件事？');
+      section('findings','核心发现',findings.length?findings:take(m.records,3),'研究发现了什么？');
+      section('problems','重点问题与差距',problems.length?problems:remaining.slice(0,2),'当前主要问题是什么？');
+      if(compare.length||suggestions.length)section('compare','方案比较与决策建议',[...compare,...suggestions],'应该选择什么方案？');
+      section('action','实施路径与行动计划',steps.length?steps:[item('正文暂未包含明确的实施安排，补充后自动同步。')],'下一步怎么落地？');
+      if(risks.length)section('limits','风险与保障条件',risks,'落地有什么风险？');
+      section('decision','需要领导决策的事项',decision,'需要领导协调或拍板什么？');
     }
     const slides=[];
     const slide=(role,headline,rows,tableRows)=>{
@@ -152,6 +165,7 @@
         if(slide.bullets.some(b=>b.type==='review'))el.append(node('small','pv-origin','审查稿 '+doc.version));
       }else{
         el.append(node('h2','',section.title));
+        if(section.question)el.append(node('p','pv-section-question',section.question));
         if(section.kind==='claims' && !doc.entries.length)el.append(node('p','pv-evidence-note','当前稿未附可回查的来源材料。'));
         for(const b of section.blocks)body(el,b);
         if(section.kind==='action')origin(el,section.blocks[0].record);
