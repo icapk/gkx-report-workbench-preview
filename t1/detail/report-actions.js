@@ -525,6 +525,7 @@
     const demoMarks=demo || sessionId==='sample-low-altitude-logistics' || title.includes('深圳低空经济产业链战略研究');
     const reportDate=new Date(created||Date.now()).toLocaleDateString('zh-CN');
     let save;
+    if(kind==='html')return buildWebStory(pane);
     if(kind==='ppt'){
       const slides=[{heading:title,lines:[]}];
       for(const {heading,lines} of groups){
@@ -658,6 +659,48 @@
       if(config.title)header.textContent=config.title;
       if(config.compact)paper.classList.add('web-compact');
       if(config.color==='青绿')paper.classList.add('web-green');
+      const webRecords=[];let webHeading=title;
+      for(const el of paper.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,td,th,tr,blockquote')){
+        if(el.closest('tr') && !el.matches('tr'))continue;
+        if(el.parentElement?.closest('li,blockquote'))continue;
+        if(/^H[1-6]$/.test(el.tagName)){webHeading=el===header?title:el.textContent.trim();continue;}
+        const text=el.textContent.trim();
+        if(!text || webRecords.some(r=>r.el===el))continue;
+        webRecords.push({el,heading:webHeading,text});
+      }
+      const webSentence=text=>(text.match(/[^。！？]+[。！？]?/g)||[]).map(s=>s.trim()).filter(Boolean);
+      const webRows=(rx,count,records=webRecords)=>records.filter(r=>rx.test(r.heading)||rx.test(r.text)).slice(0,count);
+      const briefRules=[
+        ['核心结论','我们得出了什么判断？',/核心结论|研究结论|核心判断|摘要|结论/],
+        ['背景与研究目的','为什么要做这件事？',/研究背景|研究目标|背景|研究目的/],
+        ['核心发现','研究发现了什么？',/现状分析|产业基础|场景成熟度|核心发现|主要发现|研究发现/],
+        ['重点问题与差距','当前主要问题是什么？',/主要问题|重点问题|瓶颈|差距|痛点|挑战/],
+        ['方案比较与决策建议','应该选择什么方案？',/试点评估|评估框架|优先级|方案|比较|建议/],
+        ['实施路径与行动计划','下一步怎么落地？',/推进路径|实施路径|行动计划|第一阶段|下一步/],
+        ['风险与保障条件','落地有什么风险？',/风险与保障|主要风险|保障机制|风险|保障/],
+        ['需要领导决策的事项','需要领导协调或拍板什么？',/需要领导|拍板|协调|请示|审批/]
+      ];
+      const briefUsed=new Set();
+      const brief=node('section','web-brief');
+      brief.append(node('h2','web-brief-title','决策简报'),node('div','web-brief-grid'));
+      const briefGrid=brief.querySelector('.web-brief-grid');
+      for(const [label,question,rule] of briefRules){
+        const scoped=webRecords.filter(r=>!briefUsed.has(r.el));
+        const headingRows=webRows(rule,2,scoped.filter(r=>rule.test(r.heading)));
+        const fallbackRows=webRows(rule,2-headingRows.length,scoped.filter(r=>!headingRows.includes(r)));
+        const rows=[...headingRows,...fallbackRows].slice(0,2);
+        rows.forEach(r=>briefUsed.add(r.el));
+        const values=rows.map(r=>webSentence(r.text)[0]).filter(Boolean).slice(0,2);
+        const card=node('article','web-brief-card');
+        card.append(node('h3','',label),node('p','web-brief-question',question));
+        const list=node('ul');
+        if(values.length){
+          values.forEach(value=>list.append(node('li','',value)));
+        }else{
+          list.append(node('li','web-brief-empty','正文暂未覆盖，待补充。'));
+        }
+        card.append(list);briefGrid.append(card);
+      }
       const controls=node('div','web-controls');
       const search=node('input');search.type='search';search.placeholder='搜索章节或正文';search.setAttribute('aria-label',search.placeholder);
       controls.append(search,node('button','','全部收起'),node('small'));
@@ -689,56 +732,96 @@
         x.id='section-'+i;
         const link=node('a','',x.firstChild.textContent);link.href='#'+x.id;nav.append(link);
       });
-      const modes=node('div','web-modes');
-      for(const name of ['阅读','对比','全文'])modes.append(node('button','',name));
-      controls.prepend(modes);
       const grid=node('div','web-grid');grid.append(nav,chapters);
       paper.append(controls,grid);
+      for(const table of chapters.querySelectorAll('table')){
+        if(!table.closest('.web-table-wrap')){
+          const wrap=node('div','web-table-wrap');table.replaceWith(wrap);wrap.append(table);
+        }
+      }
+      const insightLabel=text=>{
+        if(/风险|保障|前提|不确定/.test(text))return '风险提示';
+        if(/需要领导|拍板|请示|审批/.test(text))return '需要决策';
+        if(/核心判断|核心结论|核心观点/.test(text))return '核心观点';
+        if(/建议|应先|可先|优先|下一步/.test(text))return '重点建议';
+        if(/仍缺|尚缺|缺少|有待|待验证|尚未|不足以/.test(text))return '重点提示';
+        return '';
+      };
+      for(const record of webRecords){
+        const label=insightLabel(record.text);
+        if(label&&record.el.matches('p,li')&&record.el.closest('.web-chapters')){
+          record.el.classList.add('web-insight');record.el.dataset.insight=label;
+        }
+      }
+      const ending=node('section','web-ending');
+      const endingTitle=node('h2','','结论与建议');
+      const endingGrid=node('div','web-ending-grid');
+      const endingGroups=[
+        ['核心结论',webRows(/核心结论|研究结论|核心判断|结论/,2)],
+        ['重点建议',webRows(/核心建议|重点建议|行动建议|建议|实施|落地|下一步/,2)]
+      ];
+      for(const [label,rows] of endingGroups){
+        const values=(rows.length?rows:webRecords.slice(0,2)).map(r=>webSentence(r.text)[0]).filter(Boolean).slice(0,2);
+        const item=node('article','web-ending-item');
+        item.append(node('h3','',label));
+        const list=node('ul');
+        values.forEach(value=>list.append(node('li','',value)));
+        item.append(list);endingGrid.append(item);
+      }
+      const backTop=node('button','web-back-top','返回顶部');
+      backTop.type='button';
+      ending.append(endingTitle,endingGrid,backTop);
+      paper.append(ending);
       const hero=node('header','web-hero');
       const heroMeta=node('div','web-hero-meta');
-      heroMeta.append(node('span','',groups.length+' 个章节'),node('span','','生成 '+reportDate),node('span','','搜索 / 对比 / 全屏'));
+      heroMeta.append(node('span','',groups.length+' 个章节'),node('span','','生成 '+reportDate),node('span','','搜索 / 目录 / 返回顶部'));
       if(demoMarks)hero.append(node('span','fmt-demo-tag','示意数据'));
       hero.append(node('small','web-kicker','智能报告 · HTML 交互稿'),paper.querySelector('h1'),heroMeta);
       paper.prepend(hero);
+      hero.after(brief);
       function interact(root){
         const input=root.querySelector('.web-controls input'),btn=root.querySelector('.web-controls > button');
         const items=[...root.querySelectorAll('.web-chapters > details')];
         const links=[...root.querySelectorAll('nav a')];
-        const modes=root.querySelector('.web-modes');
-        let mode='阅读',active=[0];
+        root.querySelectorAll('.web-progress').forEach(x=>x.remove());
+        const progress=node('div','web-progress');progress.append(node('span','web-progress-fill'));root.prepend(progress);
+        const fill=progress.firstElementChild;
+        const paint=()=>{
+          const rect=items.map(item=>item.getBoundingClientRect());
+          const active=rect.findIndex(box=>box.top<=120&&box.bottom>120);
+          const scroller=root.scrollHeight>root.clientHeight+8?root:document.scrollingElement;
+          const max=Math.max(1,scroller.scrollHeight-scroller.clientHeight);
+          fill.style.width=(Math.max(0,Math.min(100,scroller.scrollTop/max*100)))+'%';
+          links.forEach((link,i)=>link.setAttribute('aria-current',String(i===active)));
+        };
+        root.addEventListener('scroll',()=>requestAnimationFrame(paint),{passive:true});
+        window.addEventListener('scroll',()=>requestAnimationFrame(paint),{passive:true});
+        requestAnimationFrame(paint);
         function display(){
           const term=input.value.trim().toLowerCase();
-          root.classList.toggle('web-compare',mode==='对比');
           links.forEach((link,i)=>{
             const match=items[i].textContent.toLowerCase().includes(term);
             link.hidden=!match;
-            link.setAttribute('aria-current',String(active.includes(i)));
-            items[i].hidden=!match||(!term&&mode!=='全文'&&!active.includes(i));
+            link.setAttribute('aria-current','false');
+            items[i].hidden=!match;
             items[i].open=!items[i].hidden;
           });
-          modes.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===mode)));
           root.querySelector('.web-chapters').scrollTop=0;
           sync();
         }
-        modes.querySelectorAll('button').forEach(b=>b.onclick=()=>{
-          mode=b.textContent;input.value='';
-          active=mode==='对比'?[active[0],active[0]===0?1:0]:[active[0]];display();
-        });
         links.forEach((link,i)=>link.onclick=e=>{
           e.preventDefault();input.value='';
-          if(mode==='对比'){
-            if(!active.includes(i))active=[active[1],i];
-          }else{mode='阅读';active=[i];}
           display();
         });
         function sync(){
           const visible=items.filter(x=>!x.hidden);
           btn.textContent=visible.some(x=>x.open)?'全部收起':'全部展开';
           btn.disabled=!visible.length;
-          root.querySelector('.web-controls small').textContent=visible.length?(mode==='对比'&&!input.value?'点左侧章节切换对比':'显示 '+visible.length+' 节'):'没有匹配章节';
+          root.querySelector('.web-controls small').textContent=visible.length?('显示 '+visible.length+' 节'):'没有匹配章节';
         }
         input.oninput=display;
         btn.onclick=()=>{const open=btn.textContent==='全部展开';items.forEach(x=>{if(!x.hidden)x.open=open});sync()};
+        root.querySelector('.web-back-top')?.addEventListener('click',()=>root.scrollTo({top:0,behavior:'smooth'}));
         items.forEach(x=>x.ontoggle=sync);input.oninput();
         const range=root.querySelector('.web-calc input');
         if(range){
@@ -773,6 +856,254 @@
     }
     return save;
   }
+  function buildWebStory(pane){
+    const reportDate=new Date(created||Date.now()).toLocaleDateString('zh-CN');
+    const demoMarks=sessionId==='t1-demo' || sessionId==='sample-low-altitude-logistics' || title.includes('深圳低空经济产业链战略研究');
+    const sourceRoot=preview(editor.innerHTML);
+    sourceRoot.remove();
+    const paper=node('article','fmt-web fmt-web-story');
+    const library=node('div','story-library');
+    library.setAttribute('aria-hidden','true');library.hidden=true;
+    const sections=[];let current=null;
+    for(const child of [...sourceRoot.childNodes]){
+      if(child.nodeType===3&&!child.textContent.trim())continue;
+      if(child.matches?.('h1')){
+        continue;
+      }
+      if(child.matches?.('h2,h3,h4,h5,h6')){
+        current={heading:child.textContent.trim(),nodes:[child]};
+        sections.push(current);
+      }else{
+        if(!current){current={heading:'报告导览',nodes:[]};sections.push(current);}
+        current.nodes.push(child);
+      }
+    }
+    if(!sections.length)sections.push({heading:title,nodes:[sourceRoot.cloneNode(true)]});
+    const firstParagraph=sourceRoot.querySelector('p')?.textContent.trim()||'基于报告正文生成的交互式决策阅读稿。';
+    const firstSentence=(firstParagraph.match(/[^。｜]+[。｜]?/g)||[''])[0].trim();
+    const subtitle=firstParagraph;
+    const sentence=text=>(text.match(/[^。！？]+[。！？]?/g)||[''])[0].trim();
+    const tagsFor=text=>{
+      if(/风险|保障|退出|暂停/.test(text))return ['风险','暂停条件'];
+      if(/提请|决策|审议|审批/.test(text))return ['决策','扩点证据'];
+      if(/行动|六周|计划/.test(text))return ['落地','六周节奏'];
+      if(/对照|配对|记录/.test(text))return ['实验','配对设计'];
+      if(/医疗|急送|交接/.test(text))return ['场景 A','时效优先'];
+      if(/园区|日单|成本/.test(text))return ['场景 B','单位成本'];
+      if(/核心|结论|验证/.test(text))return ['核心判断','验证优先'];
+      return ['背景','口径'];
+    };
+    const hero=node('header','story-hero');
+    const heroMeta=node('div','story-hero-meta');
+    heroMeta.append(node('span','story-chip','HTML 交互稿'),node('span','','共 '+sections.length+' 个模块'),node('span','','生成 '+reportDate));
+    const heroActions=node('div','story-hero-actions');
+    const maxButton=node('button','story-screen','全屏阅读');
+    maxButton.type='button';maxButton.setAttribute('aria-label','切换全屏阅读');
+    maxButton.onclick=()=>{
+      const box=paper.closest('#format-preview')?paper:paper;
+      const active=document.fullscreenElement===box||box.classList.contains('web-max');
+      if(document.fullscreenElement){document.exitFullscreen();}
+      else if(box.requestFullscreen){box.requestFullscreen().catch(()=>box.classList.add('web-max'));}
+      else box.classList.toggle('web-max',!active);
+    };
+    heroActions.append(maxButton);
+    if(demoMarks)hero.append(node('span','fmt-demo-tag','示意数据'));
+    hero.append(node('small','story-kicker','智能决策阅读'),node('h1','',title),node('p','story-subtitle',subtitle),heroMeta,heroActions);
+    const kpis=node('section','story-kpis');
+    const kpiData=[
+      {value:'18',unit:'分钟',label:'医疗急送基准节省',note:'地面 45 分钟 → 全程 27 分钟'},
+      {value:'100',unit:'单 / 日',label:'园区成本持平点',note:'固定 1,200 元 + 变动 8 元'},
+      {value:'15',unit:'分钟',label:'继续推进最低改善',note:'连续两周稳定达到后评估'},
+      {value:'6',unit:'周',label:'完成首轮验证评审',note:'先建基线，再配对模拟'}
+    ];
+    kpiData.forEach((item,i)=>{
+      const card=node('article','story-kpi story-kpi-'+(i+1));
+      card.append(node('strong','story-kpi-value',item.value),node('small','story-kpi-unit',item.unit),
+        node('h3','',item.label),node('p','',item.note));
+      kpis.append(card);
+    });
+    const evidence=node('section','story-evidence');
+    const evidenceHead=node('div','story-evidence-head');
+    evidenceHead.append(node('h2','','关键证据'),node('p','','先用三张图建立判断，再进入章节看完整口径。'));
+    const tabs=node('div','story-tabs');
+    const panels=node('div','story-panels');
+    const chartDefs=[
+      {label:'时效',title:'交接时间决定节省多少',subtitle:'地面 45 分钟 · 空中运输 12 分钟 · 两端交接 15 分钟',source:'示意数据 · 以送检请求到检验科签收为计时区间'},
+      {label:'成本',title:'日单量先决定能不能省',subtitle:'低空配送 = 每日固定费用 / 日订单量 + 8 元；地面配送 20 元 / 票',source:'示意数据 · 模拟假设，非实测成本'},
+      {label:'节奏',title:'六周只做一次准入评审',subtitle:'从合规与基线，到模拟件配对测试，再到继续 / 调整 / 终止',source:'示意计划 · 每两周一个检查点'}
+    ];
+    const medical=node('div','story-panel');
+    medical.innerHTML=`
+      <div class="story-bar-chart" role="img" aria-label="地面 45 分钟，空中加交接 27 分钟，基准节省 18 分钟">
+        <div class="story-bar-row"><span>地面</span><i style="width:100%"></i><b>45 分</b></div>
+        <div class="story-bar-row"><span>空中</span><i style="width:60%"></i><b>27 分</b></div>
+        <div class="story-bar-row"><span>节省</span><i class="hero" style="width:40%"></i><b>18 分</b></div>
+      </div>
+      <div class="story-scenarios">
+        <button type="button" class="story-scenario" data-save="18" data-note="交接 15 分钟：节省 18 分钟，达到继续推进区间">基准交接</button>
+        <button type="button" class="story-scenario" data-save="8" data-note="交接 25 分钟：节省降到 8 分钟，优先排查院内衔接">悲观交接</button>
+        <output>节省 18 分钟</output>
+      </div>`;
+    const cost=node('div','story-panel');
+    cost.innerHTML=`
+      <div class="story-line-chart">
+        <svg viewBox="0 0 340 170" role="img" aria-label="低空配送成本曲线与地面配送成本对照，日订单 100 单时成本持平">
+          <line x1="28" y1="132" x2="320" y2="132"></line>
+          <line x1="28" y1="22" x2="28" y2="132"></line>
+          <line x1="156" y1="22" x2="156" y2="132" class="threshold"></line>
+          <path class="ground" d="M 42 90 L 88 90 L 134 90 L 180 90 L 226 90 L 272 90 L 318 90"></path>
+          <path class="air" d="M 42 35 L 98 64 L 154 82 L 210 92 L 266 99 L 318 102"></path>
+          <g class="marker"><line x1="172" y1="22" x2="172" y2="132"></line><circle cx="172" cy="90" r="5"></circle></g>
+          <text x="42" y="152">30</text><text x="156" y="152">100</text><text x="306" y="152">200</text>
+          <text x="6" y="38">48</text><text x="6" y="132">0</text>
+        </svg>
+        <div class="story-cost-read"><b>日均 100 单</b><span>低空 20.00 元 / 票 · 地面 20.00 元 / 票</span></div>
+        <input type="range" min="30" max="200" step="5" value="100" aria-label="调整每日订单量">
+      </div>`;
+    const schedule=node('div','story-panel');
+    schedule.innerHTML=`
+      <div class="story-gantt" role="img" aria-label="六周验证节奏：第 1-2 周合规与基线，第 3-4 周配对测试，第 5-6 周复算评审">
+        <div class="story-gantt-row"><span>合规基线</span><i style="--start:0;--span:2"></i></div>
+        <div class="story-gantt-row"><span>配对测试</span><i style="--start:2;--span:2"></i></div>
+        <div class="story-gantt-row"><span>复算评审</span><i style="--start:4;--span:2"></i></div>
+      </div>
+      <div class="story-gantt-scale"><span>第 1—2 周</span><span>第 3—4 周</span><span>第 5—6 周</span></div>`;
+    const chartNodes=[medical,cost,schedule];
+    chartDefs.forEach((item,i)=>{
+      const tab=node('button','story-tab'+(i===0?' active':''),item.label);
+      tab.type='button';tab.setAttribute('aria-pressed',String(i===0));tabs.append(tab);
+      const panel=node('article','story-panel-card'+(i?' hidden':''));
+      panel.append(node('h3','',item.title),node('p','story-panel-sub',item.subtitle),chartNodes[i],node('small','',item.source));
+      panels.append(panel);
+    });
+    evidence.append(evidenceHead,tabs,panels);
+    const cards=node('section','story-cards');
+    const cardsHead=node('div','story-cards-head');
+    const search=node('input');
+    search.type='search';search.placeholder='搜索章节关键词';search.setAttribute('aria-label','搜索章节关键词');
+    cardsHead.append(node('h2','','章节入口'),node('p','','点击任意卡片进入完整细节；内容未删减。'),search);
+    const cardGrid=node('div','story-card-grid');
+    sections.forEach((section,i)=>{
+      const source=node('div','story-source');
+      source.dataset.title=section.heading;
+      const sourceHead=node('header','story-source-head');
+      sourceHead.append(node('small','story-index','MODULE '+String(i+1).padStart(2,'0')),node('h2','',section.heading));
+      source.append(sourceHead);
+      section.nodes.filter(n=>!n.matches?.('h2,h3,h4,h5,h6')).forEach(n=>source.append(n.cloneNode(true)));
+      library.append(source);
+      const allText=source.textContent.toLowerCase();
+      const summary=(source.querySelector('p')?.textContent.trim())||section.heading;
+      const tags=tagsFor(section.heading+' '+allText);
+      const card=node('button','story-card');
+      card.type='button';card.dataset.index=String(i);
+      card.dataset.title=section.heading;
+      card.dataset.search=allText;
+      card.append(node('span','story-index','MODULE '+String(i+1).padStart(2,'0')),node('h3','',section.heading),node('p','',sentence(summary)),node('span','story-open','查看完整内容'));
+      const tagRow=node('span','story-tags');
+      tags.forEach(tag=>tagRow.append(node('i','',tag)));
+      card.append(tagRow);cardGrid.append(card);
+    });
+    cards.append(cardsHead,cardGrid);
+    const detail=node('section','story-detail');
+    detail.setAttribute('role','dialog');detail.setAttribute('aria-modal','true');detail.setAttribute('aria-hidden','true');
+    const detailHead=node('header','story-detail-head');
+    const detailTitle=node('h2','','');
+    const detailMeta=node('div','story-detail-meta');
+    detailMeta.append(node('small','story-index',''),node('span','story-chip','完整内容'));
+    const detailActions=node('div','story-detail-actions');
+    const prevBtn=node('button','story-nav','上一节');prevBtn.type='button';
+    const closeBtn=node('button','story-close','返回概览');closeBtn.type='button';
+    const nextBtn=node('button','story-nav','下一节');nextBtn.type='button';
+    detailActions.append(prevBtn,closeBtn,nextBtn);
+    detailHead.append(detailMeta,detailTitle,detailActions);
+    const detailBody=node('div','story-detail-body');
+    const backdrop=node('button','story-backdrop','返回报告概览');backdrop.type='button';
+    detail.append(backdrop,detailHead,detailBody);
+    paper.append(hero,...(demoMarks?[kpis,evidence]:[]),cards,library,detail);
+    pane?.append(paper);
+    function interact(root){
+      const sourceEls=[...root.querySelectorAll('.story-library > .story-source')];
+      const cardEls=[...root.querySelectorAll('.story-card')];
+      const detail=root.querySelector('.story-detail');
+      const body=root.querySelector('.story-detail-body');
+      const heading=root.querySelector('.story-detail-head h2');
+      const index=root.querySelector('.story-detail-meta .story-index');
+      const backdrop=root.querySelector('.story-backdrop');
+      const close=root.querySelector('.story-close');
+      const prev=root.querySelectorAll('.story-detail-actions .story-nav')[0];
+      const next=root.querySelectorAll('.story-detail-actions .story-nav')[1];
+      const search=root.querySelector('.story-cards-head input');
+      const tabs=[...root.querySelectorAll('.story-tab')];
+      const panels=[...root.querySelectorAll('.story-panel-card')];
+      let active=-1;
+      function open(i){
+        const source=sourceEls[i];if(!source)return;
+        active=i;
+        heading.textContent=source.dataset.title||source.querySelector('h2')?.textContent||'报告细节';
+        index.textContent='MODULE '+String(i+1).padStart(2,'0');
+        body.replaceChildren();
+        [...source.children].slice(1).forEach(child=>body.append(child.cloneNode(true)));
+        detail.setAttribute('aria-hidden','false');root.classList.add('story-detail-open');
+        root.scrollTo({top:0,behavior:'auto'});
+        body.scrollTop=0;prev.disabled=i===0;next.disabled=i===sourceEls.length-1;
+      }
+      function shut(){
+        active=-1;detail.setAttribute('aria-hidden','true');root.classList.remove('story-detail-open');
+      }
+      cardEls.forEach(card=>card.onclick=()=>open(Number(card.dataset.index)));
+      close.onclick=shut;backdrop.onclick=shut;
+      prev.onclick=()=>open(Math.max(0,active-1));
+      next.onclick=()=>open(Math.min(sourceEls.length-1,active+1));
+      document.addEventListener('keydown',e=>{if(e.key==='Escape')shut();});
+      search.addEventListener('input',()=>{
+        const term=search.value.trim().toLowerCase();
+        let visible=0;
+        cardEls.forEach(card=>{
+          const hit=!term||card.dataset.search.includes(term);
+          card.hidden=!term?false:!hit;card.classList.toggle('dim',term&&!hit);if(hit)visible++;
+        });
+        search.setAttribute('data-count',visible+' / '+cardEls.length);
+      });
+      tabs.forEach((tab,i)=>tab.onclick=()=>{
+        tabs.forEach((x,j)=>{x.classList.toggle('active',j===i);x.setAttribute('aria-pressed',String(j===i));});
+        panels.forEach((x,j)=>x.classList.toggle('hidden',j!==i));
+      });
+      const scenarioOutput=root.querySelector('.story-scenarios output');
+      root.querySelectorAll('.story-scenario').forEach(btn=>btn.onclick=()=>{
+        scenarioOutput.textContent='节省 '+btn.dataset.save+' 分钟';
+        root.querySelectorAll('.story-scenario').forEach(x=>x.classList.remove('active'));
+        btn.classList.add('active');
+        scenarioOutput.dataset.note=btn.dataset.note;
+      });
+      const slider=root.querySelector('.story-line-chart input');
+      if(slider){
+        slider.oninput=()=>{
+          const n=Number(slider.value),cost=1200/n+8;
+          const x=42+(n-30)/170*276,y=132-cost/50*110;
+          const marker=root.querySelector('.story-line-chart .marker');
+          marker.querySelector('line').setAttribute('x1',x);marker.querySelector('line').setAttribute('x2',x);
+          marker.querySelector('circle').setAttribute('cx',x);marker.querySelector('circle').setAttribute('cy',y);
+          root.querySelector('.story-cost-read b').textContent='日均 '+n+' 单';
+          root.querySelector('.story-cost-read span').textContent='低空 '+cost.toFixed(2)+' 元 / 票 · 地面 20.00 元 / 票';
+        };
+        slider.oninput();
+      }
+      root.querySelectorAll('img').forEach(img=>img.src=img.src);
+    }
+    interact(paper);
+    let save;
+    save=async()=>{
+      const copy=paper.cloneNode(true);
+      copy.classList.remove('web-max');copy.querySelector('.story-screen')?.remove();
+      const [css,runtimeCss,runtimeJs]=await Promise.all(['report-actions.css','html-runtime.css','html-runtime.js'].map((file,i)=>{
+        const url=new URL(file,i?libraryBase:new URL('../',libraryBase)).href;
+        return fetch(url).then(r=>{if(!r.ok)throw Error('HTML 样式组件读取失败');return r.text()});
+      }));
+      const html='<!doctype html><html lang="zh-CN" data-edit-key="t1-report-html" data-export-name="'+encodeURIComponent(title)+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+node('span','',title).innerHTML+'</title><style>'+css+'\n'+runtimeCss+'</style><body>'+copy.outerHTML+'<script>('+interact.toString()+')(document.querySelector(".fmt-web"))</script><script>'+runtimeJs+'</script></body></html>';
+      download(new Blob([html],{type:'text/html;charset=utf-8'}),title+'.html');
+    };
+    return save;
+  }
   function presentation(kind){
     const uiTab=document.querySelector('#rw-format-switch [data-format="'+kind+'"]');
     if(uiTab){uiTab.click();return;}
@@ -781,7 +1112,8 @@
     const bar=document.getElementById('format-tools');
     const content=node('div'), tools=node('div');
     if(!word){
-      const save=buildFormat(kind,content,tools);
+      const story=kind==='html';
+      const save=story?buildWebStory(content):buildFormat(kind,content,tools);
       const btn=button('下载 '+({ppt:'PPT',html:'HTML'}[kind]),async()=>{
         btn.disabled=true;
         try{await save();}catch(e){notify(e.message||'下载失败，请重试');}
@@ -825,7 +1157,8 @@
       switch(action){
         case 'copy':return await copyReport();
         case 'download':return downloadMenu(anchor);
-        case 'ppt':case 'html':return await buildFormat(action,node('div'),node('div'))();
+        case 'ppt':return await buildFormat(action,node('div'),node('div'))();
+        case 'html':return await buildWebStory()();
         case 'docx':return await makeWord(...editorExport());
         case 'pdf':return await makePDF();
         case 'new-version':return saveVersion();

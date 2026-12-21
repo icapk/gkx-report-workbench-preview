@@ -94,7 +94,30 @@
     }
   }
 };
+  function ensureAuthoredReport(workspace) {
+    if (typeof window.authoredReportExample === 'object' && !workspace.reports.some(report=>report.id===window.authoredReportExample.id)) {
+      const authored=window.authoredReportExample;
+      const authoredInfo={id:authored.id,title:authored.title+'（示例）',prompt:authored.prompt,folderId:authored.folderId,
+        project:authored.project,type:authored.type,model:'GLM 5.2',template:'不使用模板',
+        updatedAt:Date.now(),progress:100,generated:true};
+      const authoredFolders=workspace.folders.slice();
+      let authoredProject=authoredFolders.find(item=>item.id===authored.folderId);
+      if(!authoredProject){
+        authoredProject={id:authored.folderId,name:authored.project};
+        authoredFolders.push(authoredProject);
+      }
+      const authoredReport={...authoredInfo,attachments:[],knowledgeFiles:[],skills:[],skillSnapshots:[],
+        session:{runId:'authored-'+authored.id,startedAt:Date.now(),edits:[],historyBefore:[]}};
+      authoredReport.draft={id:authoredReport.id,title:authoredReport.title,prompt:authored.prompt,type:authored.type,
+        project:authored.project,model:'GLM 5.2',template:'不使用模板',skills:[],skillSnapshots:[],taskDefinition:{}};
+      authoredReport.publishedReport={title:authoredReport.title,html:authored.html,revision:'authored-'+authored.id,
+        type:authored.type,date:authoredInfo.updatedAt,sourceDetails:[],history:[]};
+      workspace={...workspace,folders:authoredFolders,reports:[authoredReport,...workspace.reports]};
+    }
+    return workspace;
+  }
   function addTo(workspace) {
+    workspace=ensureAuthoredReport(workspace);
     if (workspace.reports.some(report=>report.id===example.id)) return workspace;
     const {fields, history, answers, runId, startedAt, ...info}=example;
     const folders=workspace.folders.slice();
@@ -136,6 +159,7 @@
 
   function prepareHistory(workspace) {
     const now = Date.now();
+    workspace=ensureAuthoredReport(workspace);
     let changed = false;
     const reports = workspace.reports.map(report => {
       const topic = historyTopics.get(report.id);

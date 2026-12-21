@@ -12,6 +12,7 @@
 .workspace:is([data-format="ppt"],[data-format="html"]) #detail #reader .paper{max-width:none}
 @media(max-width:760px){.rw-format-switch{flex-wrap:wrap}.t1-format-tools{gap:8px}}
 #format-content .t1-format-preview>.fmt-web-tech{width:100%;height:100%;max-width:none;min-height:0;aspect-ratio:auto;box-sizing:border-box}
+#format-content .t1-format-preview>.fmt-web-story{width:100%;height:100%;max-width:none;min-height:0;aspect-ratio:auto;box-sizing:border-box}
 /* HTML 文件名入口与铺满页面预览（非浏览器全屏） */
 .t1-format-tools .rw-web-file{
   margin-right:auto;
@@ -45,6 +46,7 @@
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 .rw-web-focus .t1-format-preview{flex:1;height:auto;max-height:none}
-.rw-web-focus .t1-format-preview>.fmt-web,.rw-web-focus .t1-format-preview>.fmt-web-tech{
+#format-content .rw-web-focus .t1-format-preview{flex:1 1 auto;height:auto;max-height:none}
+.rw-web-focus .t1-format-preview>.fmt-web,.rw-web-focus .t1-format-preview>.fmt-web-tech,.rw-web-focus .t1-format-preview>.fmt-web-story{
   width:100%;height:100%;max-width:none;min-height:0;aspect-ratio:auto;border-radius:0
 }

@@ -153,8 +153,12 @@
           const tocTitle = document.querySelector('#toc .toc-heading strong');
           if (tocTitle) tocTitle.textContent = ({ppt:'幻灯片页次',html:'网页目录'})[fmt];
           if (fmt === 'html') {
-            const links = [...formatHost.querySelectorAll('.web-grid nav a')];
-            onTocRefresh?.(links.map(link => ({label: link.textContent.trim(), depth: 0, activate: () => link.click()})));
+            const cards = [...formatHost.querySelectorAll('.fmt-web-story .story-card')];
+            onTocRefresh?.(cards.length ? cards.map(card => ({
+              label: card.dataset.title || card.querySelector('h3')?.textContent.trim() || card.textContent.trim(),
+              depth: 0,
+              activate: () => card.click()
+            })) : [...formatHost.querySelectorAll('.web-grid nav a')].map(link => ({label: link.textContent.trim(), depth: 0, activate: () => link.click()})));
           } else {
             onTocRefresh?.(formatHost);
           }
@@ -501,8 +505,12 @@
       refsSection.hidden = true;
       if (tocTitle) tocTitle.textContent = ({ppt:'幻灯片页次',html:'网页目录'})[fmt];
       if (fmt === 'html') {
-        const links = [...formatHost.querySelectorAll('.web-grid nav a')];
-        const items = links.map(link => ({label: link.textContent.trim(), depth: 0, activate: () => link.click()}));
+        const cards = [...formatHost.querySelectorAll('.fmt-web-story .story-card')];
+        const items = cards.length ? cards.map(card => ({
+          label: card.dataset.title || card.querySelector('h3')?.textContent.trim() || card.textContent.trim(),
+          depth: 0,
+          activate: () => card.click()
+        })) : [...formatHost.querySelectorAll('.web-grid nav a')].map(link => ({label: link.textContent.trim(), depth: 0, activate: () => link.click()}));
         onTocRefresh?.(items);
       } else {
         onTocRefresh?.(formatHost);
