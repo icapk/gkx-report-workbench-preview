@@ -7,7 +7,7 @@
   const oldGenerationDuration = 6000;
   const queueHolds = new Map();
   const home = new URL('../index.html', document.currentScript.src);
-  const detail = new URL('../detail/index.html?v=a777992c61d6', document.currentScript.src);
+  const detail = new URL('../detail/index.html?v=3e5f1848119e', document.currentScript.src);
   // The composer can omit the report type, including on tasks saved by older versions.
   function normalizeWorkspace(workspace) {
     if (Array.isArray(workspace?.reports)) {
