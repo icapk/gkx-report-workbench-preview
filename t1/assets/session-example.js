@@ -118,7 +118,24 @@
   }
   function addTo(workspace) {
     workspace=ensureAuthoredReport(workspace);
-    if (workspace.reports.some(report=>report.id===example.id)) return workspace;
+    const existing=workspace.reports.find(report=>report.id===example.id);
+    if (existing) {
+      const definition=existing.draft?.taskDefinition;
+      if (definition && existing.publishedReport && !existing.publishedReport.html.includes('1. 研究背景与目标')) {
+        const content=window.buildSessionReportContent({
+          report:existing,draft:existing.draft,definition,project:existing.project,phase:'complete'
+        });
+        existing.publishedReport={
+          ...content,
+          type:existing.type,
+          revision:existing.publishedReport.revision,
+          date:existing.publishedReport.date,
+          sourceDetails:existing.publishedReport.sourceDetails,
+          history:existing.publishedReport.history
+        };
+      }
+      return workspace;
+    }
     const {fields, history, answers, runId, startedAt, ...info}=example;
     const folders=workspace.folders.slice();
     let project=folders.find(item=>item.id===info.folderId);
