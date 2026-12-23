@@ -859,6 +859,7 @@
   function buildWebStory(pane){
     const reportDate=new Date(created||Date.now()).toLocaleDateString('zh-CN');
     const demoMarks=sessionId==='t1-demo' || sessionId==='sample-low-altitude-logistics' || title.includes('深圳低空经济产业链战略研究');
+    const authoredReportMarks=sessionId==='sample-authored-low-altitude-path' || title.includes('深圳低空经济场景试点评估与推进路径研究');
     const sourceRoot=preview(editor.innerHTML);
     sourceRoot.remove();
     const paper=node('article','fmt-web fmt-web-story');
@@ -870,9 +871,12 @@
       if(child.matches?.('h1')){
         continue;
       }
-      if(child.matches?.('h2,h3,h4,h5,h6')){
+      if(child.matches?.('h2')){
         current={heading:child.textContent.trim(),nodes:[child]};
         sections.push(current);
+      }else if(child.matches?.('h3,h4,h5,h6')){
+        if(!current){current={heading:child.textContent.trim(),nodes:[child]};sections.push(current);}
+        else current.nodes.push(child);
       }else{
         if(!current){current={heading:'报告导览',nodes:[]};sections.push(current);}
         current.nodes.push(child);
@@ -893,6 +897,55 @@
       if(/核心|结论|验证/.test(text))return ['核心判断','验证优先'];
       return ['背景','口径'];
     };
+    const storyRecords=[];
+    let storyHeading=title,storySection=title;
+    for(const el of sourceRoot.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,td,th,tr,blockquote')){
+      if(el.closest('tr') && !el.matches('tr'))continue;
+      if(el.parentElement?.closest('li,blockquote'))continue;
+      if(/^H[1-6]$/.test(el.tagName)){
+        storyHeading=el.textContent.trim();
+        if(el.tagName==='H1'||el.tagName==='H2')storySection=storyHeading;
+        continue;
+      }
+      const text=el.textContent.trim();
+      if(!text || storyRecords.some(record=>record.el===el))continue;
+      el.dataset.ref='r'+storyRecords.length;
+      storyRecords.push({el,heading:storyHeading,section:storySection,text,ref:el.dataset.ref});
+    }
+    const briefRules=[
+      ['核心结论','我们得出了什么判断？',/核心结论|研究结论|核心判断|摘要|结论/],
+      ['背景与研究目的','为什么要做这件事？',/研究背景|研究目标|背景|研究目的/],
+      ['核心发现','研究发现了什么？',/现状分析|产业基础|场景成熟度|核心发现|主要发现|研究发现/],
+      ['重点问题与差距','当前主要问题是什么？',/主要问题|重点问题|瓶颈|差距|痛点|挑战/],
+      ['方案比较与决策建议','应该选择什么方案？',/试点评估|评估框架|优先级|方案|比较|建议/],
+      ['实施路径与行动计划','下一步怎么落地？',/推进路径|实施路径|行动计划|第一阶段|下一步/],
+      ['风险与保障条件','落地有什么风险？',/风险与保障|主要风险|保障机制|风险|保障/],
+      ['需要领导决策的事项','需要领导协调或拍板什么？',/需要领导|拍板|协调|请示|审批/]
+    ];
+    const briefUsed=new Set();
+    const brief=node('section','story-brief');
+    const briefHead=node('div','story-brief-head');
+    briefHead.append(node('h2','','决策简报'),node('p','','八个决策入口，先看判断，再进入章节核对完整内容。'));
+    const briefGrid=node('div','story-brief-grid');
+    for(const [label,question,rule] of briefRules){
+      const scoped=storyRecords.filter(record=>!briefUsed.has(record.el));
+      const headingRows=storyRecords.filter(record=>!briefUsed.has(record.el)&&rule.test(record.heading)).slice(0,2);
+      const fallbackRows=scoped.filter(record=>!headingRows.includes(record)).slice(0,2-headingRows.length);
+      const rows=[...headingRows,...fallbackRows].slice(0,2);
+      rows.forEach(record=>briefUsed.add(record.el));
+      const values=rows.map(record=>sentence(record.text)).filter(Boolean).slice(0,2);
+      const card=node('article','story-brief-card');
+      card.dataset.heading=rows[0]?.section||rows[0]?.heading||'';
+      card.append(node('h3','',label),node('p','story-brief-question',question));
+      const list=node('ul');
+      if(values.length){
+        values.forEach(value=>list.append(node('li','',value)));
+      }else{
+        list.append(node('li','story-brief-empty','正文暂未覆盖，待补充。'));
+      }
+      card.append(list);briefGrid.append(card);
+    }
+    brief.append(briefHead,briefGrid);
     const hero=node('header','story-hero');
     const heroMeta=node('div','story-hero-meta');
     heroMeta.append(node('span','story-chip','HTML 交互稿'),node('span','','共 '+sections.length+' 个模块'),node('span','','生成 '+reportDate));
@@ -909,74 +962,105 @@
     heroActions.append(maxButton);
     if(demoMarks)hero.append(node('span','fmt-demo-tag','示意数据'));
     hero.append(node('small','story-kicker','智能决策阅读'),node('h1','',title),node('p','story-subtitle',subtitle),heroMeta,heroActions);
-    const kpis=node('section','story-kpis');
-    const kpiData=[
-      {value:'18',unit:'分钟',label:'医疗急送基准节省',note:'地面 45 分钟 → 全程 27 分钟'},
-      {value:'100',unit:'单 / 日',label:'园区成本持平点',note:'固定 1,200 元 + 变动 8 元'},
-      {value:'15',unit:'分钟',label:'继续推进最低改善',note:'连续两周稳定达到后评估'},
-      {value:'6',unit:'周',label:'完成首轮验证评审',note:'先建基线，再配对模拟'}
+    /* 关键数据 / 关键证据：各一个文件夹。点开文件夹看卡片，点卡片看详情，详情里可一键定位到正文原句。 */
+    const locate=(section,anchor)=>{
+      const scoped=storyRecords.filter(record=>record.section===section);
+      return (anchor?scoped.find(record=>anchor.test(record.text)):null)||scoped[0]||null;
+    };
+    const placeOf=record=>{
+      if(!record)return '';
+      return record.section+(record.heading&&record.heading!==record.section?' › '+record.heading:'');
+    };
+    const field=(label,value,cls)=>{
+      const wrap=node('div','story-item-field'+(cls?' '+cls:''));
+      wrap.append(node('dt','',label),node('dd','',value));
+      return wrap;
+    };
+    const detailFields=(kind,item,record)=>{
+      const dl=node('dl','story-item-fields');
+      if(kind==='data'){
+        const big=node('div','story-item-value');
+        big.append(node('strong','',item.value),node('small','',item.unit));
+        dl.append(big,field('数值名称',item.name),field('单位',item.unit));
+      }else{
+        dl.append(field('证据名称',item.name),field('核心内容',item.core),field('原始出处',item.origin),field('支撑观点',item.viewpoint));
+      }
+      const quote=node('div','story-item-field story-item-quote');
+      const quoteBody=node('dd');
+      const table=item.table&&record?record.el.closest('table'):null;
+      if(table)quoteBody.append(table.cloneNode(true));
+      else quoteBody.append(node('blockquote','',item.quote||record?.text||'正文暂未检索到对应原文。'));
+      quote.append(node('dt','','对应原文'),quoteBody);
+      dl.append(quote,field('原文定位',record?placeOf(record):'正文暂未定位到对应段落','story-item-place'));
+      return dl;
+    };
+    const itemCard=(kind,cls,item,record,i,children)=>{
+      const card=node('article',cls);
+      card.tabIndex=0;card.setAttribute('role','button');
+      card.dataset.kind=kind;card.dataset.index=String(i);
+      card.dataset.section=record?record.section:'';card.dataset.ref=record?record.ref:'';
+      card.dataset.place=placeOf(record);
+      card.append(...children);
+      const template=node('template');
+      template.content.append(detailFields(kind,item,record));
+      card.append(template);
+      return card;
+    };
+    const folder=(kind,title,hint,items)=>{
+      const section=node('section',(kind==='data'?'story-kpis story-data':'story-evidence')+' story-folder');
+      const head=node('div','story-folder-head');
+      const headText=node('div','story-folder-title');
+      headText.append(node('h2','',title),node('p','story-folder-hint',hint));
+      head.append(headText,node('span','story-folder-count',items.length+' 项'));
+      /* 玻璃托盘：全部卡片从托盘上沿探出、呈扇形层叠，下半截被托盘虚化；点卡片即抽出查看详情 */
+      const bar=node('div','story-folder-bar');
+      const coverText=node('span','story-folder-text');
+      coverText.append(node('b','',title+'文件夹'),node('small','','共 '+items.length+' 项 · 点击卡片抽出来看，可一键回到原文核对'));
+      bar.append(coverText);
+      const peeks=node('div','story-folder-peeks');
+      items.forEach((item,i)=>{
+        const record=locate(item.section,item.anchor);
+        const children=[];
+        if(kind==='data'){
+          children.push(node('b','',item.value+' '+item.unit),node('small','',item.name));
+        }else{
+          children.push(node('b','',item.name),node('small','',item.source));
+        }
+        peeks.append(itemCard(kind,'story-folder-peek',item,record,i,children));
+      });
+      const tray=node('div','story-folder-tray');tray.append(bar);
+      const shell=node('div','story-folder-shell');shell.append(peeks,tray);
+      section.append(head,shell);
+      return section;
+    };
+    const dimensionsQuote='本报告建议采用三个维度判断场景是否进入第一阶段：\n需求确定性：场景是否有清晰服务对象、使用频率和不可替代性。\n运行可验证性：是否能够形成对照记录、签收记录和异常处理记录。\n治理可承接性：责任主体、监管口径、应急处置和数据留存是否明确。';
+    const dataItems=authoredReportMarks ? [
+      {value:'12',unit:'个',name:'试点单元',note:'第一阶段观察样本，覆盖医疗急送、园区配送、城市治理',section:'四、推进路径',anchor:/12 个试点单元/},
+      {value:'3',unit:'类',name:'优先推进场景',note:'医疗急送 · 园区配送 · 城市治理',section:'摘要',anchor:/三类低空场景/},
+      {value:'3',unit:'个',name:'核心判断维度',note:'需求确定性 · 运行可验证性 · 治理可承接性',section:'三、试点评估框架',anchor:/三个维度判断场景/,quote:dimensionsQuote},
+      {value:'2',unit:'类',name:'首批优先试点场景',note:'医疗急送、园区配送；另有条件试点 1 类、暂缓 1 类',section:'三、试点评估框架',anchor:/医疗急送优先试点/,table:true},
+      {value:'3',unit:'年',name:'研究观察周期',note:'时间范围聚焦未来三年，先形成样本再谈复制',section:'一、研究背景与目标',anchor:/未来三年/},
+      {value:'3',unit:'项',name:'同步建立的机制',note:'统一运行口径 · 明确责任交接 · 沉淀公共能力清单',section:'六、结论与建议',anchor:/三类机制/}
+    ] : [
+      {value:'18',unit:'分钟',name:'全程节省（基准）',note:'地面 45 分钟 · 空中 27 分钟 · 交接 15 分钟',section:'医疗急送 · 把交接时间计入全程'},
+      {value:'100',unit:'单 / 日',name:'成本持平点',note:'固定 1,200 元 / 日 + 变动 8 元 / 票',section:'医疗急送 · 把交接时间计入全程'},
+      {value:'15',unit:'分钟',name:'最低时效改善',note:'连续两周稳定达到后再评估扩点',section:'医疗急送 · 把交接时间计入全程'},
+      {value:'6',unit:'周',name:'完成首轮评审',note:'每两周一个检查点，三步走完',section:'医疗急送 · 把交接时间计入全程'}
     ];
-    kpiData.forEach((item,i)=>{
-      const card=node('article','story-kpi story-kpi-'+(i+1));
-      card.append(node('strong','story-kpi-value',item.value),node('small','story-kpi-unit',item.unit),
-        node('h3','',item.label),node('p','',item.note));
-      kpis.append(card);
-    });
-    const evidence=node('section','story-evidence');
-    const evidenceHead=node('div','story-evidence-head');
-    evidenceHead.append(node('h2','','关键证据'),node('p','','先用三张图建立判断，再进入章节看完整口径。'));
-    const tabs=node('div','story-tabs');
-    const panels=node('div','story-panels');
-    const chartDefs=[
-      {label:'时效',title:'交接时间决定节省多少',subtitle:'地面 45 分钟 · 空中运输 12 分钟 · 两端交接 15 分钟',source:'示意数据 · 以送检请求到检验科签收为计时区间'},
-      {label:'成本',title:'日单量先决定能不能省',subtitle:'低空配送 = 每日固定费用 / 日订单量 + 8 元；地面配送 20 元 / 票',source:'示意数据 · 模拟假设，非实测成本'},
-      {label:'节奏',title:'六周只做一次准入评审',subtitle:'从合规与基线，到模拟件配对测试，再到继续 / 调整 / 终止',source:'示意计划 · 每两周一个检查点'}
+    const evidenceItems=authoredReportMarks ? [
+      {name:'第一阶段场景排序表',core:'医疗急送、园区配送列为优先试点；城市治理为条件试点；跨城物流暂缓，仅作观察。',source:'三、试点评估框架 ›（二）优先级判断',origin:'报告正文 · 三、试点评估框架 ›（二）优先级判断 › 场景排序表',viewpoint:'三类维度均较清晰的场景进入第一批试点；治理机制不清晰的先开展规则设计，不宜急于扩大范围。',section:'三、试点评估框架',anchor:/医疗急送优先试点/,table:true},
+      {name:'三类核心判断维度',core:'需求确定性、运行可验证性、治理可承接性三个维度共同决定场景是否进入第一阶段。',source:'三、试点评估框架 ›（一）三类核心判断维度',origin:'报告正文 · 三、试点评估框架 ›（一）三类核心判断维度',viewpoint:'试点评估应从"能不能飞"转向"在什么条件下能稳定运行、出现异常后由谁接管"。',section:'三、试点评估框架',anchor:/三个维度判断场景/,quote:dimensionsQuote},
+      {name:'第一阶段试点单元设置',core:'第一阶段选择 12 个试点单元，覆盖三类场景；每个单元形成独立运行档案，至少连续运行一个完整周期。',source:'四、推进路径 ›（一）第一阶段',origin:'报告正文 · 四、推进路径 ›（一）第一阶段：建立可对照样本',viewpoint:'第一阶段的重点不是扩大规模，而是建立可比较的样本。',section:'四、推进路径',anchor:/12 个试点单元/},
+      {name:'产业主体三类划分',core:'具备实际运行能力的运营方、有技术储备但缺运营记录的主体、只提供单点设备或服务的配套方。',source:'二、现状分析与主要问题 ›（一）产业基础',origin:'报告正文 · 二、现状分析与主要问题 ›（一）产业基础呈现分层结构',viewpoint:'产业接触面不等于运行能力；三类主体在试点中的角色和准入条件应当不同。',section:'二、现状分析与主要问题',anchor:/试点评估需要区分三类主体/},
+      {name:'主要风险清单',core:'口径不一致、责任模糊、数据孤岛、过度宣传四项风险。',source:'五、风险与保障机制 ›（一）主要风险',origin:'报告正文 · 五、风险与保障机制 ›（一）主要风险',viewpoint:'应避免把技术演示成功直接外推为常态运行成功。',section:'五、风险与保障机制',anchor:/^口径不一致/},
+      {name:'核心观察指标选择',core:'不以配送单量作为第一阶段核心指标，而以准时签收率、异常改派响应时间、连续履约天数衡量。',source:'二、现状分析与主要问题 ›（二）场景成熟度',origin:'报告正文 · 二、现状分析与主要问题 ›（二）场景成熟度差异明显',viewpoint:'大规模商业运行尚未成熟，单量不能说明连续履约能力。',section:'二、现状分析与主要问题',anchor:/准时签收率/}
+    ] : [
+      {name:'交接时间决定节省多少',core:'地面 45 分钟 · 空中运输 12 分钟 · 两端交接 15 分钟',source:'示意数据 · 以送检请求到检验科签收为计时区间',origin:'示意数据 · 医疗急送场景时效拆分',viewpoint:'只算空中时间会高估收益，交接时间必须计入全程。',section:'医疗急送 · 把交接时间计入全程'},
+      {name:'日单量决定单位成本',core:'固定 1,200 元 / 日，变动 8 元 / 票；日均 100 单时与地面 20 元 / 票持平',source:'示意数据 · 成本测算假设',origin:'示意数据 · 园区配送成本模型',viewpoint:'没有稳定单量就不具备成本可比性。',section:'医疗急送 · 把交接时间计入全程'},
+      {name:'先明确退出条件再扩点',core:'连续两周时效改善低于 15 分钟即暂停扩点',source:'示意数据 · 风险与退出条件',origin:'示意数据 · 风险与退出条件',viewpoint:'暂停条件前置，避免沉没成本绑架决策。',section:'医疗急送 · 把交接时间计入全程'}
     ];
-    const medical=node('div','story-panel');
-    medical.innerHTML=`
-      <div class="story-bar-chart" role="img" aria-label="地面 45 分钟，空中加交接 27 分钟，基准节省 18 分钟">
-        <div class="story-bar-row"><span>地面</span><i style="width:100%"></i><b>45 分</b></div>
-        <div class="story-bar-row"><span>空中</span><i style="width:60%"></i><b>27 分</b></div>
-        <div class="story-bar-row"><span>节省</span><i class="hero" style="width:40%"></i><b>18 分</b></div>
-      </div>
-      <div class="story-scenarios">
-        <button type="button" class="story-scenario" data-save="18" data-note="交接 15 分钟：节省 18 分钟，达到继续推进区间">基准交接</button>
-        <button type="button" class="story-scenario" data-save="8" data-note="交接 25 分钟：节省降到 8 分钟，优先排查院内衔接">悲观交接</button>
-        <output>节省 18 分钟</output>
-      </div>`;
-    const cost=node('div','story-panel');
-    cost.innerHTML=`
-      <div class="story-line-chart">
-        <svg viewBox="0 0 340 170" role="img" aria-label="低空配送成本曲线与地面配送成本对照，日订单 100 单时成本持平">
-          <line x1="28" y1="132" x2="320" y2="132"></line>
-          <line x1="28" y1="22" x2="28" y2="132"></line>
-          <line x1="156" y1="22" x2="156" y2="132" class="threshold"></line>
-          <path class="ground" d="M 42 90 L 88 90 L 134 90 L 180 90 L 226 90 L 272 90 L 318 90"></path>
-          <path class="air" d="M 42 35 L 98 64 L 154 82 L 210 92 L 266 99 L 318 102"></path>
-          <g class="marker"><line x1="172" y1="22" x2="172" y2="132"></line><circle cx="172" cy="90" r="5"></circle></g>
-          <text x="42" y="152">30</text><text x="156" y="152">100</text><text x="306" y="152">200</text>
-          <text x="6" y="38">48</text><text x="6" y="132">0</text>
-        </svg>
-        <div class="story-cost-read"><b>日均 100 单</b><span>低空 20.00 元 / 票 · 地面 20.00 元 / 票</span></div>
-        <input type="range" min="30" max="200" step="5" value="100" aria-label="调整每日订单量">
-      </div>`;
-    const schedule=node('div','story-panel');
-    schedule.innerHTML=`
-      <div class="story-gantt" role="img" aria-label="六周验证节奏：第 1-2 周合规与基线，第 3-4 周配对测试，第 5-6 周复算评审">
-        <div class="story-gantt-row"><span>合规基线</span><i style="--start:0;--span:2"></i></div>
-        <div class="story-gantt-row"><span>配对测试</span><i style="--start:2;--span:2"></i></div>
-        <div class="story-gantt-row"><span>复算评审</span><i style="--start:4;--span:2"></i></div>
-      </div>
-      <div class="story-gantt-scale"><span>第 1—2 周</span><span>第 3—4 周</span><span>第 5—6 周</span></div>`;
-    const chartNodes=[medical,cost,schedule];
-    chartDefs.forEach((item,i)=>{
-      const tab=node('button','story-tab'+(i===0?' active':''),item.label);
-      tab.type='button';tab.setAttribute('aria-pressed',String(i===0));tabs.append(tab);
-      const panel=node('article','story-panel-card'+(i?' hidden':''));
-      panel.append(node('h3','',item.title),node('p','story-panel-sub',item.subtitle),chartNodes[i],node('small','',item.source));
-      panels.append(panel);
-    });
-    evidence.append(evidenceHead,tabs,panels);
+    const kpis=folder('data','关键数据',authoredReportMarks?'每项数值都能在正文中找到原句，点击卡片查看出处与位置。':'示意数据，用于演示文件夹与卡片的交互方式。',dataItems);
+    const evidence=folder('evidence','关键证据',authoredReportMarks?'每条证据都标注原始出处与支撑观点，可一键回到正文核对。':'示意证据，用于演示文件夹与卡片的交互方式。',evidenceItems);
     const cards=node('section','story-cards');
     const cardsHead=node('div','story-cards-head');
     const search=node('input');
@@ -1019,7 +1103,24 @@
     const detailBody=node('div','story-detail-body');
     const backdrop=node('button','story-backdrop','返回报告概览');backdrop.type='button';
     detail.append(backdrop,detailHead,detailBody);
-    paper.append(hero,...(demoMarks?[kpis,evidence]:[]),cards,library,detail);
+    const itemDetail=node('section','story-item-detail');
+    itemDetail.setAttribute('role','dialog');itemDetail.setAttribute('aria-modal','true');itemDetail.setAttribute('aria-hidden','true');
+    const itemBackdrop=node('button','story-item-backdrop','关闭详情');itemBackdrop.type='button';
+    const itemPanel=node('div','story-item-panel');
+    const itemHead=node('header','story-item-head');
+    const itemMeta=node('div','story-item-meta');
+    const itemKind=node('span','story-chip story-item-kind','');
+    const itemTitle=node('h2','','');
+    const itemClose=node('button','story-item-close','关闭');itemClose.type='button';
+    itemMeta.append(itemKind);
+    itemHead.append(itemMeta,itemTitle,itemClose);
+    const itemBody=node('div','story-item-body');
+    const itemFoot=node('footer','story-item-foot');
+    const itemLocate=node('button','story-item-locate','');itemLocate.type='button';
+    itemFoot.append(itemLocate);
+    itemPanel.append(itemHead,itemBody,itemFoot);
+    itemDetail.append(itemBackdrop,itemPanel);
+    paper.append(hero,brief,kpis,evidence,cards,library,detail,itemDetail);
     pane?.append(paper);
     function interact(root){
       const sourceEls=[...root.querySelectorAll('.story-library > .story-source')];
@@ -1033,10 +1134,26 @@
       const prev=root.querySelectorAll('.story-detail-actions .story-nav')[0];
       const next=root.querySelectorAll('.story-detail-actions .story-nav')[1];
       const search=root.querySelector('.story-cards-head input');
-      const tabs=[...root.querySelectorAll('.story-tab')];
-      const panels=[...root.querySelectorAll('.story-panel-card')];
-      let active=-1;
-      function open(i){
+      const itemDetail=root.querySelector('.story-item-detail');
+      const itemPanel=root.querySelector('.story-item-panel');
+      const itemBody=root.querySelector('.story-item-body');
+      const itemTitle=root.querySelector('.story-item-head h2');
+      const itemKind=root.querySelector('.story-item-kind');
+      const itemClose=root.querySelector('.story-item-close');
+      const itemLocate=root.querySelector('.story-item-locate');
+      const itemBackdrop=root.querySelector('.story-item-backdrop');
+      let active=-1,itemCard=null,itemScroll=0;
+      const locateInBody=ref=>{
+        const hit=ref?body.querySelector('[data-ref="'+ref+'"]'):null;
+        const target=hit?(hit.closest('table')||hit):null;
+        if(!target)return;
+        requestAnimationFrame(()=>{
+          body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-28;
+          target.classList.add('story-located');
+          setTimeout(()=>target.classList.remove('story-located'),2600);
+        });
+      };
+      function open(i,ref){
         const source=sourceEls[i];if(!source)return;
         active=i;
         heading.textContent=source.dataset.title||source.querySelector('h2')?.textContent||'报告细节';
@@ -1046,15 +1163,53 @@
         detail.setAttribute('aria-hidden','false');root.classList.add('story-detail-open');
         root.scrollTo({top:0,behavior:'auto'});
         body.scrollTop=0;prev.disabled=i===0;next.disabled=i===sourceEls.length-1;
+        locateInBody(ref);
       }
       function shut(){
         active=-1;detail.setAttribute('aria-hidden','true');root.classList.remove('story-detail-open');
       }
+      const openItem=card=>{
+        const template=card.querySelector('template');
+        itemCard=card;card.classList.add('is-pulled');
+        itemKind.textContent=card.dataset.kind==='data'?'关键数据':'关键证据';
+        itemTitle.textContent=card.querySelector('h3')?.textContent||'';
+        itemBody.replaceChildren(template?template.content.cloneNode(true):'');
+        itemLocate.textContent=card.dataset.ref?'定位到原文：'+card.dataset.place:'正文暂未定位到对应段落';
+        itemLocate.disabled=!card.dataset.ref;
+        itemDetail.setAttribute('aria-hidden','false');root.classList.add('story-item-open');
+        itemScroll=root.scrollTop;root.scrollTo({top:0,behavior:'auto'});
+        itemPanel.scrollTop=0;itemClose.focus();
+      };
+      const shutItem=()=>{
+        if(itemDetail.getAttribute('aria-hidden')!=='false')return;
+        itemDetail.setAttribute('aria-hidden','true');root.classList.remove('story-item-open');
+        root.scrollTo({top:itemScroll,behavior:'auto'});
+        itemCard?.classList.remove('is-pulled');itemCard?.focus?.();itemCard=null;
+      };
       cardEls.forEach(card=>card.onclick=()=>open(Number(card.dataset.index)));
+      root.querySelectorAll('.story-brief-card').forEach(el=>{
+        const go=()=>{const target=cardEls.findIndex(item=>item.dataset.title===el.dataset.heading);if(target>=0)open(target);};
+        el.tabIndex=0;el.setAttribute('role','button');el.onclick=go;
+        el.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();go();}});
+      });
+      root.querySelectorAll('.story-data-card,.story-evidence-card,.story-folder-peek').forEach(card=>{
+        const go=()=>openItem(card);
+        card.onclick=go;
+        card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();go();}});
+      });
+      itemClose.onclick=shutItem;itemBackdrop.onclick=shutItem;
+      itemLocate.onclick=()=>{
+        const card=itemCard;if(!card||!card.dataset.ref)return;
+        const target=sourceEls.findIndex(item=>item.dataset.title===card.dataset.section);
+        shutItem();if(target>=0)open(target,card.dataset.ref);
+      };
       close.onclick=shut;backdrop.onclick=shut;
       prev.onclick=()=>open(Math.max(0,active-1));
       next.onclick=()=>open(Math.min(sourceEls.length-1,active+1));
-      document.addEventListener('keydown',e=>{if(e.key==='Escape')shut();});
+      document.addEventListener('keydown',e=>{
+        if(e.key!=='Escape')return;
+        if(itemDetail.getAttribute('aria-hidden')==='false')shutItem();else shut();
+      });
       search.addEventListener('input',()=>{
         const term=search.value.trim().toLowerCase();
         let visible=0;
@@ -1064,30 +1219,6 @@
         });
         search.setAttribute('data-count',visible+' / '+cardEls.length);
       });
-      tabs.forEach((tab,i)=>tab.onclick=()=>{
-        tabs.forEach((x,j)=>{x.classList.toggle('active',j===i);x.setAttribute('aria-pressed',String(j===i));});
-        panels.forEach((x,j)=>x.classList.toggle('hidden',j!==i));
-      });
-      const scenarioOutput=root.querySelector('.story-scenarios output');
-      root.querySelectorAll('.story-scenario').forEach(btn=>btn.onclick=()=>{
-        scenarioOutput.textContent='节省 '+btn.dataset.save+' 分钟';
-        root.querySelectorAll('.story-scenario').forEach(x=>x.classList.remove('active'));
-        btn.classList.add('active');
-        scenarioOutput.dataset.note=btn.dataset.note;
-      });
-      const slider=root.querySelector('.story-line-chart input');
-      if(slider){
-        slider.oninput=()=>{
-          const n=Number(slider.value),cost=1200/n+8;
-          const x=42+(n-30)/170*276,y=132-cost/50*110;
-          const marker=root.querySelector('.story-line-chart .marker');
-          marker.querySelector('line').setAttribute('x1',x);marker.querySelector('line').setAttribute('x2',x);
-          marker.querySelector('circle').setAttribute('cx',x);marker.querySelector('circle').setAttribute('cy',y);
-          root.querySelector('.story-cost-read b').textContent='日均 '+n+' 单';
-          root.querySelector('.story-cost-read span').textContent='低空 '+cost.toFixed(2)+' 元 / 票 · 地面 20.00 元 / 票';
-        };
-        slider.oninput();
-      }
       root.querySelectorAll('img').forEach(img=>img.src=img.src);
     }
     interact(paper);
