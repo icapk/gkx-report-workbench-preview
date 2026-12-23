@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const modes = [
-    {id:'full', label:'全文编辑', download:'正文'},
+    {id:'full', label:'全文', download:'正文'},
     {id:'brief', label:'决策简报', download:'简报'},
     {id:'research', label:'研究版', download:'研究版'},
     {id:'slides', label:'PPT 提纲', download:'提纲'}
@@ -19,7 +19,13 @@
     return values.filter(value=>{const key=by(value);if(!key||seen.has(key))return false;seen.add(key);return true;});
   }
   const sentences=text=>(text.match(/[^。！？]+[。！？]?/g)||[]).map(s=>s.trim()).filter(Boolean);
-  const textOf=el=>el.textContent.trim();
+  // Citation badges are buttons inside the paragraph. Their numbers are not part of the sentence.
+  const textOf=el=>{
+    if(!el.querySelector('[data-source]'))return el.textContent.trim();
+    const copy=el.cloneNode(true);
+    copy.querySelectorAll('[data-source]').forEach(badge=>badge.remove());
+    return copy.textContent.trim();
+  };
   function collect(editor, report, entries, cycle) {
     const records=[],tables=[],meta={};
     let path=[];
@@ -52,7 +58,9 @@
       const match=records.find(rec=>{r.selectNodeContents(editor);r.setEndBefore(rec.el===editor?editor.firstChild:rec.el);const start=r.toString().length;return start<=m.a&&start+rec.el.textContent.length>=m.b;});
       return match?{...match,text:m.text}:null;
     }).filter(Boolean);
-    const judgments=unique([...author.filter(i=>i.text.length>=8),...bySection(/核心结论|主要发现|摘要|战略判断|研判|建议|结论/)]);
+    const keyPoints=records.filter(r=>r.el.classList?.contains('rw-key-point'))
+      .sort((a,b)=>Number(b.el.keySource==='user')-Number(a.el.keySource==='user'));
+    const judgments=unique([...keyPoints,...author.filter(i=>i.text.length>=8),...bySection(/核心结论|主要发现|摘要|战略判断|研判|建议|结论/)]);
     const actions=unique([...bySection(/落地|行动|建议|措施|实施|后续/),...records.filter(r=>/建议|应先|先检查|可先|优先|下一步/.test(r.text))]);
     const methods=unique([...bySection(/方法|口径|证据|信号|现状|数据|分析方法/),...records.filter(r=>/对照|计时|指标|样本|方法/.test(r.text))]).filter(r=>!gaps.some(g=>g.el===r.el));
     const review=cycle.get();
@@ -100,7 +108,7 @@
       if(headline && (bullets.length||tableRows?.length))slides.push({role,headline,bullets,table:tableRows});
     };
     if(mode==='slides'){
-      const context=[goal,scope].filter(Boolean).map(r=>item(r.text,r));
+      const context=[[goal,'研究目标'],[scope,'研究范围']].filter(([r])=>r).map(([r,label])=>({...item(r.text,r),label}));
       slide('汇报议题',m.title,context.length?context:take(m.records,1));
       if(lead){
         const headline=sentences(lead.text)[0];

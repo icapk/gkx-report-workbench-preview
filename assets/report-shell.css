@@ -1,0 +1,70 @@
+/* 报告页有两样东西要显示在工作台外壳里：「补充材料」窗口，和报告里开着弹窗时盖住外壳的那层遮罩。
+   报告在 iframe 里，它自己的样式管不到这里，所以由外壳页面加载。颜色用报告页的黑白。 */
+.rw-shell-mask { position: fixed; z-index: 2147483000; inset: 0; background: rgb(24 35 60 / 30%); cursor: default; }
+
+.ev-upload { --ink: #1d2129; --mid: #4b4f58; --muted: #70747c; --line: #e8e9ec; --tint: #f1f1f3; --edge: #b4b7bf; --pad: 24px; position: fixed; inset: 0; box-sizing: border-box; width: min(560px, calc(100vw - 32px)); max-width: none; height: fit-content; max-height: calc(100dvh - 52px); margin: auto; padding: 0; overflow: hidden; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: 0 24px 72px rgb(0 0 0 / 20%); color: var(--ink); font: 14px/22px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; text-align: left; -webkit-font-smoothing: antialiased; }
+.ev-upload[open] { animation: ev-in .18s ease-out; }
+.ev-upload::backdrop { background: rgb(24 35 60 / 30%); }
+.ev-upload *, .ev-upload *::before { box-sizing: border-box; }
+.ev-upload [hidden] { display: none !important; }
+.ev-upload :is(h2, p, ol, ul) { margin: 0; }
+.ev-upload small { color: var(--muted); font-size: 12px; font-weight: 400; line-height: 18px; }
+.ev-upload svg { display: block; flex: none; }
+.ev-upload button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.ev-upload button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.ev-upload .cr-frame { display: flex; flex-direction: column; max-height: min(680px, calc(100dvh - 54px)); }
+.ev-upload :is(.cr-header, .cr-footer) { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding: 0 var(--pad); }
+.ev-upload .cr-header { height: 56px; border-bottom: 1px solid var(--line); }
+.ev-upload .cr-head-title { display: flex; align-items: center; gap: 10px; }
+.ev-upload h2 { color: var(--ink); font-size: 16px; font-weight: 600; line-height: 24px; }
+.ev-upload .cr-footer { min-height: 62px; padding-block: 12px; border-top: 1px solid var(--line); }
+.ev-upload .cr-footer > div { display: flex; flex: none; align-items: center; gap: 8px; }
+.ev-upload .ev-list { flex: 1; min-height: 0; padding: 4px var(--pad) 20px; overflow: auto; overscroll-behavior: contain; outline: none; scrollbar-width: thin; }
+
+.ev-upload .cr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 13px; border-radius: 6px; color: var(--mid); font-weight: 500; line-height: 20px; white-space: nowrap; transition: background-color .14s, border-color .14s; }
+.ev-upload .cr-btn:hover { background: var(--tint); color: var(--ink); }
+.ev-upload .cr-tool { width: 30px; height: 30px; margin-left: -6px; padding: 0; }
+.ev-upload :is(.cr-primary, .cr-secondary) { height: 36px; padding: 0 16px; border: 1px solid #d5d7dc; }
+.ev-upload .cr-secondary { background: #fff; color: var(--ink); }
+.ev-upload .cr-secondary:hover { border-color: var(--edge); background: #f7f7f8; }
+.ev-upload .cr-primary { border-color: var(--ink); background: var(--ink); color: #fff; }
+.ev-upload .cr-primary:enabled:hover { border-color: #3b404a; background: #3b404a; color: #fff; }
+.ev-upload .cr-primary:disabled { border-color: var(--line); background: var(--tint); color: #999ca4; cursor: not-allowed; }
+
+.ev-upload .ev-needs { margin-top: 12px; padding: 12px 16px 14px; border-radius: 8px; background: #f7f7f8; }
+.ev-upload .ev-needs strong { font-weight: 600; }
+.ev-upload .ev-needs ol { margin-top: 4px; padding-left: 18px; color: var(--mid); line-height: 24px; }
+.ev-upload .ev-drop { display: grid; justify-items: center; gap: 4px; width: 100%; margin-top: 12px; padding: 28px 20px 24px; border: 1px dashed var(--edge); border-radius: 8px; background: #fff; color: var(--ink); text-align: center; transition: border-color .15s, background-color .15s; }
+.ev-upload .ev-drop:is(:enabled:hover, :focus-visible), .ev-upload.is-over .ev-drop { border-color: var(--ink); background: #f7f7f8; outline: none; }
+.ev-upload.is-over .ev-drop { border-style: solid; }
+.ev-upload .ev-drop:disabled { cursor: progress; }
+.ev-upload .ev-drop strong { font-weight: 600; }
+.ev-upload .ev-drop small { line-height: 20px; }
+.ev-upload .ev-drop-icon { display: grid; place-items: center; width: 32px; height: 32px; }
+.ev-upload .ev-drop-icon svg { width: 24px; height: 24px; }
+.ev-upload .ev-spinner { width: 20px; height: 20px; border: 2px solid var(--tint); border-top-color: var(--ink); border-radius: 50%; animation: ev-spin .8s linear infinite; }
+.ev-upload .ev-local-note { margin-top: 12px; color: var(--muted); font-size: 12px; line-height: 20px; text-align: center; }
+.ev-upload .ev-notice { margin-top: 12px; padding: 8px 12px; border-radius: 6px; background: var(--tint); font-size: 12px; line-height: 20px; overflow-wrap: anywhere; }
+.ev-upload .ev-notice[data-issue="true"] { background: #fdecec; color: #c7262f; }
+.ev-upload .ev-files { margin-top: 8px; padding: 0; list-style: none; }
+.ev-upload .ev-files li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.ev-upload .ev-files li:last-child { padding-bottom: 0; border: 0; }
+.ev-upload .ev-files li > svg { width: 20px; height: 20px; color: var(--muted); }
+.ev-upload .ev-files li.added > svg { color: var(--ink); }
+.ev-upload .ev-files li > div { flex: 1; min-width: 0; }
+.ev-upload .ev-files strong { display: block; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.ev-upload .ev-files small { display: block; }
+.ev-upload .ev-files .cr-btn { flex: none; height: 28px; padding: 0 10px; font-size: 12px; }
+
+@keyframes ev-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes ev-spin { to { transform: rotate(360deg); } }
+@media (max-width: 700px) {
+  .ev-upload { --pad: 14px; width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+  .ev-upload .cr-frame { max-height: calc(100dvh - 18px); }
+  .ev-upload .cr-header small { display: none; }
+  .ev-upload .ev-drop { padding: 20px 12px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ev-upload, .ev-upload * { animation: none !important; transition: none !important; }
+}

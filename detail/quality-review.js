@@ -202,12 +202,11 @@
         actions.notify('已打包原稿及相关附件');
       }
     });
-    function normalizeSource(html) {
-      return String(html || '')
-        .replace(/\sclass="([^"]*)"/g, (_, cls) => {
-          const rest = cls.split(/\s+/).filter(c => c && c !== 'rw-summary-block' && c !== 'rw-key-point');
-          return rest.length ? ' class="' + rest.join(' ') + '"' : '';
-        });
+    // 和审查交付的这一版比。两边先按同一套规则清理，表头属性、关键观点标记这些差别不算改过正文
+    let reviewed, reviewedClean;
+    function edited(s) {
+      if (s.html !== reviewed || reviewedClean === undefined) { reviewed = s.html; reviewedClean = actions.safeHTML(s.html || '').trim(); }
+      return actions.safeHTML(editor.innerHTML).trim() !== reviewedClean;
     }
     function draw(s) {
       if (!final(s)) {
@@ -216,7 +215,7 @@
       }
       const unresolved=pending(s);
       view.render({s,issues:available(s),unresolved,note:reviewNote(s,unresolved),
-        dirty:normalizeSource(editor.innerHTML) !== normalizeSource(cycle.submittedSource()),
+        dirty:edited(s),
         files:Object.entries(fileNames(s)).filter(([key])=>key!=='leftovers'||unresolved.length)});
     }
     function editorChanged() {
