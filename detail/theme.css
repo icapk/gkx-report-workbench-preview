@@ -1,0 +1,46 @@
+/* 报告工作区的颜色。只在报告详情页里加载，外壳自己的颜色不受影响。
+   黑    主按钮、当前项
+   灰    其余文字、分隔线、底色，以及反方在原句上的划线和编号
+   黄    只在正文里，而且要淡：左侧细线是关键观点，整句浅黄底是正在看的那句
+   绿 / 红    只表示结果：可以用、已完成 / 不建议、出错、删掉的字
+   橙    不用。只有机器人图片自己是橙的
+   图谱用不到这份：workspace.js 切到图谱时会把它关掉 */
+:root {
+  --rw-primary: #1d2129;
+  --rw-primary-hover: #3b404a;
+  --rw-pressed: #000000;
+  --rw-soft: #f1f1f3;
+  --rw-soft-line: #d5d7dc;
+  --rw-ink: #1d2129;
+  --rw-secondary: #4b4f58;
+  --rw-muted: #70747c;
+  --rw-line: #e8e9ec;
+  --rw-border: #d5d7dc;
+  --rw-hover: #f1f1f3;
+  --rw-surface: #f7f7f8;
+  --rw-surface-subtle: #fbfbfc;
+  --rw-mark: #fff3c9;
+  --rw-key: #efc658;
+  --rw-success: #0e7a43;
+  --rw-success-soft: #e9f7ef;
+  --rw-success-line: #bfe6cf;
+  --rw-warning: #1d2129;
+  --rw-warning-soft: #f1f1f3;
+  --rw-warning-line: #d5d7dc;
+  --rw-error: #c7262f;
+  --rw-error-soft: #fdecec;
+  --rw-error-line: #f5c9c9;
+  --rw-focus: 0 0 0 3px rgb(29 33 41 / 12%);
+  --rw-elevation: 0 10px 30px rgb(0 0 0 / 12%), 0 2px 6px rgb(0 0 0 / 6%);
+  --rw-radius: 6px;
+  --rw-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --blue: var(--rw-primary);
+  --line: var(--rw-line);
+}
+/* 质量审查用的是 Arco 组件。组件照旧，只换颜色：黑 = 主按钮和当前页签，绿 = 通过、已解决，待处理用深灰 */
+.qa-arco {
+  --primary-1: 247, 247, 248; --primary-2: 241, 241, 243; --primary-3: 213, 215, 220; --primary-4: 160, 164, 172; --primary-5: 59, 64, 74; --primary-6: 29, 33, 41; --primary-7: 0, 0, 0;
+  --link-1: 247, 247, 248; --link-2: 241, 241, 243; --link-3: 213, 215, 220; --link-4: 160, 164, 172; --link-5: 59, 64, 74; --link-6: 29, 33, 41; --link-7: 0, 0, 0;
+  --warning-1: 241, 241, 243; --warning-2: 213, 215, 220; --warning-3: 160, 164, 172; --warning-5: 75, 79, 88; --warning-6: 75, 79, 88; --warning-7: 29, 33, 41;
+  --success-6: 14, 122, 67; --danger-6: 199, 38, 47;
+}

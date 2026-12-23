@@ -35,12 +35,82 @@
   function write(key, value) {
     localStorage.setItem(storagePrefix + key, JSON.stringify(value));
   }
-  function notify(msg) {
-    messageBox ||= node('div', 'ra-toast');
-    messageBox.setAttribute('role','status'); messageBox.textContent = msg;
-    (dialog?.open ? dialog : document.body).append(messageBox);
-    clearTimeout(messageTimer);
-    messageTimer = setTimeout(() => messageBox.remove(), 2800);
+  const arcoMessageCss =
+    '.arco-message-list{position:fixed;top:40px;left:0;right:0;z-index:10050;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 16px;pointer-events:none;box-sizing:border-box}' +
+    'dialog .arco-message-list{top:16px}' +
+    '.arco-message{display:inline-flex;align-items:center;gap:8px;max-width:min(520px,calc(100vw - 32px));padding:10px 16px;border-radius:4px;background:#ffffff;border:1px solid #e5e6eb;box-shadow:0 4px 10px rgba(0,0,0,.1);color:#1d2129;font:400 14px/22px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;pointer-events:auto;box-sizing:border-box;opacity:0;transform:translateY(-10px);transition:opacity .2s cubic-bezier(.34,.69,.1,1),transform .2s cubic-bezier(.34,.69,.1,1)}' +
+    '.arco-message.is-visible{opacity:1;transform:translateY(0)}' +
+    '.arco-message.is-leaving{opacity:0;transform:translateY(-8px);transition:opacity .16s ease-in,transform .16s ease-in}' +
+    '.arco-message-icon{flex:none;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center}' +
+    '.arco-message-icon svg{width:18px;height:18px;display:block}' +
+    '.arco-message-info .arco-message-icon{color:#1d2129}' +
+    '.arco-message-success .arco-message-icon{color:#00b42a}' +
+    '.arco-message-warning .arco-message-icon{color:#ff7d00}' +
+    '.arco-message-error .arco-message-icon{color:#f53f3f}' +
+    '.arco-message-content{font-size:14px;line-height:22px;color:#1d2129;overflow-wrap:anywhere}';
+  const arcoMessageIcons = {
+    info: '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M24 44c11.046 0 20-8.954 20-20S35.046 4 24 4 4 12.954 4 24s8.954 20 20 20Zm-2-28a2 2 0 1 1 4 0 2 2 0 0 1-4 0Zm0 6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V22Z"/></svg>',
+    success: '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M24 44c11.046 0 20-8.954 20-20S35.046 4 24 4 4 12.954 4 24s8.954 20 20 20Zm10.707-24.293a1 1 0 0 0-1.414-1.414L21 30.586l-5.293-5.293a1 1 0 0 0-1.414 1.414l6 6a1 1 0 0 0 1.414 0l13-13Z"/></svg>',
+    warning: '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M24 44c11.046 0 20-8.954 20-20S35.046 4 24 4 4 12.954 4 24s8.954 20 20 20Zm-2-30a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V14Zm2 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></svg>',
+    error: '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M24 44c11.046 0 20-8.954 20-20S35.046 4 24 4 4 12.954 4 24s8.954 20 20 20Zm-6.293-26.293a1 1 0 0 1 1.414 0L24 22.586l4.879-4.879a1 1 0 1 1 1.414 1.414L25.414 24l4.879 4.879a1 1 0 0 1-1.414 1.414L24 25.414l-4.879 4.879a1 1 0 0 1-1.414-1.414L22.586 24l-4.879-4.879a1 1 0 0 1 0-1.414Z"/></svg>'
+  };
+  function messageHost() {
+    if (dialog?.open) return { doc: document, root: dialog };
+    try {
+      const parentDoc = window.frameElement?.ownerDocument;
+      if (parentDoc && parentDoc !== document && parentDoc.body) return { doc: parentDoc, root: parentDoc.body };
+    } catch {}
+    return { doc: document, root: document.body };
+  }
+  function notify(msg, tone) {
+    const level = tone || (/失败|无法|未能|不足/.test(msg) ? 'error' : /^已/.test(msg) ? 'success' : 'info');
+    const { doc, root } = messageHost();
+    if (!doc.getElementById('arco-message-style')) {
+      const style = doc.createElement('style');
+      style.id = 'arco-message-style';
+      style.textContent = arcoMessageCss;
+      doc.head.append(style);
+    }
+    let list = root.querySelector(':scope > .arco-message-list');
+    if (!list) {
+      list = doc.createElement('div');
+      list.className = 'arco-message-list';
+      root.append(list);
+    }
+    // Remove identical existing message so rapid triggers refresh cleanly.
+    for (const existing of [...list.children]) {
+      if (existing.dataset.msg === msg) {
+        clearTimeout(existing._timer);
+        existing.remove();
+      }
+    }
+    while (list.children.length >= 3) {
+      clearTimeout(list.firstElementChild._timer);
+      list.firstElementChild.remove();
+    }
+    const item = doc.createElement('div');
+    item.className = 'arco-message arco-message-' + level;
+    item.dataset.msg = msg;
+    item.setAttribute('role', level === 'error' ? 'alert' : 'status');
+    item.setAttribute('aria-atomic', 'true');
+    const icon = doc.createElement('span');
+    icon.className = 'arco-message-icon';
+    icon.innerHTML = arcoMessageIcons[level] || arcoMessageIcons.info;
+    const content = doc.createElement('span');
+    content.className = 'arco-message-content';
+    content.textContent = msg;
+    item.append(icon, content);
+    list.append(item);
+    requestAnimationFrame(() => item.classList.add('is-visible'));
+    const duration = level === 'error' ? 5000 : 3000;
+    item._timer = setTimeout(() => {
+      item.classList.remove('is-visible');
+      item.classList.add('is-leaving');
+      setTimeout(() => {
+        item.remove();
+        if (!list.children.length) list.remove();
+      }, 180);
+    }, duration);
   }
   function removeMenu() { menu?.remove(); menu = null; }
   function dismiss() {
@@ -80,7 +150,7 @@
   function sanitiseHTML(html) {
     const temp = document.createElement('template'); temp.innerHTML = html;
     const allowed=new Set('h1 h2 h3 h4 h5 h6 p br hr div span small strong b em i u s sub sup ul ol li blockquote table caption colgroup col thead tbody tfoot tr th td figure figcaption img a button pre code dl dt dd'.split(' '));
-    temp.content.querySelectorAll('script,style,iframe,object,embed,link,form,svg,math,template').forEach(el=>el.remove());
+    temp.content.querySelectorAll('.rw-rewrite-card,script,style,iframe,object,embed,link,form,svg,math,template').forEach(el=>el.remove());
     for (const el of [...temp.content.querySelectorAll('*')]) {
       if(!allowed.has(el.localName)){el.replaceWith(...el.childNodes);continue;}
       for (const attr of [...el.attributes]) {
@@ -110,7 +180,7 @@
   function timeLabel(value) { const date=new Date(value); return value && !isNaN(date) ? date.toLocaleString('zh-CN',{hour12:false}) : '未记录'; }
   function versions() { return read('versions', [{name:'原始版本', date:created, html:original}]); }
   function saveVersion() {
-    const history = versions(); const name = 'V' + history.length;
+    const history = versions(); const name = 'v1.' + history.length;
     history.push({name,date:new Date().toISOString(),html:editor.innerHTML});
     write('versions',history); write('currentVersion',name); notify('已创建版本 ' + name);
   }
@@ -147,7 +217,7 @@
     const key=String(anchor?.dataset.source || '');
     const entry=sources.find(source=>typeof source==='object'&&String(source.id)===key) || sources[Number(key)-1];
     modal('数据来源');
-    if(!entry){body.append(node('p','ra-hint','此引用未附来源记录。'));return;}
+    if(!entry){body.append(node('p','ra-hint','此引用未附来源记录。'));footer.append(button('关闭',dismiss));return;}
     const label=typeof entry==='string'?entry:entry.title||entry.name;
     body.append(node('h3','ra-source-title',label || '引用材料'));
     if(typeof entry==='object') {
@@ -280,15 +350,6 @@
   function download(blob, filename) {
     const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=filename;
     document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),45000);
-  }
-  async function copyReport() {
-    const text=editor.innerText;
-    try { await navigator.clipboard.writeText(text); }
-    catch {
-      const field=node('textarea'); field.value=text; field.className='ra-clipboard'; document.body.append(field);
-      field.select(); const copied=document.execCommand('copy'); field.remove(); if(!copied) throw Error('复制失败，请选中正文后复制。');
-    }
-    notify('已复制报告正文');
   }
   function exportRoot(html, includeReportSources = true) {
     const paper=preview(html); paper.classList.add('ra-export');
@@ -429,7 +490,7 @@
   }
   function hideSelection() { selectionBar?.remove(); selectionBar=null; }
   function showSelection() {
-    hideSelection(); if(dialog?.open) return;
+    hideSelection(); if(dialog?.open || !editor.isContentEditable) return;
     const selection=getSelection();
     if(!selection?.rangeCount || selection.isCollapsed) return;
     const range=selection.getRangeAt(0);
@@ -485,7 +546,6 @@
     if(action!=='download') removeMenu();
     try{
       switch(action){
-        case 'copy':return await copyReport();
         case 'download':return downloadMenu(anchor);
         case 'docx':return await makeWord();
         case 'pdf':return await makePDF();
@@ -503,8 +563,11 @@
     if(!read('baseline',null)){try{write('baseline',original);}catch{}}
     else original=read('baseline',original);
     editor.addEventListener('input',e=>{hideSelection();changed?.(e);});
-    editor.addEventListener('mouseup',showSelection);
-    editor.addEventListener('keyup',e=>{if(e.shiftKey) showSelection();else if(e.key==='Escape') hideSelection();});
+    // The workbench supplies one toolbar for both reviewing and editing.
+    if (!window.ReportWorkbench) {
+      editor.addEventListener('mouseup',showSelection);
+      editor.addEventListener('keyup',e=>{if(e.shiftKey) showSelection();else if(e.key==='Escape') hideSelection();});
+    }
     document.addEventListener('pointerdown',e=>{
       if(menu&&!menu.contains(e.target)&&!lastInvoker?.contains(e.target))removeMenu();
       if(selectionBar&&!selectionBar.contains(e.target)&&!editor.contains(e.target))hideSelection();
