@@ -84,7 +84,7 @@
       }
     },
     {
-      icon:"./icons/skills/policy.svg", id:"policy-environment-compare", tab:"业务", name:"产业政策环境对比", category:"政策研究",
+      icon:"./icons/skills/policy.svg", id:"policy-environment-compare", tab:"业务", name:"产业政策研究", category:"政策研究",
       description:"检索区域和时间窗内的产业政策，产出政策列表和跨城市多维对比，可做政策与企业匹配", scope:"业务技能",
       updated:"2026-12-24", usage:0, creator:"研究工作台", tags:["政策对比", "政策匹配"],
       detail:{
