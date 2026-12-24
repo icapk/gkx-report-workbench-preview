@@ -185,6 +185,34 @@
 .rw-menu-item small { color: var(--rw-muted); font-size: 12px; font-weight: 400; }
 .rw-menu-sep { height: 1px; margin: 4px 6px; background: #edf0f5; }
 .rw-menu-group { padding: 4px 10px 2px; font-size: 12px; color: var(--rw-muted); }
+/* 「导出」二级菜单：贴在导出项左侧，报告正文 / 决策简报各提供 Word 与 PDF，PPT、HTML 直接导出 */
+.rw-menu-item .rw-caret-left { width: 12px; height: 12px; color: var(--rw-muted); flex: none; }
+.rw-menu-item.rw-menu-sub[aria-expanded="true"] { background: var(--rw-soft); color: var(--rw-primary); }
+.rw-menu-item[aria-expanded="true"] .rw-caret-left { color: var(--rw-primary); }
+.rw-export-menu { min-width: 276px; }
+.rw-export-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 3px 5px 3px 10px;
+}
+.rw-export-name { font-size: 14px; color: var(--rw-ink); white-space: nowrap; }
+.rw-export-formats { display: inline-flex; gap: 4px; flex: none; }
+.rw-export-formats button {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--rw-line);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--rw-secondary);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+.rw-export-formats button:hover { border-color: var(--rw-primary); color: var(--rw-primary); background: var(--rw-soft); }
 
 /* 主体三栏对齐 */
 #detail {
@@ -211,6 +239,10 @@
   border-inline-end: 1px solid #eef0f5;
   background: #ffffff;
 }
+/* HTML 网页自带目录与全文，该视图不显示左侧目录栏，正文按收起目录后的版式居中 */
+.workspace[data-view="html"] #detail .toc { display: none; }
+.workspace[data-view="html"] #detail .toc + .reader .paper { margin-inline: auto; padding-inline: clamp(17px, 1.8vw, 36px); }
+.workspace[data-view="html"] #rw-open-toc { display: none; }
 #detail .toc-heading {
   align-items: center;
   padding: 16px 10px 10px 16px;
