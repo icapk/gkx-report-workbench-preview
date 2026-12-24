@@ -79,13 +79,14 @@
   }
   function sanitiseHTML(html) {
     const temp = document.createElement('template'); temp.innerHTML = html;
-    const allowed=new Set('h1 h2 h3 h4 h5 h6 p br hr div span small strong b em i u s sub sup ul ol li blockquote table caption colgroup col thead tbody tfoot tr th td figure figcaption img a button pre code dl dt dd'.split(' '));
+    const allowed=new Set('h1 h2 h3 h4 h5 h6 p br hr div span small strong b em i u s sub sup ul ol li blockquote table caption colgroup col thead tbody tfoot tr th td figure figcaption img a button pre code dl dt dd mark'.split(' '));
     temp.content.querySelectorAll('script,style,iframe,object,embed,link,form,svg,math,template').forEach(el=>el.remove());
     for (const el of [...temp.content.querySelectorAll('*')]) {
       if(!allowed.has(el.localName)){el.replaceWith(...el.childNodes);continue;}
       for (const attr of [...el.attributes]) {
         const {name,value}=attr;
         if (name === 'style') { keepReportFormatting(el); continue; }
+        if ((el.localName==='mark'||el.localName==='span') && name==='class' && /^(rw-kp-mark|rw-kp-bulb)$/.test(value.trim())) { el.className=value.trim(); continue; }
         if(['alt','title','rowspan','colspan','data-source','aria-label','start'].includes(name)) continue;
         if (name==='src' && el.localName==='img') {
           try { const url=new URL(value,document.baseURI);
@@ -1236,7 +1237,7 @@
     return save;
   }
   function presentation(kind){
-    const uiTab=document.querySelector('#rw-format-switch [data-format="'+kind+'"]');
+    const uiTab=document.querySelector('#rw-view-switch [data-view="'+kind+'"]');
     if(uiTab){uiTab.click();return;}
     const word=kind==='word';
     const pane=document.getElementById('format-preview');
