@@ -94,8 +94,48 @@
     }
   }
 };
+  function ensureAuthoredReport(workspace) {
+    if (typeof window.authoredReportExample === 'object' && !workspace.reports.some(report=>report.id===window.authoredReportExample.id)) {
+      const authored=window.authoredReportExample;
+      const authoredInfo={id:authored.id,title:authored.title+'（示例）',prompt:authored.prompt,folderId:authored.folderId,
+        project:authored.project,type:authored.type,model:'GLM 5.2',template:'不使用模板',
+        updatedAt:Date.now(),progress:100,generated:true};
+      const authoredFolders=workspace.folders.slice();
+      let authoredProject=authoredFolders.find(item=>item.id===authored.folderId);
+      if(!authoredProject){
+        authoredProject={id:authored.folderId,name:authored.project};
+        authoredFolders.push(authoredProject);
+      }
+      const authoredReport={...authoredInfo,attachments:[],knowledgeFiles:[],skills:[],skillSnapshots:[],
+        session:{runId:'authored-'+authored.id,startedAt:Date.now(),edits:[],historyBefore:[]}};
+      authoredReport.draft={id:authoredReport.id,title:authoredReport.title,prompt:authored.prompt,type:authored.type,
+        project:authored.project,model:'GLM 5.2',template:'不使用模板',skills:[],skillSnapshots:[],taskDefinition:{}};
+      authoredReport.publishedReport={title:authoredReport.title,html:authored.html,revision:'authored-'+authored.id,
+        type:authored.type,date:authoredInfo.updatedAt,sourceDetails:[],history:[]};
+      workspace={...workspace,folders:authoredFolders,reports:[authoredReport,...workspace.reports]};
+    }
+    return workspace;
+  }
   function addTo(workspace) {
-    if (workspace.reports.some(report=>report.id===example.id)) return workspace;
+    workspace=ensureAuthoredReport(workspace);
+    const existing=workspace.reports.find(report=>report.id===example.id);
+    if (existing) {
+      const definition=existing.draft?.taskDefinition;
+      if (definition && existing.publishedReport && !existing.publishedReport.html.includes('1. 研究背景与目标')) {
+        const content=window.buildSessionReportContent({
+          report:existing,draft:existing.draft,definition,project:existing.project,phase:'complete'
+        });
+        existing.publishedReport={
+          ...content,
+          type:existing.type,
+          revision:existing.publishedReport.revision,
+          date:existing.publishedReport.date,
+          sourceDetails:existing.publishedReport.sourceDetails,
+          history:existing.publishedReport.history
+        };
+      }
+      return workspace;
+    }
     const {fields, history, answers, runId, startedAt, ...info}=example;
     const folders=workspace.folders.slice();
     let project=folders.find(item=>item.id===info.folderId);
@@ -116,7 +156,7 @@
     const content=window.buildSessionReportContent({report,draft:report.draft,definition,project:project.name,phase:'complete'});
     report.publishedReport={...content,type:report.type,revision:runId,date:info.updatedAt,sourceDetails:[],
       history:window.sessionReports.historyFor(report,state)};
-    report.title=info.title;
+    report.title=info.title+"（示例）";
     return {...workspace,folders,reports:[report,...workspace.reports]};
   }
   const historyTopics = new Map([
@@ -136,6 +176,7 @@
 
   function prepareHistory(workspace) {
     const now = Date.now();
+    workspace=ensureAuthoredReport(workspace);
     let changed = false;
     const reports = workspace.reports.map(report => {
       const topic = historyTopics.get(report.id);

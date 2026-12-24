@@ -1,4 +1,4 @@
-.ph-history { display: grid; gap: 17px; color: #283446; font-size: 13px; line-height: 1.65; }
+.ph-history { display: grid; gap: 17px; color: #283446; font-size: 14px; line-height: 1.65; }
 .ph-history p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .ph-user-request { display: flex; justify-content: flex-end; align-items: flex-start; gap: 8px; }
 .ph-user-request p { max-width: calc(100% - 38px); background: #f3f5f8; border-radius: 8px 2px 8px 8px; padding: 8px 13px; }
@@ -13,7 +13,7 @@
 .ph-section > summary > strong { font-weight: 600; }
 .ph-arrow { grid-column: 3; width: 7px; height: 7px; border-right: 1.5px solid #748092; border-bottom: 1.5px solid #748092; transform: rotate(45deg); margin: -2px 2px 0 0; }
 .ph-section[open] > summary .ph-arrow { transform: rotate(225deg); margin-top: 4px; }
-.ph-status { font-size: 11px; font-weight: 550; color: #157c45; background: #e0f4e8; padding: 1px 8px; border-radius: 4px; }
+.ph-status { font-size: 12px; font-weight: 550; color: #157c45; background: #e0f4e8; padding: 1px 8px; border-radius: 4px; }
 .ph-count { font-size: 12px; color: #526174; font-variant-numeric: tabular-nums; }
 .ph-plan-meta { grid-column: 1/-1; font-size: 12px; color: #677487; padding-top: 3px; }
 .ph-thread { display: grid; gap: 12px; padding: 13px; }
@@ -37,7 +37,7 @@
 .ph-cover { display: grid; place-items: center; flex: none; width: 42px; height: 54px; background: linear-gradient(155deg, #f4f8ff 35%, #dce6ff 36%, #eef5ff 68%, #d8e4fa 69%); border: 1px solid #dce6f2; border-radius: 2px; }
 .ph-cover img { width: 15px; opacity: .8; }
 .ph-file-info { display: grid; justify-items: start; gap: 2px; min-width: 0; }
-.ph-file-info strong { font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
-.ph-file-info time,.ph-type { color: #627084; font-size: 11px; }
+.ph-file-info strong { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.ph-file-info time,.ph-type { color: #627084; font-size: 12px; }
 .ph-download { flex: none; font-size: 12px; color: #405575; border: 0; border-radius: 4px; padding: 5px 7px; background: transparent; }
 .ph-download:hover { background: #e6edfb; color: #345bd5; }

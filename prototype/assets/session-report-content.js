@@ -250,6 +250,41 @@
       '</tbody></table>';
   }
 
+  function structuredLogisticsReport({ title, metadata }) {
+    return [
+      heading(1, title),
+      '<blockquote><p>' + metadata + '</p></blockquote>',
+      '<h2>摘要</h2>',
+      '<p>本报告比较医疗急送与园区配送两类低空物流场景。建议先验证医疗急送的交接时效，再评估园区配送的规模经济。全部数值均为演示假设，不代表深圳实测数据。</p>',
+      '<h2>1. 研究背景与目标</h2>',
+      '<p>深圳低空经济正从技术演示走向场景验证。医疗急送和园区配送是两类可先落地的典型场景，但两者的评价口径不同。</p>',
+      '<p>本报告的目标是建立可比的验证框架，回答“是否进入验证阶段、按什么次序推进、需要哪些前置条件”。</p>',
+      '<h2>2. 研究范围与方法</h2>',
+      '<p>研究范围限定为深圳范围内的医疗急送与园区配送两个场景。方法上采用同一路段、同一时段的地面配送对照，并记录受理、取件、交接与签收时间。</p>',
+      '<p>数据口径以单次任务全流程为准，取消和未完成订单也纳入观察，避免只统计成功订单。</p>',
+      '<h2>3. 现状分析</h2>',
+      '<p>医疗急送场景的核心约束在交接责任和院内衔接；园区配送的核心约束在订单密度和单位成本。</p>',
+      '<p>当前两个场景都还处于小规模验证阶段，缺乏连续、可复核的运行记录。</p>',
+      '<h2>4. 关键发现</h2>',
+      '<p>医疗急送：地面耗时 45 分钟，空中运输 12 分钟，两端交接 15 分钟，全程节省 18 分钟。若交接耗时升至 25 分钟，节省降至 8 分钟。</p>',
+      '<p>园区配送：假设每日固定费用 1,200 元、单票变动费用 8 元、地面配送每票 20 元。日均 100 单时成本持平；日均 60 单时每票 28 元；日均 150 单时降至 16 元。</p>',
+      '<h2>5. 方案比较与试点建议</h2>',
+      logisticsComparison(),
+      '<p>建议先开展医疗急送模拟样本转运，园区配送同步记录订单密度与交接耗时。只有当连续履约能力得到验证后再安排试运。</p>',
+      '<h2>6. 实施路径与行动计划</h2>',
+      '<p>第 1—2 周由主管部门协调两家院区和一个园区核实合规条件、建立地面基线。第 3—4 周使用模拟件开展配对测试，记录异常与成本。</p>',
+      '<p>第 5—6 周由项目组复算时效、成本和取消率，提交继续、调整或终止三种意见。建议本次仅批准前期验证，并指定跨部门协调负责人。</p>',
+      '<h2>7. 风险与保障条件</h2>',
+      '<p>若出现交接记录缺失、温控异常或许可条件不满足，立即暂停相关试点。由项目负责人核查原因，完成整改并复核后再恢复。</p>',
+      '<p>连续两周时效改善低于 15 分钟时，先排查交接等待与调度延误。园区订单持续低于盈亏平衡量时，暂缓扩点。</p>',
+      '<h2>8. 结论与提请决策事项</h2>',
+      '<p>建议先开展两院区之间的模拟样本转运，保留地面配送作为对照。园区配送先记录订单密度和交接耗时，达到成本门槛后再安排试运。</p>',
+      '<p>本轮只决定是否进入验证阶段。航线审批、医疗合规与预算审批单独办理，不据此采购设备或承诺常态运营。</p>',
+      '<p>请审议是否同意医疗场景优先、园区同步采样的次序。若同意，要求项目组提供逐单记录、异常处置台账及独立复核的成本表。</p>',
+      '<p>只有在合规条件齐备、时效改善稳定且异常可追溯时，才讨论扩大医疗试点。园区另需以实际可承接订单证明成本优势。</p>'
+    ].join('\n');
+  }
+
   function promptAlreadyShown(prompt, task) {
     const lines = prompt.split(/\r?\n/).map(text).filter(Boolean);
     if (lines.length !== 4) return false;
@@ -263,6 +298,27 @@
       seen.add(match[1]);
     }
     return seen.size === 4;
+  }
+
+  function groupSupplements(messages, outline) {
+    const general = [], byChapter = new Map();
+    const prefix = '在「', suffix = '」中，';
+    for (const raw of list(messages)) {
+      const message = text(raw);
+      if (!message) continue;
+      const matches = message.startsWith(prefix)
+        ? outline.filter(section => message.startsWith(prefix + section.title + suffix)) : [];
+      if (matches.length !== 1) {
+        general.push(message);
+        continue;
+      }
+      const title = matches[0].title;
+      const preference = text(message.slice(prefix.length + title.length + suffix.length));
+      if (!preference) continue;
+      if (!byChapter.has(title)) byChapter.set(title, new Set());
+      byChapter.get(title).add(preference);
+    }
+    return {general, byChapter};
   }
 
   window.buildSessionReportContent = function buildSessionReportContent(context = {}) {
@@ -301,7 +357,7 @@
     const logisticsTopic = task.topic === '深圳低空物流示范场景研究';
     const compareLogistics = logisticsTopic && task.goal.includes('医疗急送') && task.goal.includes('园区配送');
     const seed = !logisticsTopic || compareLogistics ? exampleNotes[task.topic] : null;
-    const metadata = [text(context.project) || text(draft.project) || text(launch.project), type].filter(Boolean).map(escape).join(' · ');
+    const metadata = [text(context.project) || text(draft.project) || text(launch.project), type, '本地草稿'].filter(Boolean).map(escape).join(' · ');
     const lead = seed?.[3] || seed?.[0] || (fieldSentence('研究主题', task.topic) + (fieldSentence('研究目标', task.goal) || '当前首先需要明确观察对象、比较条件和判断依据。'));
     const hasSummary = chapters.some(section => /^(?:摘要|执行摘要|内容摘要)$/.test(section.title));
     const html = [heading(1,title,definition.outlineSettings?.titleConfig), '<blockquote><p>' + metadata + '</p></blockquote>'];
@@ -309,6 +365,8 @@
     if (seed && task.goal) html.push(paragraph(fieldSentence('研究目标', task.goal)));
     if (task.scope) html.push(paragraph(fieldSentence('研究范围', task.scope)));
     if (task.reader) html.push(paragraph(fieldSentence('目标读者', task.reader)));
+    const supplements = groupSupplements(definition.supplements, definition.outlineConfirmed ? confirmedOutline || [] : []);
+    if (supplements.general.length) html.push(paragraph('写作补充要求：' + supplements.general.join('\n')));
     if (prompt && prompt !== task.topic && !promptAlreadyShown(prompt, task)) html.push(paragraph('本次委托：' + prompt));
     const unresolved = [...fields.values()].map(f => text(f.unresolved)).filter(Boolean);
     if (unresolved.length) html.push(paragraph('仍需明确：' + unresolved.join('；') + '。'));
@@ -320,6 +378,8 @@
       const commentary = isSummary ? lead : sectionText(section.title, task, seed);
       const body = section.body || commentary;
       html.push(styledBody(paragraph(!hasSummary && body === lead ? '本节围绕“' + task.topic + '”界定观察对象。应先明确比较单位和样本范围，再展开后续分析。' : body), section.config));
+      const preferences = supplements.byChapter.get(section.title);
+      if (preferences) html.push(styledBody(paragraph('本节分析重点：' + [...preferences].join('\n')), section.config));
       if (isSummary) html.push(materialObservation(files));
       section.children.forEach((child, index) => {
         const options = section.childDetails?.[index];
@@ -334,6 +394,23 @@
         html.push(files.length ? evidence(files) : paragraph(missingEvidence));
       }
     });
+    if (compareLogistics) return {
+      title,
+      html:structuredLogisticsReport({title, metadata}),
+      sources,
+      outline:confirmedOutline ?? [
+        {title:'摘要',children:[]},
+        {title:'1. 研究背景与目标',children:[]},
+        {title:'2. 研究范围与方法',children:[]},
+        {title:'3. 现状分析',children:[]},
+        {title:'4. 关键发现',children:[]},
+        {title:'5. 方案比较与试点建议',children:[]},
+        {title:'6. 实施路径与行动计划',children:[]},
+        {title:'7. 风险与保障条件',children:[]},
+        {title:'8. 结论与提请决策事项',children:[]}
+      ],
+      steps
+    };
     return {title, html:html.join('\n'), sources, outline:confirmedOutline ?? chapters.map(({title,children}) => ({title,children})), steps};
   };
 })();
