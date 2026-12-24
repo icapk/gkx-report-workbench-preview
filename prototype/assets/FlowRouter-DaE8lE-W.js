@@ -2073,16 +2073,16 @@ function SkillSelectionIcon({joined=false}) {
   });
 }
 
-function SkillToggleButton({name, added, onAdd, onUse}) {
-  const label = added ? "立即使用「"+name+"」开始报告" : "添加「"+name+"」到首页技能列表";
+function SkillUseButton({name, onUse}) {
+  const label = "立即使用「"+name+"」开始报告";
   return h.jsxs("button", {
     type: "button", className: "skill-summon",
-    "aria-label": label, title: label, onClick: () => (added ? onUse() : onAdd()),
-    children: [h.jsx(SkillSelectionIcon, {joined: added}), added ? "立即使用" : "添加技能"]
+    "aria-label": label, title: label, onClick: () => onUse(),
+    children: [h.jsx(SkillSelectionIcon, {joined: true}), "立即使用"]
   });
 }
 
-function SkillDetailsDialog({skill, detail, addedSkillNames, onAdd, onApply, onExample, onClose}) {
+function SkillDetailsDialog({skill, detail, onApply, onExample, onClose}) {
   const dialogRef = y.useRef(null);
   const titleRef = y.useRef(null);
   const backdropPress = y.useRef(false);
@@ -2156,9 +2156,7 @@ function SkillDetailsDialog({skill, detail, addedSkillNames, onAdd, onApply, onE
       ]}),
       h.jsxs("footer", {className: "skill-detail-footer", children: [
         h.jsx("button", {type:"button",className:"skill-detail-close",onClick:onClose,children:"取消"}),
-        addedSkillNames.has(skill.name)
-          ? h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>{onClose();onApply();},children:"立即使用"})
-          : h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>onAdd(),children:"添加技能"})
+        h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>{onClose();onApply();},children:"立即使用"})
       ]})
     ]
   });
@@ -2184,7 +2182,7 @@ function GalleryControls({query,setQuery,type,onType,search}) {
         ]});
 }
 
-function SkillGallery({ taskSkills, addedSkills, addedSkillNames, onApplySkill, onAddSkill, onRemoveSkill, onUseExample }) {
+function SkillGallery({ taskSkills, onApplySkill, onUseExample }) {
   const [category, setCategory] = y.useState("全部");
   const search = y.useRef(null);
   const categoryStrip = y.useRef(null);
@@ -2219,7 +2217,6 @@ function SkillGallery({ taskSkills, addedSkills, addedSkillNames, onApplySkill, 
     const { name, icon, description } = skill;
     const headingId = "skill-" + name;
     const isOpen = selectedSkill?.name === name;
-    const added = addedSkillNames.has(name);
     return h.jsxs(l$, {
       className: "skill-card", "data-skill": name, role: "article", "aria-labelledby": headingId,
       onClick: event => {
@@ -2243,8 +2240,8 @@ function SkillGallery({ taskSkills, addedSkills, addedSkillNames, onApplySkill, 
             }),
             h.jsx("span", {className:"skill-card-category", children:skill.category})
           ] }),
-          h.jsx(c$, { className: "skill-detail-actions", children: h.jsx(SkillToggleButton, {
-            name, added, onAdd: () => onAddSkill(name), onUse: () => onApplySkill(name)
+          h.jsx(c$, { className: "skill-detail-actions", children: h.jsx(SkillUseButton, {
+            name, onUse: () => onApplySkill(name)
           }) })
         ] }),
         h.jsx(Zs, {children: h.jsx(rl, {children: description})})
@@ -2273,8 +2270,6 @@ function SkillGallery({ taskSkills, addedSkills, addedSkillNames, onApplySkill, 
         ]}),
     selectedSkill && h.jsx(SkillDetailsDialog, {
       skill: selectedSkill, detail: skillDetailCopy[selectedSkill.id],
-      addedSkillNames,
-      onAdd: () => onAddSkill(selectedSkill.name),
       onApply: () => onApplySkill(selectedSkill.name),
       onExample: example => { onUseExample(selectedSkill.id,example); setSelectedSkill(null); },
       onClose: () => setSelectedSkill(null)
@@ -2892,8 +2887,7 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
       onOpenKnowledge:enterPickerLibrary},uploadContext),
     libraryContent:libraryPage==="skills" ? h.jsx("div",{className:"skill-gallery flex flex-col items-start",
       "data-node-id":"7:100",children:h.jsx(SkillGallery,{taskSkills,
-        addedSkills,addedSkillNames:new Set(addedSkills.map(item=>item.name)),onAddSkill:addSkillToLibrary,
-        onRemoveSkill:removeAddedSkill,onApplySkill:applyComposerSkill,onUseExample:useSkillExample})})
+        onApplySkill:applyComposerSkill,onUseExample:useSkillExample})})
       : libraryPage==="templates" ? h.jsx(TemplateLibrary,{model:reportTemplates,
       onBack:onShowComposer,onApply:applyTemplate,onCancel:cancelTemplate,
       onUpload:file=>setTemplateScreen({kind:"upload",source:"library",file}),
