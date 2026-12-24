@@ -442,9 +442,10 @@
     heading.after(node('p','',label));
     return [copy.innerHTML,title+' · '+label];
   }
-  async function makePDF() {
-    const [html,docTitle]=editorExport();
-    notify('正在生成 PDF…'); const pages=await capturePages(html); download(pdfFromPages(pages),docTitle+'.pdf'); notify('已生成 PDF 文档');
+  // 传入 html 时导出该内容（如决策简报），否则导出当前报告正文
+  async function makePDF(html, documentTitle) {
+    if (!html) [html, documentTitle] = editorExport();
+    notify('正在生成 PDF…'); const pages=await capturePages(html); download(pdfFromPages(pages),documentTitle+'.pdf'); notify('已生成 PDF 文档');
   }
   function hideSelection() { selectionBar?.remove(); selectionBar=null; }
   function showSelection() {
@@ -1271,25 +1272,12 @@
     document.getElementById('report-tools').hidden=!word;
     document.querySelectorAll('#format-switch [data-format]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.format===kind)));
   }
-  function downloadMenu(anchor) {
-    if(menu){removeMenu();return;}
-    menu=node('div','ra-menu');menu.setAttribute('role','menu');
-    for(const [label,key] of [['Word 文档（.docx）','docx'],['PPT 演示','ppt'],['HTML 网页','html'],['PDF 文档（.pdf）','pdf']]){
-      const b=button(label,()=>{removeMenu();run(key,anchor);},'ra-menu-item'); b.setAttribute('role','menuitem');menu.append(b);
-    }
-    document.body.append(menu);
-    const rect=anchor?.getBoundingClientRect()||{left:innerWidth/2,bottom:60,top:60};
-    menu.style.left=Math.max(8,Math.min(innerWidth-menu.offsetWidth-8,rect.left))+'px';
-    menu.style.top=(rect.bottom+menu.offsetHeight+8<innerHeight?rect.bottom+5:rect.top-menu.offsetHeight-5)+'px';menu.firstChild.focus({preventScroll:true});
-  }
   async function run(action, anchor) {
     if(anchor)lastInvoker=anchor;
-    if(action!=='download') removeMenu();
+    removeMenu();
     try{
       switch(action){
         case 'copy':return await copyReport();
-        case 'download':return downloadMenu(anchor);
-        case 'ppt':return await buildFormat(action,node('div'),node('div'))();
         case 'html':return await buildWebStory()();
         case 'docx':return await makeWord(...editorExport());
         case 'pdf':return await makePDF();
@@ -1327,5 +1315,5 @@
     document.addEventListener('scroll',e=>{if(!selectionBar?.contains(e.target))hideSelection();if(menu)removeMenu();},true);
     window.addEventListener('resize',()=>{removeMenu();hideSelection();});
   }
-  window.reportActions={init,run,notify,download,wordBlob,downloadQualitySnapshot,safeHTML:sanitiseHTML,loadLibrary,renderFormat:buildFormat};
+  window.reportActions={init,run,notify,download,wordBlob,makeWord,makePDF,downloadQualitySnapshot,safeHTML:sanitiseHTML,loadLibrary,renderFormat:buildFormat};
 })();
