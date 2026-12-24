@@ -317,13 +317,21 @@
     document.getElementById('rw-open-toc')?.addEventListener('click', () => onToggleToc?.());
     document.getElementById('open-quality-review')?.addEventListener('click', () => onOpenReview?.());
 
-    // 3. 通用下拉菜单管理
+    // 3. 通用下拉菜单管理（含「导出」项左侧的二级菜单）
+    const exportMenu = document.getElementById('rw-export-menu');
+    const exportTrigger = document.getElementById('rw-version-menu')?.querySelector('[data-version-action="download"]');
+    function closeExportMenu() {
+      if (!exportMenu || exportMenu.hidden) return;
+      exportMenu.hidden = true;
+      exportTrigger?.setAttribute('aria-expanded', 'false');
+    }
     function closeAllMenus() {
       document.querySelectorAll('.rw-dropdown-trigger[aria-expanded="true"]').forEach(btn => {
         btn.setAttribute('aria-expanded', 'false');
         const menu = document.getElementById(btn.getAttribute('aria-controls'));
         if (menu) menu.hidden = true;
       });
+      closeExportMenu();
     }
     document.querySelectorAll('.rw-dropdown-trigger').forEach(btn => {
       btn.addEventListener('click', event => {
@@ -1152,10 +1160,21 @@
     // 5. 当前版本 & 文档操作菜单（版本切换、新建版本、版本管理、导出、复制、存知识库）
     const versionMenu = document.getElementById('rw-version-menu');
     const versionLabel = document.getElementById('rw-version-label');
+    // 导出二级菜单贴在「导出」项左侧展开；下方放不下时整体上移
+    function openExportMenu() {
+      const dropdown = versionMenu.closest('.rw-dropdown');
+      exportMenu.hidden = false;
+      exportTrigger.setAttribute('aria-expanded', 'true');
+      const menuRect = versionMenu.getBoundingClientRect(), dropRect = dropdown.getBoundingClientRect();
+      const maxTop = innerHeight - exportMenu.offsetHeight - 8 - dropRect.top;
+      exportMenu.style.top = Math.max(0, Math.min(menuRect.top + exportTrigger.offsetTop - dropRect.top, maxTop)) + 'px';
+      exportMenu.style.right = (dropRect.right - menuRect.left + 6) + 'px';
+    }
     versionMenu?.addEventListener('click', async event => {
       const btn = event.target.closest('[data-version-action]');
       if (!btn) return;
       const act = btn.dataset.versionAction;
+      if (act === 'download') { if (exportMenu.hidden) openExportMenu(); else closeExportMenu(); return; }
       closeAllMenus();
       if (act === 'select-ver') {
         versionLabel.textContent = btn.dataset.ver;
@@ -1166,6 +1185,55 @@
         return;
       }
       window.reportActions?.run(act, document.getElementById('rw-version-trigger'));
+    });
+    // 导出：报告正文 / 决策简报 → Word 或 PDF；PPT、HTML 直接导出
+    function reportTitle() { return editor.querySelector('h1')?.textContent.trim() || report.title || '研究报告'; }
+    // 决策简报按当前正文即时抽取；去掉页内的「原文」回查标记，保留引用材料说明
+    function briefExport() {
+      if (!engine) throw Error('简报组件未加载，请刷新页面重试。');
+      const projection = engine.makeProjection('brief', engine.collect(editor, report, entries, cycle));
+      const host = engine.renderProjection(projection, false);
+      host.querySelectorAll('.pv-origin').forEach(n => n.remove());
+      const name = projection.title + ' · 决策简报';
+      const heading = host.querySelector('h1');
+      if (heading) heading.textContent = name;
+      return [host.innerHTML, name];
+    }
+    // PPT 以页内当前展示的幻灯片（含手工修改）为准；尚未生成时按完整版规则即时生成
+    function pptExportProjection() {
+      const cards = [...(artifacts.ppt.node?.querySelectorAll('.rw-slide') || [])];
+      const slides = cards.length ? cards.map(card => ({
+        role: card.querySelector('.rw-slide-role')?.textContent.trim(),
+        headline: card.querySelector('.rw-slide-title')?.textContent.trim(),
+        bullets: [...card.querySelectorAll('.rw-slide-bullets li')].map(li => ({ text: li.textContent.trim() })),
+        table: card.querySelector('table') ? [...card.querySelectorAll('table tr')].map(tr => [...tr.children].map(cell => cell.textContent.trim())) : undefined
+      })) : deckSlides(artifacts.ppt.variant);
+      return { title: reportTitle(), slides };
+    }
+    async function runExport(kind, format) {
+      const actions = window.reportActions;
+      try {
+        if (kind === 'report') return await actions.run(format === 'pdf' ? 'pdf' : 'docx', exportTrigger);
+        if (kind === 'brief') {
+          const [html, name] = briefExport();
+          if (format === 'pdf') return await actions.makePDF(html, name);
+          actions.notify('正在生成 Word…');
+          actions.download(await actions.wordBlob(html, name), name + '.docx');
+          return actions.notify('已生成决策简报 Word 文档');
+        }
+        if (kind === 'ppt') {
+          if (!window.ReportViewExport) throw Error('导出组件未加载，请刷新页面重试。');
+          actions.notify('正在生成 PPT…');
+          return await window.ReportViewExport.pptx(pptExportProjection(), reportTitle());
+        }
+        if (kind === 'html') return await actions.run('html', exportTrigger);
+      } catch (error) { actions?.notify(error?.message || '导出未完成，请重试。'); }
+    }
+    exportMenu?.addEventListener('click', event => {
+      const btn = event.target.closest('[data-export]');
+      if (!btn) return;
+      closeAllMenus();
+      runExport(btn.dataset.export, btn.dataset.format);
     });
     // 「新建版本」独立放在工具栏上，不藏在当前版本菜单里
     document.getElementById('rw-new-version')?.addEventListener('click', event => {
