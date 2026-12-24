@@ -133,7 +133,7 @@
     function origin(parent,record){
       if(!record)return;
       if(live){
-        const b=node('button','pv-origin','原文 · '+record.section);b.type='button';b.setAttribute('aria-label','回看原文：'+record.section);b.onclick=()=>openSource(record.el);parent.append(b);
+        const b=node('button','pv-origin','原文 · '+record.section);b.type='button';b.setAttribute('aria-label','预览原文：'+record.section);b.onclick=()=>openSource(record.el,b);parent.append(b);
       }else parent.append(node('small','pv-origin','原文 · '+record.section));
     }
     function grid(rows){

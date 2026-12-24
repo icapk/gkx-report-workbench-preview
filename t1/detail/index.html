@@ -11,7 +11,7 @@
   <link id="writing-graph-style" rel="stylesheet" href="../agent-visualization/view.css?v=t1ui20261218" media="not all">
   <link rel="stylesheet" href="quality-network.css?v=t1ui20261218">
   <link rel="stylesheet" href="quality-review.css?v=t1ui20261218">
-  <link rel="stylesheet" href="report-workbench.css?v=t1ui20261220w">
+  <link rel="stylesheet" href="report-workbench.css?v=t1art20261223s">
   <script defer src="quality-cycle.js?v=t1ui20261218"></script>
   <script defer src="quality-review-data.js?v=t1ui20261218"></script>
   <script defer src="quality-archive.js?v=t1ui20261218"></script>
@@ -19,13 +19,13 @@
   <script defer src="quality-supplement.js?v=t1ui20261218"></script>
   <script defer src="vendor/arco-review.js?v=t1ui20261218"></script>
   <script defer src="quality-review.js?v=t1ui20261218"></script>
-  <script defer src="report-actions.js?v=t1story49"></script>
-  <script defer src="report-perspectives.js?v=t1ui20261220z"></script>
+  <script defer src="report-actions.js?v=t1story52"></script>
+  <script defer src="report-perspectives.js?v=t1ui20261224a"></script>
   <script defer src="report-view-export.js?v=t1ui20261220w"></script>
-  <script defer src="report-workbench.js?v=t1story10"></script>
+  <script defer src="report-workbench.js?v=t1art20261223x"></script>
   <script defer src="../assets/report-hover-icon.js?v=t1ui20261218"></script>
   <script defer src="../agent-visualization/network.js?v=t1ui20261218"></script>
-  <script defer src="workspace.js?v=t1ui20261220b"></script>
+  <script defer src="workspace.js?v=t1ui20261223b"></script>
   <link rel="stylesheet" href="t1-formats.css?v=t1story16">
 </head>
 <body>
@@ -40,10 +40,11 @@
           <i data-icon="list"></i>目录
         </button>
         <span class="rw-bar-sep" aria-hidden="true"></span>
-        <div id="rw-format-switch" class="rw-format-switch" role="tablist" aria-label="报告展示格式">
-          <button type="button" class="rw-format-tab" role="tab" aria-selected="true" data-format="word">Word</button>
-          <button type="button" class="rw-format-tab" role="tab" aria-selected="false" data-format="ppt">PPT</button>
-          <button type="button" class="rw-format-tab" role="tab" aria-selected="false" data-format="html">HTML</button>
+        <div id="rw-view-switch" class="rw-format-switch" role="tablist" aria-label="报告视图">
+          <button type="button" class="rw-format-tab" role="tab" aria-selected="true" data-view="full">全文</button>
+          <button type="button" class="rw-format-tab rw-tab-empty" role="tab" aria-selected="false" data-view="brief" title="尚未生成，点击生成">决策简报<span class="rw-tab-add" aria-hidden="true">+</span></button>
+          <button type="button" class="rw-format-tab rw-tab-empty" role="tab" aria-selected="false" data-view="ppt" title="尚未生成，点击生成">PPT<span class="rw-tab-add" aria-hidden="true">+</span></button>
+          <button type="button" class="rw-format-tab rw-tab-empty" role="tab" aria-selected="false" data-view="html" title="尚未生成，点击生成">HTML<span class="rw-tab-add" aria-hidden="true">+</span></button>
         </div>
         <span id="report-graph-nav" class="qa-arco" hidden></span>
       </div>
@@ -53,17 +54,9 @@
           观点高亮
         </button>
         <span class="rw-bar-sep" aria-hidden="true"></span>
-        <div class="rw-dropdown">
-          <button type="button" id="rw-perspective-trigger" class="rw-btn rw-dropdown-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="rw-perspective-menu">
-            <span>当前视角：</span><strong id="rw-perspective-label">全文编辑</strong>
-            <svg class="rw-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-          <div id="rw-perspective-menu" class="rw-menu" role="menu" hidden>
-            <button type="button" class="rw-menu-item" role="menuitemradio" aria-checked="true" data-perspective="full">全文编辑<small>可改写</small></button>
-            <button type="button" class="rw-menu-item" role="menuitemradio" aria-checked="false" data-perspective="brief">决策简报<small>高层速览</small></button>
-          </div>
-        </div>
-        <span class="rw-bar-sep" aria-hidden="true"></span>
+        <button type="button" id="rw-new-version" class="rw-btn" title="基于当前草稿新建版本">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新建版本
+        </button>
         <div class="rw-dropdown">
           <button type="button" id="rw-version-trigger" class="rw-btn rw-dropdown-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="rw-version-menu">
             <span>当前版本：</span><strong id="rw-version-label">v1.3</strong>
@@ -75,7 +68,6 @@
             <button type="button" class="rw-menu-item" role="menuitemradio" aria-checked="false" data-version-action="select-ver" data-ver="v1.2">v1.2<small>审查修订</small></button>
             <button type="button" class="rw-menu-item" role="menuitemradio" aria-checked="false" data-version-action="select-ver" data-ver="v1.1">v1.1<small>初稿</small></button>
             <div class="rw-menu-sep"></div>
-            <button type="button" class="rw-menu-item" role="menuitem" data-version-action="new-version">新建版本</button>
             <button type="button" class="rw-menu-item" role="menuitem" data-version-action="versions">版本管理</button>
             <div class="rw-menu-sep"></div>
             <button type="button" class="rw-menu-item" role="menuitem" data-version-action="copy">复制全文</button>
@@ -100,6 +92,7 @@
             <article class="report-text" id="editor" contenteditable="true" role="textbox" aria-label="报告正文" aria-multiline="true" spellcheck="false"></article>
             <div id="perspective-content" hidden></div>
             <div id="format-content" hidden></div>
+            <section class="rw-next" id="rw-next-steps" aria-label="生成汇报材料" hidden></section>
             <section class="references" id="references" hidden aria-label="数据来源与参考文献">
               <h2>数据来源与参考文献</h2>
               <h3 id="source-count"></h3>

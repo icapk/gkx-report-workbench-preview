@@ -244,7 +244,7 @@
   });
   get('close-toc').addEventListener('click', () => { setToc(false); tocToggle?.focus(); });
   document.addEventListener('keydown', e => {
-    if(!e.defaultPrevented && e.key==='Escape' && !document.querySelector('dialog[open], .qa-portals [role="dialog"][aria-modal="true"]') && !toc.hidden) {
+    if(!e.defaultPrevented && e.key==='Escape' && !document.querySelector('dialog[open], .qa-portals [role="dialog"][aria-modal="true"], .rw-variant-pop') && !toc.hidden) {
       setToc(false); tocToggle?.focus();
     }
   });
