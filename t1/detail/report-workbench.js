@@ -712,7 +712,7 @@
       const sectionTag = ['H2', 'H3', 'H4'].find(tag => counts[tag]) || 'H2';
       const groups = [];
       let group = null;
-      const ensure = () => group || (group = {heading:'导语', el:null, paragraphs:[], listItems:[], tables:[]}, groups.push(group));
+      const ensure = () => group || (group = {heading:'导语', el:null, paragraphs:[], listItems:[], tables:[]}, groups.push(group), group);
       for (const el of editor.children) {
         if (/^H[1-6]$/.test(el.tagName)) {
           if (el.tagName === 'H1') continue;

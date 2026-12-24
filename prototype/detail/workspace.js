@@ -3,13 +3,12 @@
 
   const params=new URLSearchParams(location.search);
   const sessionId=params.get('session');
-  const showGraph=params.get('view')==='graph';
   const workbench=new URL('../index.html',location.href);
   const host=window.parent;
   let sameOriginHost=false;
   try {sameOriginHost=host!==window && host.location.origin===location.origin;}catch {}
   if(params.get('embedded')!=='1' || !sameOriginHost) {
-    if(sessionId) workbench.hash=(showGraph?'/graph/':'/report/')+encodeURIComponent(sessionId);
+    if(sessionId) workbench.hash='/report/'+encodeURIComponent(sessionId);
     const navigation=sameOriginHost ? host.location : window.location;
     navigation.replace(workbench.href);
     return;
@@ -46,32 +45,19 @@
     });
     return;
   }
+  // 质量审查状态由原型稿自己的 QualityCycle 提供，这里只取一份给多格式呈现（简报等）读取。
   const cycle=window.QualityCycle.connect(report,sessionId,report.html);
-  if (showGraph) {
-    get('writing-graph-style').media='all';
-    document.title=report.title+' · 可视化图谱';
-    const launch=api.launchFor(sessionId);
-    const sameRun=launch && (report.revision===launch.runId || (!launch.runId && report.revision==='original'));
-    const writing=sameRun ? {prompt:launch.prompt,template:launch.template,attachments:launch.attachments,definition:api.restore(launch)?.definition} : null;
-    const unmount=window.GkxQualityUI.mountReportGraph(document.querySelector('.workspace'),report,cycle,()=>api.showReport(sessionId),writing);
-    window.addEventListener('pagehide',event=>{if (!event.persisted) unmount();});
-    return;
-  }
-  function openReviewGraph() {
-    get('detail').hidden=true;
-    get('review-panel').hidden=true;
-    get('workspace-toolbar').hidden=true;
-    api.showReview(sessionId);
-  }
-  if (!window.QualityCycle.delivered(cycle.get())) {
-    openReviewGraph();
-    return;
-  }
   get('detail').hidden=false;
   get('workspace-toolbar').hidden=false;
   document.title=report.title+' · 报告详情';
   const revision=String(report.revision || report.date || 'initial');
-  const draftKey='gkx-writing-detail:draft:v1:'+JSON.stringify([sessionId,revision]);
+  // 原型稿的草稿单独存放，只读继承 T1/UI 稿的草稿，不写回去。
+  const documentId=JSON.stringify([sessionId,revision]);
+  const draftKey='gkx-writing-prototype:detail:draft:v1:'+documentId;
+  const inheritedDraftKey='gkx-writing-detail:draft:v1:'+documentId;
+  function readDraft() {
+    try { return localStorage.getItem(draftKey) ?? localStorage.getItem(inheritedDraftKey); } catch { return null; }
+  }
   let headings = [], activeLink, activeFrame, clickedScrollTop = null;
   editor.innerHTML=window.reportActions.safeHTML(report.html);
 
@@ -183,7 +169,7 @@
   });
   window.reportActions.init({editor,sessionId,revision,title:report.title,date:report.date,sources:entries,onChange:saveDraft});
   try {
-    const draft = localStorage.getItem(draftKey);
+    const draft = readDraft();
     if(draft !== null) editor.innerHTML = window.reportActions.safeHTML(draft);
   } catch {}
   renderToc();
@@ -225,9 +211,13 @@
     reviewPanel.parentElement.classList.toggle('review-open', open);
     if (moveFocus) (open ? closeReview : openReview).focus({preventScroll:true});
   }
+  // 质量审查侧栏用原型稿自己的实现；「质量审查」按钮由 report-workbench 的 onOpenReview 打开
   window.GkxQualityReview.init(get('quality-review-slot'),{
-    report, sessionId, editor, entries, cycle, openReviewGraph, readDraft:() => localStorage.getItem(draftKey), showGraph:()=>api.showGraph(sessionId)
+    report, sessionId, editor, entries, readDraft
   });
+  window.addEventListener('gkx-open-report',()=>editor.focus({preventScroll:true}));
+  // 原型稿没有 T1 的报告图谱视图：只有带 agentVisualization 的会话才能回到首页的神经网络图谱，否则隐藏「返回图谱」。
+  if(!api.hasGraph?.(sessionId)) get('rw-back-graph').hidden=true;
   workbenchUI = window.ReportWorkbench?.init({
     editor, reader, report, entries, cycle, sessionId, revision, draftKey,
     onTocRefresh: target => renderToc(target),
