@@ -2191,8 +2191,7 @@ function SkillGallery({ taskSkills, addedSkills, addedSkillNames, onApplySkill, 
   const [selectedSkill, setSelectedSkill] = y.useState(null);
   const [query, setQuery] = y.useState("");
   const [type,setType]=y.useState("业务");
-  const [removeMenuFor,setRemoveMenuFor]=y.useState(null);
-  const skillCategories=["全部", ...galleryCategories[type], "我添加的"];
+  const skillCategories=["全部", ...galleryCategories[type]];
   function switchType(next){
     if(next===type) return;
     setType(next);
@@ -2200,14 +2199,7 @@ function SkillGallery({ taskSkills, addedSkills, addedSkillNames, onApplySkill, 
     categoryStrip.current.scrollLeft=0;
   }
   const term = query.trim().toLocaleLowerCase();
-  const showAdded = category==="我添加的";
-  const visibleSkills = showAdded
-    ? [...addedSkills].sort((a,b)=>b.addedAt-a.addedAt).map(item=>M1.find(skill=>skill.name===item.name)).filter(Boolean)
-      .filter(skill => {
-        const terms = [skill.name, skill.category, skill.description, skill.creator, ...skill.tags];
-        return !term || terms.join(" ").toLocaleLowerCase().includes(term);
-      })
-    : M1.filter(skill => {
+  const visibleSkills = M1.filter(skill => {
     if(skill.type!==type) return false;
     if (category !== "全部" && category !== skill.category) return false;
     const terms = [skill.name, skill.category, skill.description, skill.creator, ...skill.tags,
@@ -2228,13 +2220,11 @@ function SkillGallery({ taskSkills, addedSkills, addedSkillNames, onApplySkill, 
     const headingId = "skill-" + name;
     const isOpen = selectedSkill?.name === name;
     const added = addedSkillNames.has(name);
-    const removable = showAdded;
     return h.jsxs(l$, {
-      className: "skill-card"+(removable?" skill-card-removable":""), "data-skill": name, role: "article", "aria-labelledby": headingId,
+      className: "skill-card", "data-skill": name, role: "article", "aria-labelledby": headingId,
       onClick: event => {
         if (event.target.closest("button") || window.getSelection()?.toString()) return;
         event.currentTarget.querySelector(".skill-card-title-button")?.focus({preventScroll:true});
-        setRemoveMenuFor(null);
         setSelectedSkill(skill);
       },
       children: [
@@ -2257,18 +2247,7 @@ function SkillGallery({ taskSkills, addedSkills, addedSkillNames, onApplySkill, 
             name, added, onAdd: () => onAddSkill(name), onUse: () => onApplySkill(name)
           }) })
         ] }),
-        h.jsx(Zs, {children: h.jsx(rl, {children: description})}),
-        removable && h.jsxs("div", {className:"skill-card-more-zone", onClick:event=>event.stopPropagation(),
-          children:[
-            removeMenuFor===name && h.jsx("button", {type:"button", className:"skill-remove-button",
-              "aria-label":"移除「"+name+"」", onClick:()=>{onRemoveSkill(name);setRemoveMenuFor(null);}, children:"移除"}),
-            h.jsx("button", {type:"button", className:"skill-card-more", "aria-label":name+"更多操作",
-              "aria-expanded":removeMenuFor===name,
-              onClick:()=>setRemoveMenuFor(current=>current===name?null:name),
-              children:h.jsx("svg",{width:16,height:16,viewBox:"0 0 16 16",fill:"currentColor","aria-hidden":true,children:[
-                h.jsx("circle",{cx:3.5,cy:8,r:1.5}),h.jsx("circle",{cx:8,cy:8,r:1.5}),h.jsx("circle",{cx:12.5,cy:8,r:1.5})
-              ]})})
-          ]})
+        h.jsx(Zs, {children: h.jsx(rl, {children: description})})
       ]
     }, name);
   }

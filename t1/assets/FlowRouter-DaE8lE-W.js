@@ -2075,20 +2075,10 @@ function SkillSelectionIcon() {
   });
 }
 
-function SkillToggleButton({name, applied, canDelete = false, onChange, onUse}) {
+function SkillToggleButton({name, applied, onChange, onUse}) {
   return h.jsxs("div", {
     className: "skill-task-step-group",
     children: [
-      applied && canDelete && h.jsxs("button", {
-        type: "button", className: "skill-task-delete",
-        "aria-label": "删除已添加技能「"+name+"」", title: "从我添加的技能中删除",
-        onClick: () => onChange(name, false),
-        children: [
-          h.jsx("svg", {width:14, height:14, viewBox:"0 0 16 16", fill:"none", stroke:"currentColor", strokeWidth:1.5, strokeLinecap:"round", strokeLinejoin:"round", "aria-hidden":true,
-            children:h.jsx("path", {d:"M3 4.5h10M6 2.5h4M4.5 6v6.5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V6M7 7.5v3m2-3v3"})}),
-          "删除"
-        ]
-      }),
       h.jsxs("button", {
         type: "button", className: applied ? "skill-task-use" : "skill-task-button skill-task-add",
         "aria-label": (applied ? "立即使用" : "添加技能")+"「"+name+"」",
@@ -2206,9 +2196,9 @@ function SkillDetailsDialog({skill, detail, applied, showAddedMessage, onToggle,
   });
 }
 
-const businessSkillCategories = ["全部", ...window.WorkbenchSkills.businessCategories, "我添加的"];
+const businessSkillCategories = ["全部", ...window.WorkbenchSkills.businessCategories];
 const methodologySkillCategories = [
-  "全部", "环境扫描与预测", "行业与竞争结构", "增长与组合", "综合诊断", "科技评估", "组织与执行", "企业转型与运营", "我添加的"
+  "全部", "环境扫描与预测", "行业与竞争结构", "增长与组合", "综合诊断", "科技评估", "组织与执行", "企业转型与运营"
 ];
 function getSkillDetail(skill) {
   if (skill.detail) return skill.detail;
@@ -2239,15 +2229,10 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, o
   y.useEffect(() => () => clearTimeout(messageTimer.current), []);
   const term = query.trim().toLocaleLowerCase();
   const activeCategories = tab === "方法论" ? methodologySkillCategories : businessSkillCategories;
-  const isMyAdded = category === "我添加的";
   const filteredSkills = M1.filter(skill => {
     const skillTab = skill.tab || "业务";
-    if (isMyAdded) {
-      if (!taskSkills.includes(skill.name)) return false;
-    } else {
-      if (skillTab !== tab) return false;
-      if (category !== "全部" && category !== skill.category) return false;
-    }
+    if (skillTab !== tab) return false;
+    if (category !== "全部" && category !== skill.category) return false;
     const detail = getSkillDetail(skill);
     const terms = [skill.name, skill.category, skill.description, skill.creator, ...(skill.tags || []),
       ...detail.scenarios.flat()];
@@ -2307,7 +2292,7 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, o
         ] }),
         h.jsx(Zs, {children: h.jsx(rl, {children: description})}),
         h.jsx("div", { className: "skill-card-footer", children: h.jsx(SkillToggleButton, {
-          name, applied, canDelete: isMyAdded, onChange: changeSkill, onUse: onApplySkill
+          name, applied, onChange: changeSkill, onUse: onApplySkill
         }) })
       ]
     }, name);
@@ -2340,14 +2325,13 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, o
         ]})
       ]}),
       h.jsx(SkillCategoryStrip, {strip:categoryStrip,children:activeCategories.map(item=>
-        h.jsx("button", {type:"button","aria-pressed":item===category,onClick:()=>setCategory(item),
-          children:item === "我添加的" && taskSkills.length > 0 ? item + " (" + taskSkills.length + ")" : item},item))})
+        h.jsx("button", {type:"button","aria-pressed":item===category,onClick:()=>setCategory(item),children:item},item))})
     ]}),
     visibleSkills.length
       ? h.jsx("section", {className:"skill-grid", "aria-label":"技能列表", children:visibleSkills.map(renderCard)})
       : h.jsxs("div", {className:"skill-search-empty", children:[
-          h.jsx("p", {role:"status", children:isMyAdded ? "暂未添加技能，可在「业务」或「方法论」中添加" : "没有找到匹配的技能"}),
-          h.jsx("button", {type:"button",onClick:resetFilters,children:isMyAdded ? "查看全部" : "清空筛选"})
+          h.jsx("p", {role:"status", children:"没有找到匹配的技能"}),
+          h.jsx("button", {type:"button",onClick:resetFilters,children:"清空筛选"})
         ]}),
     selectedSkill ? h.jsx(SkillDetailsDialog, {
       skill: selectedSkill, detail: getSkillDetail(selectedSkill),
