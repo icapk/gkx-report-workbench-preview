@@ -2155,7 +2155,6 @@ function SkillDetailsDialog({skill, detail, onApply, onExample, onClose}) {
         ]})
       ]}),
       h.jsxs("footer", {className: "skill-detail-footer", children: [
-        h.jsx("button", {type:"button",className:"skill-detail-close",onClick:onClose,children:"取消"}),
         h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>{onClose();onApply();},children:"立即使用"})
       ]})
     ]
