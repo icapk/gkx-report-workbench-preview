@@ -85,7 +85,7 @@ export function createComposerAddMenu(React, {Root,Trigger,Content,Item,Separato
       event.stopPropagation();
       if(event.nativeEvent.isComposing || !["ArrowDown","ArrowUp","Enter"].includes(event.key))return;
       event.preventDefault();
-      const entries=options.current.parentElement.querySelectorAll('[role="menuitemcheckbox"],.skill-plaza-entry');
+      const entries=options.current.parentElement.querySelectorAll('.skill-picker-row,.skill-plaza-entry');
       (event.key==="ArrowUp"?entries[entries.length-1]:entries[0])?.focus();
     }
     function searchableRows(label,rows,empty) {
@@ -99,14 +99,13 @@ export function createComposerAddMenu(React, {Root,Trigger,Content,Item,Separato
       const term=query.trim().toLocaleLowerCase();
       const rows=skills.filter(skill=>[skill.name,skill.category,skill.creator,skill.description,...(skill.tags||[])]
         .join(" ").toLocaleLowerCase().includes(term)).map(skill=>{
-        const applied=taskSkills.includes(skill.name);
-        return h(Item,{key:skill.id,role:"menuitemcheckbox","aria-checked":applied,"aria-label":skill.name,
+        return h(Item,{key:skill.id,role:"menuitem","aria-label":skill.name,
           className:"skill-picker-row",textValue:skill.name,onSelect:()=>{
-            // 选中后整个添加菜单收起（不阻止 Radix 的默认关闭行为）
-            onSkillChange(skill.name,!applied);
+            // 只加入不移除，重复点击不会重复添加；选中后整个添加菜单收起（不阻止 Radix 的默认关闭行为）
+            onSkillChange(skill.name,true);
           }},
           h("span",{className:"skill-icon-background"},h("img",{className:"skill-type-icon",src:skill.icon,alt:"",width:16,height:16})),
-          h("span",{className:"skill-picker-name"},skill.name),applied && glyph("check"));
+          h("span",{className:"skill-picker-name"},skill.name));
       });
       return h(React.Fragment,null,searchableRows("搜索技能",rows,
         skills.length?"没有匹配的技能":"还没有添加的技能，去技能广场添加"),
