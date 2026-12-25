@@ -2181,9 +2181,8 @@ function SkillDetailsDialog({skill, detail, onApply, onExample, onClose}) {
   });
 }
 
-// 技能广场只展示本次建设的技能（catalog 中标记 gallery:true），分类条只列有技能的业务分类
-const businessSkillCategories = ["全部", ...window.WorkbenchSkills.businessCategories
-  .filter(name => window.WorkbenchSkills.catalog.some(skill => skill.gallery && skill.category === name))];
+// 技能广场只展示本次建设的技能（catalog 中标记 gallery:true），分类条保留全部业务分类
+const businessSkillCategories = ["全部", ...window.WorkbenchSkills.businessCategories];
 function getSkillDetail(skill) {
   if (skill.detail) return skill.detail;
   if (skillDetailCopy[skill.id]) return skillDetailCopy[skill.id];

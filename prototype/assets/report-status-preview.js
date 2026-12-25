@@ -1,4 +1,4 @@
-import { c as ReactDOM, r as React, ReportRowStatus } from "./FlowRouter-DaE8lE-W.js?v=skills20261225j";
+import { c as ReactDOM, r as React, ReportRowStatus } from "./FlowRouter-DaE8lE-W.js?v=skills20261225k";
 
 const el = React.createElement;
 const examples = [

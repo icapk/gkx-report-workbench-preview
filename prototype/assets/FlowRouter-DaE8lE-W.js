@@ -2187,8 +2187,8 @@ function SkillGallery({ taskSkills, onApplySkill, onUseExample }) {
   const [selectedSkill, setSelectedSkill] = y.useState(null);
   const [query, setQuery] = y.useState("");
   // 技能广场只展示业务技能，分类条沿用业务分类
-  // 技能广场只展示本次建设的技能（catalog 中标记 gallery:true），分类条只列有技能的业务分类
-  const skillCategories=["全部", ...galleryCategories["业务"].filter(name => M1.some(skill => skill.gallery && skill.category === name))];
+  // 技能广场只展示本次建设的技能（catalog 中标记 gallery:true），分类条保留全部业务分类
+  const skillCategories=["全部", ...galleryCategories["业务"]];
   const term = query.trim().toLocaleLowerCase();
   const visibleSkills = M1.filter(skill => {
     if(!skill.gallery) return false;
