@@ -101,8 +101,8 @@ export function createComposerAddMenu(React, {Root,Trigger,Content,Item,Separato
         .join(" ").toLocaleLowerCase().includes(term)).map(skill=>{
         const applied=taskSkills.includes(skill.name);
         return h(Item,{key:skill.id,role:"menuitemcheckbox","aria-checked":applied,"aria-label":skill.name,
-          className:"skill-picker-row",textValue:skill.name,onSelect:event=>{
-            event.preventDefault();
+          className:"skill-picker-row",textValue:skill.name,onSelect:()=>{
+            // 选中后整个添加菜单收起（不阻止 Radix 的默认关闭行为）
             onSkillChange(skill.name,!applied);
           }},
           h("span",{className:"skill-icon-background"},h("img",{className:"skill-type-icon",src:skill.icon,alt:"",width:16,height:16})),
