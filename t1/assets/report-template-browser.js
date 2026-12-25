@@ -1,6 +1,6 @@
 import {cardInteractions,createTemplateUI} from './report-template-ui.js?v=t1ui20261218';
 import {skillNodes} from './report-template-data.js?v=t1ui20261218';
-import {createPreviewParts} from './report-template-preview.js?v=t1ui20261225a';
+import {createPreviewParts} from './report-template-preview.js?v=t1ui20261218';
 import {TEMPLATE_CATEGORIES, WORD_ENDING} from './report-template-data.js?v=t1ui20261218';
 import {favoriteTemplates, sortPanelMine} from './report-template-state.js?v=t1ui20261218';
 
