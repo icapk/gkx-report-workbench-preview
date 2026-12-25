@@ -10,7 +10,7 @@ import {createPreviewParts} from "./report-template-preview.js?v=t1ui20261218";
 import {createTemplatePanel} from "./report-template-panel.js?v=t1ui20261218";
 import {createTemplateComposer} from "./report-template-composer.js?v=t1ui20261218";
 import {createUseReportTemplates} from "./report-template-controller.js?v=t1ui20261218";
-import {createComposerAddMenu} from "./composer-add-menu.js?v=t1ui20261218";
+import {createComposerAddMenu} from "./composer-add-menu.js?v=t1ui20261225c";
 import {createResearchControls, composerAttachmentMeta, researchTokens, removeResearchToken, knowledgeSelection, togglePickerReference} from "./research-controls.js?v=t1ui20261218";
 import {researchFrom, researchAttachments, resolveSelectedLibraries} from "./research-review.js?v=t1ui20261218";
 import {renderVersionPicker} from "../../preview-versions.js?v=t1ui20261218";
@@ -2146,9 +2146,6 @@ function SkillDetailsDialog({skill, detail, onApply, onExample, onClose}) {
             h.jsx("h2", {ref: titleRef, id: id + "-title", className: "skill-detail-title", tabIndex: -1, children: skill.name}),
             h.jsx("span", {className:"skill-card-category", children:skill.category})
           ]}),
-          h.jsx("div", {className: "skill-detail-meta", children:
-            h.jsx("time", {dateTime: skill.updated, children: "更新于 " + skill.updated})
-          })
         ]}),
         h.jsx("button", {type:"button", className:"skill-detail-dismiss", "aria-label":"关闭", onClick:onClose,
           children:h.jsx($w, {size:20, strokeWidth:1.8, "aria-hidden":true})})
@@ -2174,17 +2171,14 @@ function SkillDetailsDialog({skill, detail, onApply, onExample, onClose}) {
         ]})
       ]}),
       h.jsxs("footer", {className: "skill-detail-footer", children: [
-        h.jsx("button", {type:"button",className:"skill-detail-close",onClick:onClose,children:"关闭"}),
         h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>{onClose();onApply();},children:"立即使用"})
       ]})
     ]
   });
 }
 
+// 技能广场只展示本次建设的技能（catalog 中标记 gallery:true），分类条保留全部业务分类
 const businessSkillCategories = ["全部", ...window.WorkbenchSkills.businessCategories];
-const methodologySkillCategories = [
-  "全部", "环境扫描与预测", "行业与竞争结构", "增长与组合", "综合诊断", "科技评估", "组织与执行", "企业转型与运营"
-];
 function getSkillDetail(skill) {
   if (skill.detail) return skill.detail;
   if (skillDetailCopy[skill.id]) return skillDetailCopy[skill.id];
@@ -2203,17 +2197,15 @@ function getSkillDetail(skill) {
 }
 
 function SkillGallery({ taskSkills, onApplySkill, onUseExample, onReturn }) {
-  const [tab, setTab] = y.useState("业务");
   const [category, setCategory] = y.useState("全部");
   const search = y.useRef(null);
   const categoryStrip = y.useRef(null);
   const [selectedSkill, setSelectedSkill] = y.useState(null);
   const [query, setQuery] = y.useState("");
   const term = query.trim().toLocaleLowerCase();
-  const activeCategories = tab === "方法论" ? methodologySkillCategories : businessSkillCategories;
+  // 技能广场只展示业务技能，分类条沿用业务分类
   const filteredSkills = M1.filter(skill => {
-    const skillTab = skill.tab || "业务";
-    if (skillTab !== tab) return false;
+    if (!skill.gallery) return false;
     if (category !== "全部" && category !== skill.category) return false;
     const detail = getSkillDetail(skill);
     const terms = [skill.name, skill.category, skill.description, skill.creator, ...(skill.tags || []),
@@ -2221,13 +2213,6 @@ function SkillGallery({ taskSkills, onApplySkill, onUseExample, onReturn }) {
     return !term || terms.join(" ").toLocaleLowerCase().includes(term);
   });
   const visibleSkills = filteredSkills;
-
-  function switchTab(nextTab) {
-    if (nextTab === tab) return;
-    setTab(nextTab);
-    setCategory("全部");
-    if (categoryStrip.current) categoryStrip.current.scrollLeft = 0;
-  }
 
   function resetFilters() {
     setQuery("");
@@ -2279,8 +2264,6 @@ function SkillGallery({ taskSkills, onApplySkill, onUseExample, onReturn }) {
           h.jsx("h2", {"data-node-id":"7:67", children:
             h.jsx("button", {type:"button", "data-node-id":"7:64", title:"重置技能筛选", onClick:resetFilters, children:"技能广场"})
           }),
-          taskSkills.length > 0 && h.jsx("span", {className:"skill-selection-count", role:"status", children:"已选 "+taskSkills.length+" 个"}),
-          taskSkills.length > 0 && h.jsx("button",{type:"button",className:"skill-back-to-composer",onClick:onReturn,children:"返回报告创作 →"})
         ]}),
         h.jsxs("div", {className:"skill-gallery-filters library-filter-controls",role:"group","aria-label":"技能筛选",children:[
           h.jsxs("label", {className:"skill-gallery-search", children:[
@@ -2289,16 +2272,10 @@ function SkillGallery({ taskSkills, onApplySkill, onUseExample, onReturn }) {
                 h.jsx("circle",{cx:8.5,cy:8.5,r:6}),h.jsx("path",{d:"m13 13 4.5 4.5"})]}),
             h.jsx("input", {ref:search,type:"search",className:"lib-field","aria-label":"搜索技能、领域或场景",
               placeholder:"搜索技能、领域或场景",value:query,onChange:event=>setQuery(event.target.value)})
-          ]}),
-          h.jsx("div", {className:"activity-sort", role:"tablist", "aria-label":"技能广场切换",
-            children:["业务", "方法论"].map(choice => h.jsx("button", {
-              type:"button", role:"tab", "aria-selected":choice === tab, "aria-pressed":choice === tab,
-              onClick:() => switchTab(choice), children:choice
-            }, choice))
-          })
+          ]})
         ]})
       ]}),
-      h.jsx(SkillCategoryStrip, {strip:categoryStrip,children:activeCategories.map(item=>
+      h.jsx(SkillCategoryStrip, {strip:categoryStrip,children:businessSkillCategories.map(item=>
         h.jsx("button", {type:"button","aria-pressed":item===category,onClick:()=>setCategory(item),children:item},item))})
     ]}),
     visibleSkills.length
@@ -2872,7 +2849,7 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
       onDetails:showExpert,onSummon:summonExpert,onTopic:term=>{expertTopic.current=term;}
     }),
     composerAddMenu:h.jsx(ComposerAddMenu,{
-      skills:M1,taskSkills,onSkillChange:setTaskSkill,onPlaza:()=>openLibrary("skills"),
+      skills:M1.filter(skill=>skill.gallery),taskSkills,onSkillChange:setTaskSkill,onPlaza:()=>openLibrary("skills"),
       templateEnabled:reportTemplates.draft.tplMode,onTemplateToggle:toggleTemplateMode,
       onUploadSource:chooseUploadSource,
       triggerRef:composerAddTrigger

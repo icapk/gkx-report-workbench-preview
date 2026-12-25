@@ -42,7 +42,7 @@
     },
     // 技能包 T03 到 T07：企业布局 技术创新 科研力量 政策环境 区域布局
     {
-      icon:"./icons/skills/strategy.svg", id:"enterprise-layout-analyze", tab:"业务", name:"企业布局研究", category:"企业对标",
+      icon:"./icons/skills/strategy.svg", id:"enterprise-layout-analyze", tab:"业务", gallery:true, name:"企业布局研究", category:"企业对标",
       description:"识别产业链各环节的布局企业，给出上中下游分布、企业画像、产业化进展和强弱分级", scope:"业务技能",
       updated:"2026-12-24", usage:0, creator:"研究工作台", tags:["企业布局", "对标筛选"],
       detail:{
@@ -56,7 +56,7 @@
       }
     },
     {
-      icon:"./icons/skills/technology.svg", id:"gkx-technology-innovation-analyze", tab:"业务", name:"技术创新研究", category:"技术研判",
+      icon:"./icons/skills/technology.svg", id:"gkx-technology-innovation-analyze", tab:"业务", gallery:true, name:"技术创新研究", category:"技术研判",
       description:"基于论文专利和项目数据，研判技术或行业的发展现状与趋势、技术路线和地区优劣势", scope:"业务技能",
       updated:"2026-12-24", usage:0, creator:"研究工作台", tags:["技术趋势", "地区比较"],
       detail:{
@@ -70,7 +70,7 @@
       }
     },
     {
-      icon:"./icons/skills/deep-research.svg", id:"gkx-research-strength-analyze", tab:"业务", name:"科研力量研究", category:"创新资源",
+      icon:"./icons/skills/deep-research.svg", id:"gkx-research-strength-analyze", tab:"业务", gallery:true, name:"科研力量研究", category:"创新资源",
       description:"查技术领域的高校、机构、专家和合著关系，比较机构论文产出，查看个人学术力产业力和潜力", scope:"业务技能",
       updated:"2026-12-24", usage:0, creator:"研究工作台", tags:["科研实力", "人才尽调"],
       detail:{
@@ -84,7 +84,7 @@
       }
     },
     {
-      icon:"./icons/skills/policy.svg", id:"policy-environment-compare", tab:"业务", name:"产业政策研究", category:"政策研究",
+      icon:"./icons/skills/policy.svg", id:"policy-environment-compare", tab:"业务", gallery:true, name:"产业政策研究", category:"政策研究",
       description:"检索区域和时间窗内的产业政策，产出政策列表和跨城市多维对比，可做政策与企业匹配", scope:"业务技能",
       updated:"2026-12-24", usage:0, creator:"研究工作台", tags:["政策对比", "政策匹配"],
       detail:{
@@ -98,7 +98,7 @@
       }
     },
     {
-      icon:"./icons/skills/industry.svg", id:"industry-region-layout-analyze", tab:"业务", name:"区域产业布局研究", category:"产业分析",
+      icon:"./icons/skills/industry.svg", id:"industry-region-layout-analyze", tab:"业务", gallery:true, name:"区域产业布局研究", category:"产业分析",
       description:"看产业在哪些省市聚集，产出企业分布、项目落地、政策分布和区域特点，支持区域对标与选址评估", scope:"业务技能",
       updated:"2026-12-24", usage:0, creator:"研究工作台", tags:["区域布局", "选址评估"],
       detail:{
