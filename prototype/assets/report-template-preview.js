@@ -26,7 +26,6 @@ export function createPreviewParts(React) {
       if (item.uploadedAt) meta.push(['上传时间',templateDate(item.uploadedAt,new Date(),true)]);
       if (item.file?.name) meta.push(['源文件',item.file.name]);
     }
-    if (item.updatedAt) meta.push(['更新时间',templateDate(item.updatedAt,new Date(),true)]);
     return h('dialog',{className:'rt-full-preview',ref,role:'dialog','aria-modal':true,'aria-labelledby':'rt-preview-name',
       onCancel:e=>{e.preventDefault();onClose();},onClick:e=>{if(e.target===ref.current){
         const b=ref.current.getBoundingClientRect(); if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)onClose();

@@ -1,4 +1,4 @@
-import {createTemplateBrowser} from './report-template-browser.js?v=t1ui20261218';
+import {createTemplateBrowser} from './report-template-browser.js?v=t1ui20261225a';
 
 const focusable = 'button:not(:disabled),input:not(:disabled),[tabindex="0"]';
 
