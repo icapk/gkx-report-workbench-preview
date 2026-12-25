@@ -2127,9 +2127,6 @@ function SkillDetailsDialog({skill, detail, onApply, onExample, onClose}) {
             h.jsx("h2", {ref: titleRef, id: id + "-title", className: "skill-detail-title", tabIndex: -1, children: skill.name}),
             h.jsx("span", {className:"skill-card-category", children:skill.category})
           ]}),
-          h.jsx("div", {className: "skill-detail-meta", children:
-            h.jsx("time", {dateTime: skill.updated, children: "更新于 " + skill.updated})
-          })
         ]}),
         h.jsx("button", {type:"button", className:"skill-detail-dismiss", "aria-label":"关闭", onClick:onClose,
           children:h.jsx($w, {size:20, strokeWidth:1.8, "aria-hidden":true})})
