@@ -2269,8 +2269,6 @@ function SkillGallery({ taskSkills, onApplySkill, onUseExample, onReturn }) {
           h.jsx("h2", {"data-node-id":"7:67", children:
             h.jsx("button", {type:"button", "data-node-id":"7:64", title:"重置技能筛选", onClick:resetFilters, children:"技能广场"})
           }),
-          taskSkills.length > 0 && h.jsx("span", {className:"skill-selection-count", role:"status", children:"已选 "+taskSkills.length+" 个"}),
-          taskSkills.length > 0 && h.jsx("button",{type:"button",className:"skill-back-to-composer",onClick:onReturn,children:"返回报告创作 →"})
         ]}),
         h.jsxs("div", {className:"skill-gallery-filters library-filter-controls",role:"group","aria-label":"技能筛选",children:[
           h.jsxs("label", {className:"skill-gallery-search", children:[
