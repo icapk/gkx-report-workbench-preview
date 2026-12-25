@@ -2869,7 +2869,7 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
       onDetails:showExpert,onSummon:summonExpert,onTopic:term=>{expertTopic.current=term;}
     }),
     composerAddMenu:h.jsx(ComposerAddMenu,{
-      skills:M1,taskSkills,onSkillChange:setTaskSkill,onPlaza:()=>openLibrary("skills"),
+      skills:M1.filter(skill=>skill.gallery),taskSkills,onSkillChange:setTaskSkill,onPlaza:()=>openLibrary("skills"),
       templateEnabled:reportTemplates.draft.tplMode,onTemplateToggle:toggleTemplateMode,
       onUploadSource:chooseUploadSource,
       triggerRef:composerAddTrigger
