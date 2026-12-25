@@ -2181,7 +2181,9 @@ function SkillDetailsDialog({skill, detail, onApply, onExample, onClose}) {
   });
 }
 
-const businessSkillCategories = ["全部", ...window.WorkbenchSkills.businessCategories];
+// 技能广场只展示本次建设的技能（catalog 中标记 gallery:true），分类条只列有技能的业务分类
+const businessSkillCategories = ["全部", ...window.WorkbenchSkills.businessCategories
+  .filter(name => window.WorkbenchSkills.catalog.some(skill => skill.gallery && skill.category === name))];
 function getSkillDetail(skill) {
   if (skill.detail) return skill.detail;
   if (skillDetailCopy[skill.id]) return skillDetailCopy[skill.id];
@@ -2208,7 +2210,7 @@ function SkillGallery({ taskSkills, onApplySkill, onUseExample, onReturn }) {
   const term = query.trim().toLocaleLowerCase();
   // 技能广场只展示业务技能，分类条沿用业务分类
   const filteredSkills = M1.filter(skill => {
-    if ((skill.tab || "业务") !== "业务") return false;
+    if (!skill.gallery) return false;
     if (category !== "全部" && category !== skill.category) return false;
     const detail = getSkillDetail(skill);
     const terms = [skill.name, skill.category, skill.description, skill.creator, ...(skill.tags || []),

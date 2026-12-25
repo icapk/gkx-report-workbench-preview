@@ -2187,10 +2187,11 @@ function SkillGallery({ taskSkills, onApplySkill, onUseExample }) {
   const [selectedSkill, setSelectedSkill] = y.useState(null);
   const [query, setQuery] = y.useState("");
   // 技能广场只展示业务技能，分类条沿用业务分类
-  const skillCategories=["全部", ...galleryCategories["业务"]];
+  // 技能广场只展示本次建设的技能（catalog 中标记 gallery:true），分类条只列有技能的业务分类
+  const skillCategories=["全部", ...galleryCategories["业务"].filter(name => M1.some(skill => skill.gallery && skill.category === name))];
   const term = query.trim().toLocaleLowerCase();
   const visibleSkills = M1.filter(skill => {
-    if(skill.type!=="业务") return false;
+    if(!skill.gallery) return false;
     if (category !== "全部" && category !== skill.category) return false;
     const terms = [skill.name, skill.category, skill.description, skill.creator, ...skill.tags,
       ...skillDetailCopy[skill.id].scenarios.flat()];
@@ -2868,7 +2869,7 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
       onDetails:showExpert,onSummon:summonExpert,onTopic:term=>{expertTopic.current=term;}
     }),
     composerAddMenu:h.jsx(ComposerAddMenu,{
-      skills:sortedAddedSkills(),taskSkills,onSkillChange:setTaskSkill,onPlaza:()=>openLibrary("skills"),
+      skills:M1,taskSkills,onSkillChange:setTaskSkill,onPlaza:()=>openLibrary("skills"),
       templateEnabled:reportTemplates.draft.tplMode,onTemplateToggle:toggleTemplateMode,
       onUploadSource:chooseUploadSource,
       triggerRef:composerAddTrigger
