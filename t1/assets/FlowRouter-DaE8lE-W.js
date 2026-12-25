@@ -2182,9 +2182,6 @@ function SkillDetailsDialog({skill, detail, onApply, onExample, onClose}) {
 }
 
 const businessSkillCategories = ["全部", ...window.WorkbenchSkills.businessCategories];
-const methodologySkillCategories = [
-  "全部", "环境扫描与预测", "行业与竞争结构", "增长与组合", "综合诊断", "科技评估", "组织与执行", "企业转型与运营"
-];
 function getSkillDetail(skill) {
   if (skill.detail) return skill.detail;
   if (skillDetailCopy[skill.id]) return skillDetailCopy[skill.id];
@@ -2203,17 +2200,15 @@ function getSkillDetail(skill) {
 }
 
 function SkillGallery({ taskSkills, onApplySkill, onUseExample, onReturn }) {
-  const [tab, setTab] = y.useState("业务");
   const [category, setCategory] = y.useState("全部");
   const search = y.useRef(null);
   const categoryStrip = y.useRef(null);
   const [selectedSkill, setSelectedSkill] = y.useState(null);
   const [query, setQuery] = y.useState("");
   const term = query.trim().toLocaleLowerCase();
-  const activeCategories = tab === "方法论" ? methodologySkillCategories : businessSkillCategories;
+  // 技能广场只展示业务技能，分类条沿用业务分类
   const filteredSkills = M1.filter(skill => {
-    const skillTab = skill.tab || "业务";
-    if (skillTab !== tab) return false;
+    if ((skill.tab || "业务") !== "业务") return false;
     if (category !== "全部" && category !== skill.category) return false;
     const detail = getSkillDetail(skill);
     const terms = [skill.name, skill.category, skill.description, skill.creator, ...(skill.tags || []),
@@ -2221,13 +2216,6 @@ function SkillGallery({ taskSkills, onApplySkill, onUseExample, onReturn }) {
     return !term || terms.join(" ").toLocaleLowerCase().includes(term);
   });
   const visibleSkills = filteredSkills;
-
-  function switchTab(nextTab) {
-    if (nextTab === tab) return;
-    setTab(nextTab);
-    setCategory("全部");
-    if (categoryStrip.current) categoryStrip.current.scrollLeft = 0;
-  }
 
   function resetFilters() {
     setQuery("");
@@ -2289,16 +2277,10 @@ function SkillGallery({ taskSkills, onApplySkill, onUseExample, onReturn }) {
                 h.jsx("circle",{cx:8.5,cy:8.5,r:6}),h.jsx("path",{d:"m13 13 4.5 4.5"})]}),
             h.jsx("input", {ref:search,type:"search",className:"lib-field","aria-label":"搜索技能、领域或场景",
               placeholder:"搜索技能、领域或场景",value:query,onChange:event=>setQuery(event.target.value)})
-          ]}),
-          h.jsx("div", {className:"activity-sort", role:"tablist", "aria-label":"技能广场切换",
-            children:["业务", "方法论"].map(choice => h.jsx("button", {
-              type:"button", role:"tab", "aria-selected":choice === tab, "aria-pressed":choice === tab,
-              onClick:() => switchTab(choice), children:choice
-            }, choice))
-          })
+          ]})
         ]})
       ]}),
-      h.jsx(SkillCategoryStrip, {strip:categoryStrip,children:activeCategories.map(item=>
+      h.jsx(SkillCategoryStrip, {strip:categoryStrip,children:businessSkillCategories.map(item=>
         h.jsx("button", {type:"button","aria-pressed":item===category,onClick:()=>setCategory(item),children:item},item))})
     ]}),
     visibleSkills.length
