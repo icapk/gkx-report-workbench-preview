@@ -75,5 +75,6 @@
     return {skills, skillSnapshots};
   }
 
-  window.WorkbenchSkills = {catalog, categories, validTaskSkills, taskSkillFields};
+  const businessCategories = categories["业务"];
+  window.WorkbenchSkills = {catalog, categories, businessCategories, validTaskSkills, taskSkillFields};
 })();

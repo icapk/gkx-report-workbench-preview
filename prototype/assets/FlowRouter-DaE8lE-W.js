@@ -2065,20 +2065,41 @@ const skillDetailCopy = {
   }
 };
 
-function SkillSelectionIcon({joined=false}) {
+
+for (const skill of M1) if(skill.detail) skillDetailCopy[skill.id]=skill.detail;
+
+function SkillSelectionIcon() {
   return h.jsx("svg", {
     width:16, height:16, viewBox:"0 0 16 16", className:"text-current", fill:"none", stroke:"currentColor",
     strokeWidth:1.6, strokeLinecap:"round", strokeLinejoin:"round", "aria-hidden":true,
-    children:h.jsx("path",{d:joined ? "M3 8.2 6.4 11.5 13 4.8" : "M8 3v10M3 8h10"})
+    children:h.jsx("path",{d:"M8 3v10M3 8h10"})
   });
 }
 
+// 技能不再区分「添加 / 已添加」，卡片与详情页都直接提供「立即使用」
 function SkillUseButton({name, onUse}) {
-  const label = "立即使用「"+name+"」开始报告";
-  return h.jsxs("button", {
-    type: "button", className: "skill-summon",
-    "aria-label": label, title: label, onClick: () => onUse(),
-    children: [h.jsx(SkillSelectionIcon, {joined: true}), "立即使用"]
+  return h.jsxs("div", {
+    className: "skill-task-step-group",
+    children: [
+      h.jsxs("button", {
+        type: "button", className: "skill-task-button skill-task-use",
+        "aria-label": "立即使用「"+name+"」",
+        title: "携带该技能前往对话使用",
+        onClick: () => onUse(name),
+        children: "立即使用"
+      })
+    ]
+  });
+}
+
+function SkillArtwork({skill, detail = false}) {
+  const size = detail ? 24 : 18;
+  return h.jsx("span", {
+    className: detail ? "skill-gallery-icon skill-detail-icon" : "skill-gallery-icon",
+    "data-category": skill.category,
+    children: h.jsx("svg", {width:size, height:size, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:1.7,
+      strokeLinecap:"round", strokeLinejoin:"round", "aria-hidden":true,
+      children:h.jsx("path", {d:"M10 3.5a2 2 0 1 1 4 0v1h3.5A1.5 1.5 0 0 1 19 6v3.5h-1a2 2 0 1 0 0 4h1V17a1.5 1.5 0 0 1-1.5 1.5H14v-1a2 2 0 1 0-4 0v1H6.5A1.5 1.5 0 0 1 5 17v-3.5h1a2 2 0 1 0 0-4H5V6a1.5 1.5 0 0 1 1.5-1.5H10Z"})})
   });
 }
 
@@ -2120,8 +2141,7 @@ function SkillDetailsDialog({skill, detail, onApply, onExample, onClose}) {
     },
     children: [
       h.jsxs("header", {className: "skill-detail-header", children: [
-        h.jsx("span", {className: "skill-gallery-icon skill-detail-icon", "data-category":skill.category,
-          children: h.jsx("img", {src: skill.icon, alt: ""})}),
+        h.jsx(SkillArtwork, {skill, detail:true}),
         h.jsxs("div", {className:"skill-detail-info", children: [
           h.jsxs("div", {className:"skill-detail-name", children:[
             h.jsx("h2", {ref: titleRef, id: id + "-title", className: "skill-detail-title", tabIndex: -1, children: skill.name}),
@@ -2158,56 +2178,57 @@ function SkillDetailsDialog({skill, detail, onApply, onExample, onClose}) {
   });
 }
 
-
-for (const skill of M1) if(skill.detail) skillDetailCopy[skill.id]=skill.detail;
-
-const galleryCategories=window.WorkbenchSkills.categories;
-
-function GalleryControls({query,setQuery,search}) {
-  const placeholder="搜索技能、领域或场景";
-  return h.jsxs("div", {className:"skill-gallery-filters library-filter-controls",role:"group","aria-label":"技能筛选",children:[
-          h.jsxs("label", {className:"skill-gallery-search", children:[
-            h.jsxs("svg", {width:16,height:16,viewBox:"0 0 20 20",fill:"none",stroke:"currentColor",strokeWidth:1.7,
-              strokeLinecap:"round","aria-hidden":true,children:[
-                h.jsx("circle",{cx:8.5,cy:8.5,r:6}),h.jsx("path",{d:"m13 13 4.5 4.5"})]}),
-            h.jsx("input", {ref:search,type:"search",className:"lib-field","aria-label":placeholder,
-              placeholder:placeholder,value:query,onChange:event=>setQuery(event.target.value)})
-          ]})
-        ]});
+// 技能广场只展示本次建设的技能（catalog 中标记 gallery:true），分类条保留全部业务分类
+const businessSkillCategories = ["全部", ...window.WorkbenchSkills.businessCategories];
+function getSkillDetail(skill) {
+  if (skill.detail) return skill.detail;
+  if (skillDetailCopy[skill.id]) return skillDetailCopy[skill.id];
+  return {
+    summary: skill.description,
+    examples: [
+      `使用「${skill.name}」框架分析深圳低空经济产业的核心机遇与关键约束`,
+      `基于「${skill.name}」形成阶段性研判结论与可落地的行动建议`
+    ],
+    scenarios: [
+      [skill.category, "按标准方法论结构化拆解复杂战略议题"],
+      ["多维对比", "结合权威数据与案例形成可追溯的分析框架"],
+      ["决策支撑", "输出清晰的判断依据、优先级排序与实施路径"]
+    ]
+  };
 }
 
-function SkillGallery({ taskSkills, onApplySkill, onUseExample }) {
+function SkillGallery({ taskSkills, onApplySkill, onUseExample, onReturn }) {
   const [category, setCategory] = y.useState("全部");
   const search = y.useRef(null);
   const categoryStrip = y.useRef(null);
   const [selectedSkill, setSelectedSkill] = y.useState(null);
   const [query, setQuery] = y.useState("");
-  // 技能广场只展示业务技能，分类条沿用业务分类
-  // 技能广场只展示本次建设的技能（catalog 中标记 gallery:true），分类条保留全部业务分类
-  const skillCategories=["全部", ...galleryCategories["业务"]];
   const term = query.trim().toLocaleLowerCase();
-  const visibleSkills = M1.filter(skill => {
-    if(!skill.gallery) return false;
+  // 技能广场只展示业务技能，分类条沿用业务分类
+  const filteredSkills = M1.filter(skill => {
+    if (!skill.gallery) return false;
     if (category !== "全部" && category !== skill.category) return false;
-    const terms = [skill.name, skill.category, skill.description, skill.creator, ...skill.tags,
-      ...skillDetailCopy[skill.id].scenarios.flat()];
+    const detail = getSkillDetail(skill);
+    const terms = [skill.name, skill.category, skill.description, skill.creator, ...(skill.tags || []),
+      ...detail.scenarios.flat()];
     return !term || terms.join(" ").toLocaleLowerCase().includes(term);
   });
-
+  const visibleSkills = filteredSkills;
 
   function resetFilters() {
     setQuery("");
     setCategory("全部");
-    categoryStrip.current.scrollLeft = 0;
-    search.current.focus({preventScroll:true});
+    if (categoryStrip.current) categoryStrip.current.scrollLeft = 0;
+    search.current?.focus({preventScroll:true});
   }
 
   function renderCard(skill) {
-    const { name, icon, description } = skill;
+    const { name, description } = skill;
     const headingId = "skill-" + name;
     const isOpen = selectedSkill?.name === name;
+    const applied = taskSkills.includes(name);
     return h.jsxs(l$, {
-      className: "skill-card", "data-skill": name, role: "article", "aria-labelledby": headingId,
+      className: "skill-card", "data-skill": name, "data-applied": applied, role: "article", "aria-labelledby": headingId,
       onClick: event => {
         if (event.target.closest("button") || window.getSelection()?.toString()) return;
         event.currentTarget.querySelector(".skill-card-title-button")?.focus({preventScroll:true});
@@ -2216,8 +2237,7 @@ function SkillGallery({ taskSkills, onApplySkill, onUseExample }) {
       children: [
         h.jsxs(_o, { children: [
           h.jsxs($o, { role: "heading", "aria-level": 3, children: [
-            h.jsx("span", {className:"skill-gallery-icon", "data-category":skill.category,
-              children:h.jsx("img", {src:icon, alt:"", width:20, height:20})}),
+            h.jsx(SkillArtwork, {skill}),
             h.jsx("button", {
               type: "button", className: "skill-card-title-button",
               "aria-label": name + "详情", "aria-haspopup": "dialog", "aria-expanded": isOpen,
@@ -2228,12 +2248,12 @@ function SkillGallery({ taskSkills, onApplySkill, onUseExample }) {
               children: h.jsx("span", {id: headingId, children: name})
             }),
             h.jsx("span", {className:"skill-card-category", children:skill.category})
-          ] }),
-          h.jsx(c$, { className: "skill-detail-actions", children: h.jsx(SkillUseButton, {
-            name, onUse: () => onApplySkill(name)
-          }) })
+          ] })
         ] }),
-        h.jsx(Zs, {children: h.jsx(rl, {children: description})})
+        h.jsx(Zs, {children: h.jsx(rl, {children: description})}),
+        h.jsx("div", { className: "skill-card-footer", children: h.jsx(SkillUseButton, {
+          name, onUse: onApplySkill
+        }) })
       ]
     }, name);
   }
@@ -2246,10 +2266,18 @@ function SkillGallery({ taskSkills, onApplySkill, onUseExample }) {
             h.jsx("button", {type:"button", "data-node-id":"7:64", title:"重置技能筛选", onClick:resetFilters, children:"技能广场"})
           }),
         ]}),
-        h.jsx(GalleryControls,{query,setQuery,search})
+        h.jsxs("div", {className:"skill-gallery-filters library-filter-controls",role:"group","aria-label":"技能筛选",children:[
+          h.jsxs("label", {className:"skill-gallery-search", children:[
+            h.jsxs("svg", {width:16,height:16,viewBox:"0 0 20 20",fill:"none",stroke:"currentColor",strokeWidth:1.7,
+              strokeLinecap:"round","aria-hidden":true,children:[
+                h.jsx("circle",{cx:8.5,cy:8.5,r:6}),h.jsx("path",{d:"m13 13 4.5 4.5"})]}),
+            h.jsx("input", {ref:search,type:"search",className:"lib-field","aria-label":"搜索技能、领域或场景",
+              placeholder:"搜索技能、领域或场景",value:query,onChange:event=>setQuery(event.target.value)})
+          ]})
+        ]})
       ]}),
-      h.jsx(SkillCategoryStrip, {strip:categoryStrip,label:"业务分类",children:skillCategories.map(item=>
-        h.jsx("button", {type:"button","aria-pressed":item===category,onClick:()=>setCategory(item),children:item},item))},"业务")
+      h.jsx(SkillCategoryStrip, {strip:categoryStrip,children:businessSkillCategories.map(item=>
+        h.jsx("button", {type:"button","aria-pressed":item===category,onClick:()=>setCategory(item),children:item},item))})
     ]}),
     visibleSkills.length
       ? h.jsx("section", {className:"skill-grid", "aria-label":"技能列表", children:visibleSkills.map(renderCard)})
@@ -2258,7 +2286,7 @@ function SkillGallery({ taskSkills, onApplySkill, onUseExample }) {
           h.jsx("button", {type:"button",onClick:resetFilters,children:"清空筛选"})
         ]}),
     selectedSkill && h.jsx(SkillDetailsDialog, {
-      skill: selectedSkill, detail: skillDetailCopy[selectedSkill.id],
+      skill: selectedSkill, detail: getSkillDetail(selectedSkill),
       onApply: () => onApplySkill(selectedSkill.name),
       onExample: example => { onUseExample(selectedSkill.id,example); setSelectedSkill(null); },
       onClose: () => setSelectedSkill(null)
@@ -2874,7 +2902,7 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
       localUploadRef:composerLocalUpload,externalDropRef:templateAttachmentDrop,onDropAttached:item=>re("已添加附件「"+item.name+"」"),returnFocusRef:composerAddTrigger,hideTrigger:true,onComposerUploadsChange:updateComposerUploads,
       openRequest:pickerOpenRequest,onRequestHandled:nonce=>setPickerOpenRequest(current=>current?.nonce===nonce?null:current),
       onOpenKnowledge:enterPickerLibrary},uploadContext),
-    libraryContent:libraryPage==="skills" ? h.jsx("div",{className:"skill-gallery flex flex-col items-start",
+    libraryContent:libraryPage==="skills" ? h.jsx("div",{className:"skill-gallery skill-plaza flex flex-col items-start",
       "data-node-id":"7:100",children:h.jsx(SkillGallery,{taskSkills,
         onApplySkill:applyComposerSkill,onUseExample:useSkillExample})})
       : libraryPage==="templates" ? h.jsx(TemplateLibrary,{model:reportTemplates,
