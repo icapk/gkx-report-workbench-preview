@@ -11,24 +11,24 @@
   <link rel="stylesheet" href="report-actions.css?v=91f16c53f6e0">
   <link rel="stylesheet" href="vendor/arco-review.css?v=947698fe9208">
   <link id="writing-graph-style" rel="stylesheet" href="../agent-visualization/view.css?v=6fc24bc29568" media="not all">
-  <link rel="stylesheet" href="quality-network.css?v=1786f12e4e85">
-  <link rel="stylesheet" href="quality-review.css?v=d69d0972d7ab">
+  <link rel="stylesheet" href="quality-network.css?v=97d3de019158">
+  <link rel="stylesheet" href="quality-review.css?v=2a0403c328cc">
   <link data-page="report" rel="stylesheet" href="report-workbench.css?v=05b0ddf783f3">
-  <link data-page="report" rel="stylesheet" href="workspace.css?v=1cbd41fd5e9f">
-  <link data-page="report" rel="stylesheet" href="panel.css?v=d3073fb0bb56">
-  <script defer src="quality-cycle.js?v=aa95625a907a"></script>
-  <script defer src="quality-review-data.js?v=fef53924ddaa"></script>
+  <link data-page="report" rel="stylesheet" href="workspace.css?v=da50fb1873ac">
+  <link data-page="report" rel="stylesheet" href="panel.css?v=0237d1c0a53f">
+  <script defer src="quality-cycle.js?v=d52aa62a6e72"></script>
+  <script defer src="quality-review-data.js?v=c05e249dadbf"></script>
   <script defer src="quality-archive.js?v=989fe0bd5118"></script>
   <script defer src="quality-materials.js?v=b087791bf2dc"></script>
   <script defer src="quality-supplement.js?v=f2af1ab7cf04"></script>
-  <script defer src="vendor/arco-review.js?v=1cf6bb92272a"></script>
-  <script defer src="quality-review.js?v=0a8c5810a7d0"></script>
+  <script defer src="vendor/arco-review.js?v=4a5489ef0526"></script>
+  <script defer src="quality-review.js?v=642c8fce3d88"></script>
   <script defer src="report-actions.js?v=68de980d813d"></script>
   <script defer src="report-perspectives.js?v=cea5ba59a41b"></script>
   <script defer src="report-view-export.js?v=ca1a9ab6a0ae"></script>
   <script defer src="../counter/diff.js?v=19c6829e2f66"></script>
   <script defer src="../counter/claims.js?v=0539331bb680"></script>
-  <script defer src="report-highlights.js?v=ac5e9627991f"></script>
+  <script defer src="report-highlights.js?v=ff9f8d83f8de"></script>
   <link data-page="report" rel="stylesheet" href="report-materials.css?v=db1b2cd1f504">
   <script defer src="report-materials.js?v=a3c40db12dee"></script>
   <script defer src="report-editing.js?v=e22df017fc81"></script>
@@ -40,15 +40,16 @@
   <script defer src="../counter/evidence.js?v=472d8bec20dc"></script>
   <script defer src="../counter/reading-icons.js?v=69fa4eca6529"></script>
   <script defer src="../counter/reading-cases.js?v=c8efcd29c816"></script>
-  <script defer src="review-engine.js?v=890769418ec0"></script>
-  <script defer src="review-document.js?v=0f8971043f6f"></script>
-  <script defer src="review-dialogs.js?v=4590a8152bcc"></script>
-  <script defer src="report-audit.js?v=65e17c3f8979"></script>
-  <link data-page="report" rel="stylesheet" href="report-audit.css?v=46402db601e0">
+  <script defer src="review-engine.js?v=e0d55808cd8b"></script>
+  <script defer src="review-document.js?v=ff8284d87eb3"></script>
+  <script defer src="review-dialogs.js?v=2736234bbe35"></script>
+  <script defer src="review-changes.js?v=821ec44ac8a7"></script>
+  <script defer src="report-audit.js?v=27bcc4edf0b8"></script>
+  <link data-page="report" rel="stylesheet" href="report-audit.css?v=894719f6caf6">
   <script defer src="review-tools.js?v=8ceacee49f0d"></script>
-  <script defer src="counter-bridge.js?v=75cca87d2425"></script>
+  <script defer src="counter-bridge.js?v=9429abe4f7ec"></script>
   <script defer src="review-feedback.js?v=6726c31753c2"></script>
-  <script defer src="workspace.js?v=7386907a65ea"></script>
+  <script defer src="workspace.js?v=06b687ddd472"></script>
   <link rel="stylesheet" href="../assets/workbench-ui.css?v=c82c5c252fe1">
   <script defer src="../assets/workbench-ui.js?v=87fc563fef12"></script>
 </head>
@@ -108,11 +109,6 @@
           </div>
           <span id="rw-material-version" hidden></span>
         </div>
-        <label class="rw-progress" id="rw-progress" hidden>
-          <span>阅读进度</span>
-          <input type="range" id="rw-progress-slider" aria-label="阅读进度" aria-controls="reader" aria-valuetext="0%" min="0" max="100" step="any" value="0">
-          <span id="rw-progress-value" aria-hidden="true">0%</span>
-        </label>
         <div class="rw-bar-right">
           <button type="button" id="rw-kp-return" class="rw-btn" aria-label="回到原阅读位置" aria-controls="reader" data-tip="回到原阅读位置 · Esc" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4-5 5 5 5M3 9h12a5.5 5.5 0 0 1 0 11h-3"/></svg>
@@ -212,15 +208,19 @@
           <small id="ins-detail-note"></small>
         </div>
         <div class="ins-actions">
-          <button type="button" class="ins-tool" id="ins-history">规则配置</button>
+          <button type="button" class="ins-tool" id="ins-rules" aria-haspopup="dialog" aria-label="规则配置"></button>
+          <button type="button" class="ins-tool" id="ins-changes" aria-haspopup="dialog" aria-label="修改记录" data-tip="修改记录"></button>
           <button type="button" class="ins-tool" id="ins-close" aria-label="收起右栏" title="收起右栏"></button>
         </div>
       </header>
       <section id="quality-area" aria-labelledby="open-quality-review" tabindex="-1" hidden>
         <div id="audit-quality" class="au-panel"></div>
         <div id="audit-archive" hidden>
-          <button type="button" id="audit-return">‹ 返回质量审查</button>
-          <section id="review-panel" aria-label="交付审查记录"><div id="quality-review-slot"></div></section>
+          <div class="audit-archive-heading">
+            <button type="button" id="audit-return"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m10 3-5 5 5 5"/></svg>返回质量审查</button>
+            <small id="audit-version"></small>
+          </div>
+          <section id="review-panel" aria-label="交付时的审查结果"><div id="quality-review-slot"></div></section>
         </div>
       </section>
       <section id="debate-panel" class="au-panel" aria-labelledby="open-debate" tabindex="-1" hidden></section>

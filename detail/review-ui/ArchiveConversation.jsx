@@ -62,7 +62,7 @@ export function ArchiveConversation({report,writing,review}) {
   </>;
 }
 
-export function ArchiveFile({model,review,finished,openReport}) {
+export function ArchiveFile({model,review,finished,openReport,metadata,children}) {
   const [hover,setHover]=useState(false),[focus,setFocus]=useState(false);
   const [downloadState,setDownloadState]=useState('idle');
   useEffect(()=>{
@@ -82,12 +82,13 @@ export function ArchiveFile({model,review,finished,openReport}) {
     } catch {setDownloadState('error');}
   }
   const downloadLabel=downloadState==='error'?'下载失败，请重试':downloadState==='done'?'已开始下载':'下载 Markdown';
-  return <div className="card" onPointerEnter={e=>setHover(e.pointerType==='mouse')} onPointerLeave={()=>setHover(false)}
+  return <div className="card" data-review-phase={review.phase} onPointerEnter={e=>setHover(e.pointerType==='mouse')} onPointerLeave={()=>setHover(false)}
     onFocus={e=>setFocus(e.target.matches(':focus-visible'))} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocus(false);}}>
     <span className="ci"><report-hover-icon aria-hidden="true" expanded={hover||focus?'':undefined}/></span>
     <button type="button" className="cx card-open" disabled={!finished} aria-label={'打开报告：'+model.title} onClick={openReport}>
-      <span className="ct">{model.title}</span><span className="cm">{finished?'成稿':'报告初稿'} · {review.version} · {window.GkxQR2Data.status[review.phase]}</span>
+      <span className="ct">{model.title}</span>{metadata}
     </button>
+    {children}
     {finished&&<button type="button" className="cb" aria-label={downloadLabel} title={downloadLabel} onClick={download}><Icon name={downloadState==='done'?'check':'download'}/></button>}
   </div>;
 }

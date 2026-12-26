@@ -462,7 +462,12 @@
   function buildSide() {
     const retainedOutline=unmountConfirmedOutline && OLX._state().confirmed && PE?.outlineSlot;
     if (unmountConfirmedOutline && !retainedOutline) { unmountConfirmedOutline(); unmountConfirmedOutline=null; }
-    if (qualityUI) {qualityUI.unmount();qualityUI=null;quality=null;$('task').removeAttribute('data-quality-active');}
+    if (qualityUI) {
+      qualityUI.unmount();qualityUI=null;quality=null;
+      $('task').removeAttribute('data-quality-active');
+      delete $('task').dataset.reviewPhase;
+      delete execution.card.dataset.reviewPhase;
+    }
     var metas = ['本地上传 · 2 KB', '知识库 · 政策', '案例广场'];
     var attachments = example ? null : (launch.attachments || []);
     var reportType = example ? '战略分析报告' : launch.type;
@@ -1875,7 +1880,7 @@
       });
       c.init = true;
 
-      const title = reviewWorking || state === 'running' ? '正在思考' : state === 'quality' ? '任务中断' : state === 'stopping' ? '正在停止…' : state === 'stopped' ? '已停止' : '思考完成';
+      const title = reviewWorking ? '任务记录' : state === 'running' ? '正在思考' : state === 'quality' ? '任务中断' : state === 'stopping' ? '正在停止…' : state === 'stopped' ? '已停止' : '思考完成';
       if (c.live !== live) { toggleAttr(G.pg, 'data-done', !live); G.title.classList.toggle('shimmer', live); c.live = live; }
       if (c.title !== title) { G.title.textContent = title; c.title = title; }
       const shown = PE.rows.length + G.orderedRows.length;
@@ -1883,12 +1888,12 @@
       const elapsed = S.T - C.PRE_T + C.EV.recog.dur;
       const meta = reviewing ? (shown + 1) + ' 个步骤' : S.atEnd ? shown + ' 个步骤 · ' + fmtDur(elapsed, true) : fmtDur(elapsed);
       if (c.meta !== meta) { G.meta.textContent = meta; c.meta = meta; }
-      const nowText = reviewWorking ? window.GkxQR2Data.status[quality.phase] : live ? S.ev.title : '';
+      const nowText = reviewWorking ? '第 '+quality.round+' 轮' : live ? S.ev.title : '';
       if (c.now !== nowText) { G.now.textContent = nowText; c.now = nowText; }
       const open = pgOv?.state === state ? pgOv.open : live || state === 'quality' || state === 'stopped';
       if (c.open !== open) { toggleAttr(G.pg, 'data-open', open); G.head.setAttribute('aria-expanded', String(open)); c.open = open; }
 
-      const nOld = live ? Math.max(0, shown - 6) : 0;
+      const nOld = live ? Math.max(0, shown - (reviewWorking ? 3 : 6)) : 0;
       if (c.nOld !== nOld || c.shown !== shown) {
         const list = [...PE.rows, ...G.orderedRows.map(row => row.li)];
         list.forEach((li, i) => toggleAttr(li, 'data-old', i < nOld));
@@ -1910,7 +1915,7 @@
         const stopped = S.mode === 'stopped';
         const delivered = reviewing && window.QualityCycle.delivered(quality);
         const ready = done && (!linked || delivered);
-        const text = reviewing ? (delivered ? '成稿' : '报告初稿') + ' · ' + quality.version + ' · ' + window.GkxQR2Data.status[quality.phase]
+        const text = reviewing ? ''
           : done ? '报告初稿 · Markdown · ' + C.CHAPTERS.length + ' 章 · ' + S.stat.adopted + ' 个来源 · ' + S.stat.warns + ' 处待核查'
           : stopped ? (S.chDone ? '已停止 · 前 ' + S.chDone + ' 章已保存' : '已停止 · 还没有写完的章节')
           : '正在' + S.ev.title + '…';
@@ -2391,7 +2396,7 @@
     node.rep = { g: pop((prep - .35) / .2), lg: C.clamp(prep / .4, 0, 1), st: 1 };
     if (linked) {
       var reviewed = quality && window.QualityCycle.delivered(quality);
-      const reviewing = quality?.phase === 'reviewing';
+      const reviewing = quality?.phase === 'reviewing' || quality?.phase === 'rewriting';
       const round = reviewing ? quality.task + ':' + quality.round : null;
       if (round !== reviewNodeRound) {
         reviewNodeRound = round;
@@ -2415,7 +2420,7 @@
           const fromDraft=quality.checked===0 && age<.5;
           flows.push({n:viz.chain(fromDraft?'rep':'rv',fromDraft?'rv':'rep'),u:C.clamp(age/1.2,0,1)});
         }
-        if (!reduce && qualityChapters.length && age<1.2) {
+        if (!reduce && reviewing && qualityChapters.length && age<1.2) {
           flows.push({n:viz.chain('rep',qualityChapters[0]),warn:true,u:C.clamp((age-.25)/.9,0,1)});
         }
         if (reviewing && (qualityExpanded || hov.node==='rv')) {
@@ -2758,7 +2763,7 @@
     applyNode(ND.r1, { state: 'done', b: '复合增长率', small: pc >= 1 ? '18.2%' : '测算中', name: '测算结果：复合增长率', label: !!mark.r1 || (byHl && !!hl.r1), hl: !!hl.r1 }, pz.r1.x, pz.r1.y, node.r1.g); P.r1 = pz.r1;
     applyNode(ND.rep, { state: (quality ? reviewed : mode === 'done') ? 'final' : 'feed', b: reviewed ? '成稿' : '报告初稿', small: quality ? quality.version : '', name: reviewed ? '成稿' : '报告初稿', label: node.rep.g > .5, hl: !!hl.rep }, pz.rep.x, pz.rep.y, node.rep.g); P.rep = pz.rep;
     if (linked && pz.rv) {
-      const note=node.rv.on ? quality.checked+' / '+window.GkxQR2Data.rules.length+' 项' : '';
+      const note=quality?.phase==='rewriting'?'退回修改':node.rv.on ? '已查 '+quality.checked+' / '+window.GkxQR2Data.rules.length+' 项' : '';
       applyNode(ND.rv,{state:'active', b:'质量审查',small:note,name:'质量审查',label:node.rv.g>.45,hl:!!hl.rv},pz.rv.x,pz.rv.y,node.rv.g);
       if (node.rv.g>.3) P.rv=pz.rv;
       else delete P.rv;
@@ -2888,7 +2893,7 @@
     return null;
   }
   function tipFor(id) {
-    if (id==='rv') return quality?.phase==='reviewing' ? ['质量审查','第 '+quality.round+' 轮 · '+quality.version+' · '+window.GkxQR2Data.status[quality.phase]] : null;
+    if (id==='rv') return quality && window.QualityCycle.running(quality) ? ['质量审查','第 '+quality.round+' 轮 · '+quality.version+' · '+window.GkxQR2Data.status[quality.phase]] : null;
 
     var m, ci, c, q, s;
     if ((m = /^c(\d+)$/.exec(id))) {
@@ -3071,7 +3076,7 @@
     if (n) activate(n.getAttribute('data-id'));
   });
   function activate(id) {      /* 点一个点：直接点中它，或者点在它附近（见下面“无限画布”那一段的就近吸附） */
-    if (id==='rv') {if (quality?.phase==='reviewing') qualityUI?.inspect();return;}
+    if (id==='rv') {if (quality && window.QualityCycle.running(quality)) qualityUI?.inspect();return;}
     if (id === 'in') return flashInput('i:need');
     if (/^s\d+$/.test(id)) return setSel({ kind: 'src', id: id });
     if (/^c\d+$/.test(id)) return setSel({ kind: 'ch', id: id });
@@ -3413,16 +3418,18 @@
     group.pg.querySelector('.l3-list').append(slot);
     const cycle=window.QualityCycle.connect(report,sessionId,report.html);
     $('task').setAttribute('data-quality-active','');
-    qualityUI=window.GkxQualityUI.mountWritingReview(slot,$('liveQualityHud'),report,cycle,
+    qualityUI=window.GkxQualityUI.mountWritingReview(slot,$('liveQualityHud'),group.card,cycle,
       ()=>host.showReport(sessionId), ()=>{
         setTab('chat'); if(sideEl.hasAttribute('data-fold'))setFold(false);
         pgOv={state:taskState(),open:true};
         toggleAttr(group.pg,'data-open',true);group.head.setAttribute('aria-expanded','true');
-        group.c.open=true;stick=false;dirty=true;
-        requestAnimationFrame(()=>slot.scrollIntoView({block:'nearest'}));
+        group.c.open=true;stick=true;dirty=true;
       },(next,expanded)=>{
         if (!quality || quality.phase!==next.phase || quality.round!==next.round || quality.checked!==next.checked || quality.task!==next.task) qualityStepAt=wall;
+        if (expanded && !qualityExpanded) stick=true;
         quality=next;qualityExpanded=expanded;
+        group.card.dataset.reviewPhase=next.phase;
+        $('task').dataset.reviewPhase=next.phase;
         const names=new Set(next.issues.filter(issue=>!issue.resolved).flatMap(issue=>[issue.location,...(issue.locations||[])]));
         qualityChapters=C.CHAPTERS.filter(ch=>names.has(ch.name)||ch.sections.some(name=>names.has(name))).map(ch=>ch.id);
         dirty=true;

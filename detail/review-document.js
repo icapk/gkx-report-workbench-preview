@@ -3,16 +3,22 @@
   'use strict';
   function connect({editor,sessionId,revision,cycle,report,draftKey},bridge) {
     const rules=window.ReviewEngine;
-    const key='rw-audit:v1:'+JSON.stringify([sessionId,revision,cycle.get().version]);
+    const delivered=cycle.get();
+    const auditKey=version=>'rw-audit:v1:'+JSON.stringify([sessionId,revision,version]);
+    const key=auditKey(delivered.version);
+    const currentVersion=()=>document.getElementById('rw-version-label').textContent.trim()||delivered.version;
     const notify=window.reportActions.notify;
     let db,saveWarned=false,writing=false;
-    try { db=JSON.parse(localStorage.getItem(key)); } catch {}
-    if(!db?.rules || !Array.isArray(db.history)) {
-      db={rules:structuredClone(rules.defaults),history:[],records:[],edits:[],seq:0,q:null,d:null};
+    const replayStart=delivered.replayStart;
+    const auditStorage=()=>report.reviewPreview?sessionStorage:localStorage;
+    try { db=JSON.parse(auditStorage().getItem(key)); } catch {}
+    if(!db?.rules || !Array.isArray(db.history) || db.replayStart!==replayStart) {
+      db={rules:structuredClone(rules.defaults),history:[],records:[],edits:[],seq:0,q:null,d:null,replayStart};
     }
+    if(db.d?.items)db.d.items=db.d.items.map(rules.withProposal);
     function save(){
-      try { localStorage.setItem(key,JSON.stringify(db)); }
-      catch { if(!saveWarned)notify('本机存储空间不足，本次审查记录仅在此页面有效。','warning');saveWarned=true; }
+      try { auditStorage().setItem(key,JSON.stringify(db)); }
+      catch { if(!saveWarned)notify('本机存储空间不足，本次修改记录仅在此页面有效。','warning');saveWarned=true; }
     }
     const nodes=()=>[...editor.querySelectorAll(':scope > p')];
     const stamp=()=>JSON.stringify([...editor.children].map(el=>[el.tagName,el.textContent]));
@@ -34,7 +40,6 @@
         return {p,chapter:bridge.sectionTitle(el),text};
       });
     }
-    const span=(item,term=item.before)=>({paragraph:item.p,start:item.at,end:item.at+term.length});
     function inBlock(el,at,term){
       if(!el||at<0||el.textContent.slice(at,at+term.length)!==term)return null;
       let r;
@@ -73,14 +78,30 @@
       return list;
     }
     function locate(item,term=item.before){
-      if(!term||item.invalid||!bridge.locate(span(item,term),term)){
-        notify('原文位置已变化，请重新审查。','warning');return;
+      const block=nodes()[item.p];
+      // A deletion has no remaining word to mark. Use the surrounding text only
+      // while the paragraph still matches the saved correction.
+      let anchor=item;
+      if(term==='' && item.paragraph && item.paragraph===block?.textContent){
+        const at=Math.max(0,item.at-6);
+        anchor={...item,at};
+        term=item.paragraph.slice(at,item.at+6);
       }
-      editor.ownerDocument.getElementById('report-inspector').dispatchEvent(new Event('review-locate'));
+      if(!term||!block||item.chapter!==bridge.sectionTitle(block)||!valid(anchor,term)
+        ||!bridge.locateReview(block,anchor.at,term)){
+        bridge.clearHighlight();
+        notify('原文位置已变化，请重新审查。','warning');return false;
+      }
+      return true;
     }
     function scanQuality(manual=true,keep=false){
       if(!keep)syncRecords();
       const previous=db.q;
+      // 同一轮修正后会刷新待办，只有真正重新审查才归档上一轮未处理的意见。
+      if(previous?.round&&!keep){
+        const {items,round,when,version}=previous;
+        (db.qualityHistory??=[]).unshift({items,round,when,version});
+      }
       const included=keep?previous.included:manual;
       const used=keep?previous.used:included?structuredClone(db.rules):[];
       const items=rules.quality(rows(),used);
@@ -89,6 +110,7 @@
           item.state='ignored';
       }
       db.q={items,included,used,doc:stamp(),round:(previous?.round||0)+(keep?0:1),
+        version:keep?previous.version:currentVersion(),
         when:keep?previous.when:Date.now(),dirty:keep&&previous.dirty};
       save();
     }
@@ -123,9 +145,49 @@
         return [el.tagName,copy.textContent];
       }));
       db.d={items,source,doc,live:doc,full,pointReview:!full,round:(prior?.round||0)+1,when:Date.now(),
-        version:document.getElementById('rw-version-label').textContent.trim(),
+        version:currentVersion(),
         ...rules.scores(items,base,full)};
       save();return true;
+    }
+
+    // 两类审查仍沿用原来的存储键，按采纳时间合并。续写前的交付版本仅供对照。
+    function changeLog(){
+      const entries=[],rounds=[],blocks=nodes();
+      function collect(source,version,archived){
+        for(const kind of ['q','d']){
+          const prior=kind==='q'?source.qualityHistory:source.history;
+          const byRound=new Map();
+          for(const task of [source[kind],...(prior||[])]){
+            if(!task?.round)continue;
+            const round={kind,task,archived,version:task.version||version};
+            rounds.push(round);
+            byRound.set(task.round,round);
+          }
+          const log=kind==='q'?source.records:source.edits;
+          for(const item of log||[]){
+            const round=byRound.get(item.round);
+            entries.push({kind,item,round,version:item.version||round?.version||version,archived,
+              moved:!archived&&!matchesChange(item,blocks)});
+          }
+        }
+      }
+      collect(db,delivered.version,false);
+      for(const version of new Set((delivered.previous||[]).map(row=>row.version))){
+        if(!version||version===delivered.version)continue;
+        try {
+          const old=JSON.parse(auditStorage().getItem(auditKey(version)));
+          if(old&&old.replayStart===replayStart)collect(old,version,true);
+        } catch {} // 旧草稿不可用时仍可管理当前版本。
+      }
+      entries.sort((a,b)=>b.item.time-a.item.time||b.item.id-a.item.id);
+      rounds.sort((a,b)=>b.task.when-a.task.when);
+      return {entries,rounds};
+    }
+    function matchesChange(item,blocks){
+      const block=blocks[item.p];
+      const text=item.undone?item.before:item.applied;
+      return !item.invalid && text!=null && block && item.chapter===bridge.sectionTitle(block)
+        && block.textContent===item.paragraph && !!inBlock(block,item.at,text);
     }
 
     // 先在副本上检查全部改动，再一次写回。已保存的来源按钮、行内格式和其他段落保持不变。
@@ -140,20 +202,27 @@
     }
     const conflict=()=>{notify('原文或审查范围已变化，请重新审查后再操作。','warning');return false};
     function commit(kind,changes,undo=false,redo=false){
-      const isQ=kind==='q';
-      if(editor.hidden||!changes.length||(isQ?qStale():db.d.live!==stamp()))return conflict();
+      const isQ=kind==='q',historical=undo||redo;
+      const log=isQ?db.records:db.edits;
+      const doc=stamp(),alignQuality=db.q.doc===doc,alignDebate=db.d?.live===doc;
+      if(editor.hidden||!changes.length||(!historical&&!(isQ?alignQuality:alignDebate)))return conflict();
       if(editor.querySelector('.rw-rewrite-card')){notify('请先完成或取消正文中的改写。','warning');return false;}
       try {
         const saved=localStorage.getItem(draftKey);
         if(saved!==lastDraft && saved!==window.reportActions.safeHTML(editor.innerHTML))return conflict();
       }catch {}
       const blocks=nodes(), staged=new Map();
+      const context=isQ&&!historical?rows():null;
       const ordered=changes.slice().sort((a,b)=>b.item.p-a.item.p||b.item.at-a.item.at);
       const touched=new Map();
       for(const {item,to} of ordered) {
         const {p,at}=item;
         const from=undo?item.applied:item.before;
         if(item.invalid||to===from||!blocks[p]||to==null||at+from.length>(touched.get(p)??Infinity))return conflict();
+        // 跨轮撤回只校验这次要改动的段落，其他章节的新内容和审查状态保持原样。
+        if(historical&&(!log.includes(item)||!!item.undone!==redo||!matchesChange(item,blocks)
+          ||to!==(undo?item.before:item.replacement)))return conflict();
+        if(!isQ&&!historical&&(item.state!=='pending'||!item.after||to!==item.after))return conflict();
         if(!undo&&isQ&&(!safeWord(item,to)||item.kind==='business'&&db.q.dirty)) {
           notify('请先检查业务禁用词，或重新审查后再试。','warning');return false;
         }
@@ -166,28 +235,28 @@
         tmp.normalize();
         staged.set(p,tmp);
       }
-      const wasLive=!isQ&&db.q.doc===stamp();
-      const alignDebate=isQ&&db.d?.live===stamp();
+      const time=Date.now(),version=currentVersion();
       for(const [p,tmp] of staged)blocks[p].replaceChildren(...tmp.childNodes);
       for(const {item,to} of ordered) {
-        const log=isQ?db.records:db.edits;
-        const x=(undo||redo)&&!isQ&&db.d.round===item.round?db.d.items[item.index]:null;
+        const x=historical&&!isQ&&db.d?.round===item.round?db.d.items[item.index]:null;
         shift(item,undo?item.applied:item.before,to,x);
+        if(historical)item.updatedAt=time;
         if(redo){
           item.applied=to;item.undone=false;
           if(x){x.state='applied';x.applied=to;x.custom=item.custom;}
         } else if(undo){
-          if(isQ)log.splice(log.indexOf(item),1);
-          else {
-            item.undone=true;item.replacement=item.applied;delete item.applied;
-            if(x){x.state='pending';delete x.applied;delete x.custom;}
-          }
+          item.undone=true;item.replacement=item.applied;delete item.applied;
+          if(x){x.state='pending';delete x.applied;delete x.custom;}
         } else {
-          const record={...item,id:++db.seq,applied:to,time:Date.now()};
-          if(!isQ) {
-            record.round=db.d.round;record.index=db.d.items.indexOf(item);
-            item.applied=to;item.custom=to!==item.after;item.state='applied';
-            record.custom=item.custom;
+          const record={...item,id:++db.seq,applied:to,time,version,round:db[kind].round};
+          if(isQ){
+            // 单字或标点需要上下文。只存当时的少量文字，不引用可变的正文快照。
+            const {text}=context[item.p],end=item.at+item.before.length;
+            record.context=[text.slice(0,item.at).split('\n').pop().slice(-20),
+              text.slice(end).split('\n')[0].slice(0,20)];
+          } else {
+            record.index=db.d.items.indexOf(item);
+            item.applied=to;item.state='applied';
           }
           log.unshift(record);
         }
@@ -197,12 +266,9 @@
       }
       writing=true;
       try {editor.dispatchEvent(new Event('input',{bubbles:true}));} finally {writing=false}
-      if(alignDebate||!isQ)db.d.live=stamp();
-      if(isQ)scanQuality(false,true);
-      else {
-        if(wasLive&&db.q.items.length===0&&rules.quality(rows(),db.q.used).length===0)db.q.doc=stamp();
-        save();
-      }
+      if(alignDebate)db.d.live=stamp();
+      if(alignQuality&&!db.q.skipped)scanQuality(false,true);
+      else save();
       notify(undo?'已撤销 '+changes.length+' 处修改':'已更新正文 '+changes.length+' 处');
       return true;
     }
@@ -210,8 +276,13 @@
     const remember=()=>{try{lastDraft=localStorage.getItem(draftKey)}catch{}};
     remember();
     editor.addEventListener('input',remember);
+    // A delivered draft can have an interrupted review. Don't silently start
+    // another check or infer a perfect score from an empty issue list.
+    if(!db.q && cycle.get().phase==='skipped'){
+      db.q={skipped:true,items:[],included:false,used:[],doc:stamp(),round:0,dirty:false};
+    }
     if(!db.q)scanQuality(false);
-    return {db,save,scanQuality,scanDebate,points,valid,locate,stamp,rows,commit,
+    return {db,save,scanQuality,scanDebate,points,valid,locate,stamp,rows,commit,changeLog,
       qStale,dStale,safeWord,isWriting:()=>writing};
   }
   window.ReviewDocument={connect};

@@ -46,57 +46,25 @@
       return matches.find(el=>el===blocks[item.index]) || (matches.length===1 ? matches[0] : null);
     }
 
-    const locateDuration = 2200;
-    let locateTimer, locateAnimation;
-    function clearLocation() {
-      clearTimeout(locateTimer);
-      locateAnimation?.cancel();
-      locateAnimation = null;
-      window.CSS?.highlights?.delete('qa-locate');
-    }
-
-    function markLocation(paragraph, range, reducedMotion) {
-      const registry = window.CSS?.highlights;
-      const exact = registry && typeof window.Highlight === 'function';
-      if (exact) registry.set('qa-locate', new Highlight(range));
-
-      // Paint without changing the editable HTML or the user's text selection.
-      if (!exact || !reducedMotion) {
-        const property = exact ? '--qa-locate-fill' : 'backgroundColor';
-        const tint = getComputedStyle(paragraph).getPropertyValue('--qa-locate-fill').trim() || '#ffe8ad';
-        locateAnimation = paragraph.animate([
-          { [property]: tint },
-          { [property]: tint, offset: 0.72 },
-          { [property]: reducedMotion ? tint : 'transparent' }
-        ], { duration: locateDuration, fill: 'forwards' });
-      }
-      locateTimer = setTimeout(clearLocation, locateDuration);
-    }
-
     function locate(s,id,after) {
       const item = s.issues.find(i=>i.id===id);
-      const quote = after ? item?.after : item?.quote;
-      const paragraph=quote && paragraphFor(editor,item,quote);
-      clearLocation();
-      if (!paragraph) {
+      // A row follows the current draft. The two comparison links request a specific version.
+      const revised=item?.resolved||item?.awaitingReview;
+      const candidates=after===undefined
+        ? (revised?[item?.after,item?.quote]:[item?.quote,item?.after])
+        : [after?item?.after:item?.quote];
+      let paragraph,quote;
+      for(const text of candidates){
+        if(!text)continue;
+        paragraph=paragraphFor(editor,item,text);
+        if(paragraph){quote=text;break;}
+      }
+      const found=paragraph && window.CounterReport.locateReview(paragraph,paragraph.textContent.indexOf(quote),quote);
+      if(!found) {
+        window.CounterReport.clearFocus();
         actions.notify('当前正文已变更，请对照问题清单中的原句和所属章节。');
-        return;
       }
-      const start=paragraph.textContent.indexOf(quote);
-      const walker=document.createTreeWalker(paragraph,NodeFilter.SHOW_TEXT);
-      const range=new Range();
-      let offset=0;
-      while (walker.nextNode()) {
-        const node=walker.currentNode,end=offset+node.length;
-        if (offset<=start && start<end) range.setStart(node,start-offset);
-        if (end>=start+quote.length) {range.setEnd(node,start+quote.length-offset);break;}
-        offset=end;
-      }
-      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      markLocation(paragraph, range, reducedMotion);
-      const scroller=document.getElementById('reader');
-      const top=scroller.scrollTop+range.getBoundingClientRect().top-scroller.getBoundingClientRect().top;
-      scroller.scrollTo({top:Math.max(0,top-75),behavior:reducedMotion?'auto':'smooth'});
+      return !!found;
     }
 
     const fileNames = s => ({
@@ -180,12 +148,52 @@
         throw error;
       }
     }
+    // A skipped review has no delivery verdict or final score. The archive
+    // still exposes the checks that ran and the previously submitted drafts.
+    const snapshotState=cycle.get();
+    if(snapshotState.phase==='skipped'){
+      const s=snapshotState;
+      host.innerHTML='<section class="qa-skipped"><h3>交付时的审查结果</h3>'+
+        '<p>成稿 '+escape(s.version)+' · 审查已终止</p></section>';
+      const section=host.querySelector('section');
+      for(const task of [...s.previous,s].reverse()){
+        const heading=document.createElement('h4');
+        heading.textContent=taskName(task);
+        section.append(heading);
+        for(const row of [...task.history].reverse()){
+          const entry=document.createElement('article');
+          const partial=row.verdict==='已终止';
+          const verdict=partial?'审查已终止':row.verdict;
+          const summary=partial?'已检查 '+row.checked+' / '+rules.length+' 项':row.open.length?'发现 '+row.open.length+' 处待处理问题':'已完成全部检查';
+          entry.innerHTML='<div class="au-line"><strong>'+roundText(row)+'</strong><span>'+escape(verdict)+'</span></div>'+
+            '<p>'+summary+'</p>';
+          const found=task.issues.filter(item=>row.open.includes(item.id));
+          if(found.length){
+            const list=document.createElement('ul');
+            for(const item of found){
+              const point=document.createElement('li');
+              const jump=document.createElement('button');
+              jump.className='qa-issue-link';
+              jump.type='button';
+              jump.title='定位原文';
+              jump.textContent=item.title+(item.location?' · '+item.location:'');
+              jump.addEventListener('click',()=>locate(task,item.id));
+              point.append(jump);
+              list.append(point);
+            }
+            entry.append(list);
+          }
+          section.append(entry);
+        }
+      }
+      return;
+    }
     const view=window.GkxQualityUI.mount(host,{
       taskName,roundLabel:roundText,issueInfo,submit,locate,
       graphNav:document.getElementById('report-graph-nav'),showGraph,
       canLocate:(item,text)=>!!text && !!paragraphFor(editor,item,text),
       resetPosition() {
-        clearLocation();
+        window.CounterReport.clearFocus();
         host.querySelector('.arco-tabs-content-item-active .qa-view')?.scrollTo(0,0);
       },
       notify:actions.notify,
@@ -214,23 +222,20 @@
         return;
       }
       const unresolved=pending(s);
+      document.getElementById('audit-version').textContent=[taskName(s),s.version,status[s.phase]].join(' · ');
       view.render({s,issues:available(s),unresolved,note:reviewNote(s,unresolved),
         dirty:edited(s),
         files:Object.entries(fileNames(s)).filter(([key])=>key!=='leftovers'||unresolved.length)});
     }
     function editorChanged() {
-      clearLocation();
       draw(cycle.get());
     }
     editor.addEventListener('input',editorChanged);
-    editor.addEventListener('pointerdown',clearLocation);
     const unsubscribe=cycle.subscribe(draw);
     window.addEventListener('pagehide',event=>{
-      clearLocation();
       if (event.persisted) return;
       unsubscribe();
       editor.removeEventListener('input',editorChanged);
-      editor.removeEventListener('pointerdown',clearLocation);
       view.unmount();
     });
   }

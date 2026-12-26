@@ -4,13 +4,14 @@ import { createPortal } from 'react-dom';
 import IconArrowLeft from '@arco-design/web-react/icon/react-icon/IconArrowLeft';
 import { reviewChecks } from './reviewModel.js';
 import { ConfirmedOutline } from './ConfirmedOutline.jsx';
-import { ReportGraph, ReviewHud, ReviewTask } from './ReportGraph.jsx';
-import { Badge, Button, Collapse, ConfigProvider, Descriptions, Dropdown, Menu, Select, Statistic, Tabs, Timeline } from './arco.js';
+import { ReportGraph, ReviewTask } from './ReportGraph.jsx';
+import { useReviewControls } from './ReviewProgress.jsx';
+import { Badge, Button, ConfigProvider, Descriptions, Dropdown, Menu, Select, Statistic, Tabs, Timeline } from './arco.js';
 import IconDown from '@arco-design/web-react/icon/react-icon/IconDown';
 import IconDownload from '@arco-design/web-react/icon/react-icon/IconDownload';
 import MaterialDialog from './MaterialDialog.jsx';
 
-const {rules, tabs, status} = window.GkxQR2Data;
+const {rules, tabs} = window.GkxQR2Data;
 const statusOptions=[{label:'全部状态',value:'all'},{label:'未解决',value:'open'},{label:'已解决',value:'resolved'}];
 const ruleOptions=[{label:'全部规则',value:'all'},...rules.map(([value,label])=>({value,label}))];
 
@@ -38,7 +39,7 @@ function DownloadMenu({model, ops, run, busy}) {
   </Dropdown>;
 }
 
-function Standards({model}) {
+function Standards({model,ops}) {
   const {unresolved}=model;
   const categories = rules.map(([id,name,description])=>{
     const problems=unresolved.filter(issue=>issue.rule===id);
@@ -55,7 +56,7 @@ function Standards({model}) {
           <Badge status={tone} text={problems.length ? label+' · '+problems.length+' 个问题' : label}/></div>
         <p className="qa-meta">{description}</p>
         {problems.length>0 && <ul className="qa-rule-problems" aria-label={name+'的未解决问题'}>
-          {problems.map(issue=><li key={issue.id}>{issue.title}</li>)}
+          {problems.map(issue=><li key={issue.id}><button type="button" className="qa-issue-link" title="定位原文" onClick={()=>ops.locate(model.s,issue.id)}>{issue.title}</button></li>)}
         </ul>}
       </li>)}</ul>
   </section>;
@@ -87,11 +88,52 @@ function Overview({model,ops,showIssues,supplement,run,busy}) {
       <p className="qa-meta qa-stats-context">{ops.taskName(s)}统计 · 第 {s.round} 轮 · {s.version}</p>
       <div className="qa-metrics">{metrics.map(([label,value])=><Statistic key={label} title={label} value={value}/>)}</div>
     </section>
-    <Standards model={model}/>
+    <Standards model={model} ops={ops}/>
   </section>;
 }
 
+function Issue({s,item,ops,supplement,initialOpen,current,onLocate}) {
+  const [open,setOpen]=useState(initialOpen);
+  const {id,title,location,kind,resolved}=item;
+  const label=resolved?'已解决':'未解决';
+  const details='qa-details-'+id;
+  const rule=rules.find(([code])=>code===item.rule)?.[1];
+  const jump=after=>onLocate(ops.locate(s,id,after)?id:null);
+  const quote=(text,after)=> <div className={after?'qa-quote qa-after':'qa-quote'}>
+    <div className="qa-between"><strong>{after?'修改后 · 第 '+item.resolvedRound+' 轮审查':resolved?'修改前':'原句'}</strong>
+      {ops.canLocate(item,text) && <Button type="text" size="mini" {...(after?{'data-qa-after':id}:{'data-qa-locate':id})}
+        onClick={()=>jump(after)}>{after?'定位修订处':'定位原句'}</Button>}
+    </div><p>{text}</p></div>;
+  return <article data-qa-issue={id} className="review-entry" onClick={event=>{
+    if(!event.target.closest('button,a') && window.getSelection()?.isCollapsed)jump();
+  }}>
+    <div className="review-row">
+      <button type="button" className="review-jump" aria-current={current?'location':undefined}
+        title={'定位原文 · '+location} aria-label={title+'，'+label+'，定位到'+location} onClick={()=>jump()}>
+        <span className="review-copy">
+          <strong>{title}</strong>
+          <span className="review-caption">{[location,kind].filter(Boolean).join(' · ')}</span>
+        </span>
+        <Badge status={resolved?'success':'warning'} text={label}/>
+      </button>
+      <button type="button" className="review-toggle" aria-label={(open?'收起':'展开')+'详情，'+title}
+        data-tip={open?'收起详情':'展开详情'} aria-expanded={open} aria-controls={details} onClick={()=>setOpen(!open)}><IconDown/></button>
+    </div>
+    <div id={details} className="qa-issue-detail" hidden={!open}>
+      {open && <>
+        {quote(item.quote,false)}{resolved&&item.after&&quote(item.after,true)}
+        <Descriptions className="qa-detail-list" size="small" column={1} colon={null}
+          data={ops.issueInfo(item,s.phase==='failed').filter(([,value])=>value).map(([label,value])=>({label,value}))}/>
+        <div className="qa-between"><small>{[id,item.rule,rule].filter(Boolean).join(' · ')}</small>
+          {s.phase==='failed'&&!resolved && <Button type="primary" size="small" data-qa-supplement={id} onClick={()=>supplement(id)}>补充材料并续写</Button>}
+        </div>
+      </>}
+    </div>
+  </article>;
+}
+
 function Issues({model,ops,filter,setFilter,rule,setRule,supplement}) {
+  const [current,setCurrent]=useState(null);
   const {s,issues}=model;
   const rows=issues.filter(i=>(rule==='all'||i.rule===rule)&&(filter==='all'||i.resolved===(filter==='resolved')));
   if(s.phase==='failed')rows.sort((a,b)=>Number(a.resolved)-Number(b.resolved));
@@ -100,25 +142,10 @@ function Issues({model,ops,filter,setFilter,rule,setRule,supplement}) {
       <Select aria-label="问题状态" value={filter} options={statusOptions} onChange={setFilter}/>
       <Select aria-label="审查规则" value={rule} options={ruleOptions} onChange={setRule}/>
     </div>
-    {rows.length ? <Collapse key={rule+'/'+filter} defaultActiveKey={[rows[0].id]} className="qa-issues" bordered={false} expandIconPosition="right">
-      {rows.map(item=>{
-        const resolved=item.resolved;
-        const label=resolved?'已解决':'未解决';
-        const quote=(text,after)=> <div className={after?'qa-quote qa-after':'qa-quote'}>
-          <div className="qa-between"><strong>{after?'修改后 · 第 '+item.resolvedRound+' 轮审查':resolved?'修改前':'原句'}</strong>
-            {ops.canLocate(item,text) && <Button type="text" size="mini" {...(after?{'data-qa-after':item.id}:{'data-qa-locate':item.id})}
-              onClick={()=>ops.locate(s,item.id,after)}>{after?'定位修订处':'定位原句'}</Button>}
-          </div>{!after&&<small>{item.location}</small>}<p>{text}</p></div>;
-        return <Collapse.Item key={item.id} name={item.id} data-qa-issue={item.id} header={<div className="qa-issue-heading">
-          <strong>{item.title}</strong><small>{[item.id,item.rule,item.kind].filter(Boolean).join(' · ')}</small>
-        </div>} extra={<Badge status={resolved?'success':'warning'} text={label}/>}>
-          {quote(item.quote,false)}{resolved&&item.after&&quote(item.after,true)}
-          <Descriptions className="qa-detail-list" size="small" column={1} colon={null}
-            data={ops.issueInfo(item,s.phase==='failed').filter(([,value])=>value).map(([label,value])=>({label,value}))}/>
-          {s.phase==='failed'&&!resolved && <Button type="primary" size="small" data-qa-supplement={item.id} onClick={()=>supplement(item.id)}>补充材料并续写</Button>}
-        </Collapse.Item>;
-      })}
-    </Collapse> : <p className="qa-empty">暂无符合条件的问题。</p>}
+    {rows.length ? <div className="qa-issues">
+      {rows.map((item,index)=><Issue key={item.id} {...{s,item,ops,supplement}} initialOpen={index===0&&filter!=='all'}
+        current={current===item.id} onLocate={setCurrent}/>)}
+    </div> : <p className="qa-empty">暂无符合条件的问题。</p>}
   </>;
 }
 
@@ -142,7 +169,8 @@ function History({model,ops,run,busy}) {
           <div className="qa-between"><strong>{ops.roundLabel(row)}</strong><Badge status={row.verdict==='通过'?'success':'warning'} text={row.verdict}/></div>
           <p className="qa-meta">{row.carried?.length?'沿用 '+row.carried.length:'新增 '+row.added.length} 项　已解决 {row.resolved.length} 项　未解决 {row.open.length} 项</p>
           {groups.filter(([,ids])=>ids.length).map(([name,ids])=><div className="qa-round-block" key={name}>
-            <b>{name}</b>{ids.map(i=><p key={i}>{i}　{task.issues.find(item=>item.id===i)?.title}</p>)}</div>)}
+            <b>{name}</b>{ids.map(i=><button key={i} type="button" className="qa-issue-link" title="定位原文"
+              onClick={()=>ops.locate(task,i)}>{i}　{task.issues.find(item=>item.id===i)?.title}</button>)}</div>)}
           <div className="qa-round-actions">
             <Button type="text" size="mini" icon={<IconDownload/>} data-qa-round={row.round} loading={busy.has('doc'+id)}
               onClick={()=>run('doc'+id,()=>ops.downloadRound(task,row))}>下载稿件</Button>
@@ -186,25 +214,30 @@ function Review({model,ops,portal}) {
   const controls={model,ops,run,busy,supplement};
   return <ConfigProvider size="default" getPopupContainer={()=>portal}>
     {createPortal(<Button type="text" size="small" icon={<IconArrowLeft/>} onClick={ops.showGraph}>返回可视化图谱</Button>,ops.graphNav)}
-    <div className="qa-review" data-phase={s.phase} onKeyDown={event=>{
-      if(event.key===' ' && event.target.matches('.arco-collapse-item-header')) {
-        event.preventDefault();
-        event.target.click();
-      }
-    }}>
+    <div className="qa-review" data-phase={s.phase}>
       <Tabs justify activeTab={tab} onChange={next=>go(next)} type="line" headerPadding={false} animation={false} size="default">
-        {Object.entries(tabs).map(([key,title])=><Tabs.TabPane key={key} title={title}>
+        {Object.entries(tabs).map(([key,title])=><Tabs.TabPane key={key} title={key==='issues'&&model.issues.length
+          ? <>{title}<span aria-hidden="true" className="qa-issue-count">{model.issues.length}</span></> : title}>
           <div className="qa-view report-scrollbar">
-            {key!=='summary'&&<div className="qa-view-meta"><small>{ops.taskName(s)} · {status[s.phase]}</small><small>{s.version}</small></div>}
             {model.dirty&&<p className="qa-notice">正文已修改。本次审查结果对应审查稿 {s.version}。</p>}
             {key==='summary'?<Overview {...controls} showIssues={kind=>go('issues',kind)}/>:
-              key==='issues'?<Issues {...controls} {...{filter,setFilter,rule,setRule}}/>:<History {...controls}/>}
+              key==='issues'?<Issues key={rule+'/'+filter} {...controls} {...{filter,setFilter,rule,setRule}}/>:<History {...controls}/>}
           </div>
         </Tabs.TabPane>)}
       </Tabs>
       {material&&<MaterialDialog issues={material.issues} initial={material.id} version={material.version} submit={ops.submit} close={closeMaterial} portal={portal}/>}
     </div>
   </ConfigProvider>;
+}
+
+function WritingReview({review,cycle,openReport,inspect,card,hud,expanded,toggle}){
+  const controls=useReviewControls(review,cycle,openReport,inspect);
+  return <>
+    <ReviewTask review={review} expanded={expanded} retry={()=>cycle.retry()} toggle={toggle}/>
+    {createPortal(controls.hud,hud)}
+    {createPortal(controls.metadata,card.querySelector('.cx'))}
+    {createPortal(controls.progress,card)}
+  </>;
 }
 
 window.GkxQualityUI = {
@@ -214,7 +247,7 @@ window.GkxQualityUI = {
     root.render(<ConfirmedOutline outline={outline} initialOpen={initialOpen} onToggle={onToggle}/>);
     return ()=>root.unmount();
   },
-  mountWritingReview(step, hud, report, cycle, openReport, reveal, onState) {
+  mountWritingReview(step, hud, card, cycle, openReport, reveal, onState) {
     const root=createRoot(step);
     let expanded=false;
     function inspect() { expanded=true;reveal();draw(cycle.get()); }
@@ -222,9 +255,8 @@ window.GkxQualityUI = {
       onState(s,expanded);
       step.toggleAttribute('data-open',expanded);
       step.toggleAttribute('data-run',s.phase==='reviewing');
-      root.render(<><ReviewTask review={s} expanded={expanded} retry={()=>cycle.retry()}
-        toggle={()=>{expanded=!expanded;draw(cycle.get());}}/>
-        {createPortal(<ReviewHud review={s} title={report.title} openReport={openReport} inspect={inspect}/>,hud)}</>);
+      root.render(<WritingReview review={s} {...{card,hud,cycle,openReport,inspect,expanded}}
+        toggle={()=>{expanded=!expanded;draw(cycle.get());}}/>);
     }
     const unsubscribe=cycle.subscribe(draw);
     return {inspect,unmount(){unsubscribe();root.unmount();}};

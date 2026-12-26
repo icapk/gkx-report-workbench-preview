@@ -82,7 +82,7 @@
   // 同一份示例报告可单独演示材料状态，草稿、版本和生成内容都与日常预览隔离。
   const preview = sessionId === 'sample-battery-reading' && new URLSearchParams(host.location.search).get('materials');
   const auditExample = sessionId==='sample-battery-reading' && new URLSearchParams(host.location.search).get('review')==='example';
-  const namespace = auditExample ? ':audit-example' : ['empty', 'edited'].includes(preview) ? ':materials-' + preview : '';
+  const namespace = report.reviewPreview ? ':review-preview' : auditExample ? ':audit-example' : ['empty', 'edited'].includes(preview) ? ':materials-' + preview : '';
   const revision = String(report.revision || report.date || 'initial') + namespace;
   const draftKey='gkx-writing-detail:draft:v1:'+JSON.stringify([sessionId,revision]);
   let headings = [], activeLink, activeFrame, clickedScrollTop = null;
@@ -280,7 +280,6 @@
   }
   const readingTitle = get('rw-reading-title');
   const titleText = readingTitle.querySelector('span');
-  const progress = get('rw-progress'), slider = get('rw-progress-slider'), percent = get('rw-progress-value');
   let webDoc = null, readingName = '';
   function readingArea() {
     return workspace.dataset.format === 'html' ? webDoc?.scrollingElement : reader;
@@ -291,11 +290,8 @@
       || frame?.title.replace(/ · HTML 网页$/, '') || report.title;
     followOutline();
   }
-  function syncReadingProgress() {
-    const area = readingArea();
-    const range = area ? area.scrollHeight - area.clientHeight : 0;
-    const top = area?.scrollTop || 0;
-    const atStart = top < 1;
+  function syncBackToTop() {
+    const atStart = (readingArea()?.scrollTop || 0) < 1;
     if (readingTitle.disabled !== atStart || titleText.textContent !== readingName) {
       readingTitle.hidden = !readingName;
       titleText.textContent = readingName;
@@ -310,16 +306,6 @@
         readingTitle.setAttribute('aria-label', readingTitle.dataset.tip);
       }
     }
-    if (progress.hidden !== (range <= 1)) progress.hidden = range <= 1;
-    if (progress.hidden) return;
-    const value = top >= range - 0.5 ? 100 : Math.max(0, Math.round(top / range * 1000) / 10);
-    slider.value = value;
-    slider.style.setProperty('--progress', value + '%');
-    const label = Math.round(value) + '%';
-    if (percent.textContent !== label) {
-      percent.textContent = label;
-      slider.setAttribute('aria-valuetext', label);
-    }
   }
   readingTitle.addEventListener('click', () => {
     const area = readingArea();
@@ -327,19 +313,12 @@
     if (area === reader) followDestination(0);
     area.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   });
-  slider.addEventListener('input', () => {
-    const area = readingArea();
-    if (!area) return;
-    pointLanding = clickedScrollTop = null;
-    area.scrollTo({ top: (area.scrollHeight - area.clientHeight) * slider.valueAsNumber / 100, behavior: 'instant' });
-    followOutline();
-  });
   function followOutline() {
     if (activeFrame) return;
     activeFrame = requestAnimationFrame(() => {
       activeFrame = 0;
       highlightSection();
-      syncReadingProgress();
+      syncBackToTop();
     });
   }
   reader.addEventListener('scroll', followOutline, { passive: true });
@@ -447,7 +426,10 @@
   const names={quality:'质量审查',debate:'对抗审查'};
   const openers={quality:get('open-quality-review'),debate:get('open-debate')};
   const reviewEntry=get('rw-open-review'), panelHeading=get('ins-detail-head');
-  const backBtn=get('ins-back'), historyBtn=get('ins-history'), closeBtn=get('ins-close');
+  const backBtn=get('ins-back'), rulesBtn=get('ins-rules'), closeBtn=get('ins-close');
+  const changesBtn=get('ins-changes');
+  rulesBtn.innerHTML=ui.SlidersHorizontal;
+  changesBtn.innerHTML=ui.History;
   backBtn.innerHTML=ui.ArrowLeft;
   closeBtn.innerHTML=ui.PanelRightClose;
   let mode='quality', returnTab='quality', activity='', detailTitle='';
@@ -492,12 +474,12 @@
     get('ins-detail-note').textContent=head.note||'';
     backBtn.hidden=!head.back;
     if(head.back){backBtn.dataset.tip=head.back;backBtn.setAttribute('aria-label',head.back)}
-    historyBtn.hidden=tools;
-    historyBtn.textContent=mode==='quality'?'规则配置':'审查记录';
+    changesBtn.hidden=tools;
+    rulesBtn.hidden=mode!=='quality';
     for(const [key,panel] of Object.entries(panels))panel.hidden=!visible||mode!==key;
     for(const [key,button] of Object.entries(openers)){
       const on=visible&&mode===key;
-      const note=key==='debate'?activity||'核对观点依据、论证逻辑与适用条件':'查看正文问题和修复记录';
+      const note=key==='debate'?activity||'核对观点依据、论证逻辑与适用条件':'查看正文问题与修正建议';
       button.setAttribute('aria-expanded',String(on));
       button.dataset.tip=names[key]+' · '+note;
       button.setAttribute('aria-description',button.dataset.tip);
@@ -528,10 +510,7 @@
     });
     else {apply();repaint()}
     if(prev==='tools'&&next!=='tools')window.CounterReport?.clearFocus?.();
-    if(prev==='quality'&&next!=='quality'){
-      window.CSS?.highlights?.delete('qa-locate');
-      window.CounterReport?.clearFocus?.();
-    }
+    if(prev==='quality'&&next!=='quality')window.CounterReport?.clearFocus?.();
     if(focus)(next?(mode==='tools'&&!backBtn.hidden?backBtn:panels[mode]):reviewEntry).focus({preventScroll:true});
   }
   // 栏内按钮只切换审阅方式，顶栏入口常驻并控制右栏开合。
@@ -551,8 +530,16 @@
   };
   backBtn.onclick=()=>setInspector(returnTab,'user',true);
   closeBtn.onclick=()=>setInspector(null,'user',true);
-  historyBtn.onclick=()=>mode==='quality'?window.CounterReview.rules():window.CounterReview.history();
-  inspector.addEventListener('review-locate',()=>{if(narrowDebate.matches)setInspector(null)});
+  changesBtn.onclick=()=>window.CounterReview.edits();
+  rulesBtn.onclick=()=>window.CounterReview.rules();
+  inspector.addEventListener('review-locate',({detail})=>{
+    if(mode==='quality'?narrowReview.matches:narrowDebate.matches)setInspector(null);
+    if(!detail?.range)return;
+    // Match the clicked paragraph, even if the previous heading is still visible above it.
+    const box=detail.range.getBoundingClientRect(), frame=reader.getBoundingClientRect();
+    reader.scrollTop+=box.top-frame.top-Math.max(24,(frame.height-box.height)/3);
+    followDestination(reader.scrollTop,detail.block);
+  });
   // 离开正文时暂存右栏，只在返回正文时恢复。材料之间互切不改变记录。
   let parked='';
   window.addEventListener('report-view-change',()=>{
@@ -599,9 +586,6 @@
   });
   const stopSync = cycle.subscribe(state => workbenchUI?.showRevisionList(state));
   window.addEventListener('pagehide', e => { if (!e.persisted) stopSync(); });
-  panels.quality.addEventListener('click',e=>{
-    if(narrowReview.matches&&e.target.closest('[data-qa-locate],[data-qa-after]'))setInspector(null);
-  });
   // 打开报告时，质量审查默认开着；窗口窄就先收起，正文优先
   repaint();
   if(!narrowReview.matches)setInspector('quality','auto');

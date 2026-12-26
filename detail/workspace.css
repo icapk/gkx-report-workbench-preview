@@ -136,64 +136,24 @@ body :is(button, summary, a):focus-visible { outline: 2px solid var(--rw-primary
 #rw-reading-title:disabled { background: transparent; opacity: 1; cursor: default; }
 #rw-reading-title:disabled svg { visibility: hidden; }
 #rw-reading-title:enabled:hover { background: var(--rw-surface); }
-.rw-progress {
-  display: flex; align-items: center; gap: 12px; flex: 0 1 clamp(300px, 30vw, 460px);
-  margin-inline: clamp(18px, 2.4vw, 40px); min-width: 0; white-space: nowrap;
-  color: var(--rw-muted); font-size: 12px; font-variant-numeric: tabular-nums; user-select: none;
-}
-#rw-progress-value { min-width: 34px; color: var(--rw-secondary); }
-#rw-progress-slider {
-  flex: 1 1 0; min-width: 0; height: 26px; margin: 0; padding: 0;
-  cursor: pointer; accent-color: var(--rw-ink);
-}
-@media (forced-colors: none) {
-  #rw-progress-slider {
-    --fill: #505c70; --track: #e4e9f0; --knob: 10px;
-    appearance: none; border: none;
-    background: linear-gradient(to right, var(--fill) var(--progress, 0%), var(--track) 0) center / 100% 3px no-repeat;
-  }
-  #rw-progress-slider:is(:hover, :focus-visible) { --fill: var(--rw-ink); --knob: 12px; --track: #d9e0e9; }
-  #rw-progress-slider::-webkit-slider-thumb {
-    appearance: none; width: var(--knob); height: var(--knob); border: 1px solid white;
-    border-radius: 50%; background: var(--fill);
-  }
-  #rw-progress-slider::-moz-range-thumb {
-    box-sizing: border-box; width: var(--knob); height: var(--knob); border: 1px solid white;
-    border-radius: 50%; background: var(--fill);
-  }
-}
-/* 共用中列，目录、审查工具或材料切换时，进度始终对齐报告名。 */
+/* 第一排标题居中，第二排的阅读工具分列两端。 */
 @media (min-width: 1101px) {
-  @supports (grid-template-columns: subgrid) {
-    #workspace-toolbar {
-      grid-template-columns: minmax(max-content, 1fr) minmax(0, clamp(276px, 100vw - 1080px, 388px)) minmax(max-content, 1fr);
-      column-gap: 20px;
-    }
-    #workspace-toolbar > :is(.rw-view-nav, .rw-reading-tools) {
-      grid-column: 1 / -1; display: grid; grid-template-columns: subgrid;
-      column-gap: inherit; container-type: normal;
-    }
-    .rw-view-switch, .rw-bar-right { grid-column: 3; justify-self: end; }
-    .rw-view-switch { min-width: 540px; justify-content: flex-end; }
-    .rw-progress { margin-inline: 0; container: progress / inline-size; }
+  #workspace-toolbar > .rw-view-nav {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, clamp(276px, 100vw - 1080px, 388px)) minmax(max-content, 1fr);
+    column-gap: 20px;
   }
+  .rw-view-switch { grid-column: 3; justify-self: end; min-width: 540px; justify-content: flex-end; }
 }
 @media (min-width: 1101px) and (max-width: 1330px) {
-  #workspace-toolbar { column-gap: 14px; }
+  #workspace-toolbar > .rw-view-nav { column-gap: 14px; }
   .rw-view-switch { min-width: 495px; }
   #rw-reading-title { font-size: 15px; padding-inline: 19px; }
   #rw-reading-title svg { right: 2px; }
-  .rw-progress, .rw-bar-right { gap: 8px; }
+  .rw-bar-right { gap: 8px; }
   .rw-bar-right .rw-panel-btn { padding-inline: 6px; }
   #rw-kp-return span { display: none; }
 }
-@container progress (max-width: 204px) {
-  .rw-progress > span:first-child { display: none; }
-}
-@media (max-width: 1100px) {
-  .rw-progress { display: none; }
-}
-#rw-progress-slider:focus-visible { outline: 2px solid var(--rw-primary); outline-offset: 2px; border-radius: 4px; }
 #rw-kp-return { padding-inline: 7px; gap: 5px; color: var(--rw-secondary); font-size: 13px; }
 #rw-kp-return:hover { color: var(--rw-ink); background: var(--rw-surface); }
 /* 观点高亮保持独立的开关和定位工具。 */

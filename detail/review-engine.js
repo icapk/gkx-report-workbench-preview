@@ -96,21 +96,39 @@
       2,'mid','政策建议未区分区域条件','各地产业基础与需求不同，统一投资顺序可能造成资源闲置。',
       '各地区应结合现有产业基础、应用需求和资源禀赋确定算力投资的优先级。']]
   ]);
+  // Fill missing proposals on both new opinions and the active, locally saved review.
+  // Qualify a claim without inventing citations, numbers or verification results.
+  function withProposal(item) {
+    const text=item.before;
+    if(item.after || !['pending','ignored'].includes(item.state) || item.fragment || !text || text.length<8)return item;
+    const revised=text
+      .replace('建议先选择一个可验证的判断，明确需要的证据、可接受的结果和调整决定的条件。',
+        '建议先选定一项可验证的判断，列明证据来源和验收标准，并明确哪些结果会改变决策。')
+      .replace('向目标读者呈现结论时，应说明判断适用的范围。','报告应说明结论适用的对象、条件和时间范围。')
+      .replace('应先从会话材料中提取直接描述，再核实这些描述能否支持本节的判断。',
+        '本节应逐项列出判断所依据的原始记录，并注明哪些内容仍待核实。');
+    if(revised!==text)return {...item,after:revised};
+    const caveat=item.type===focus[1][0]?'两者的因果关系仍需进一步验证。':
+      item.risk?'具体数值仍需结合预测基期和统计口径核实。':
+      item.citations?'这一判断仅适用于所引资料覆盖的对象和时段。':'这一判断仍需对照原始材料核实。';
+    if(text.includes(caveat))return item;
+    return {...item,after:text+(/[。！？.!?]$/.test(text)?'':'。')+caveat};
+  }
   function assess(point,edits) {
     const {before:text,fragment,citations}=point;
     const previous=edits?.find(x=>!x.invalid&&!x.undone&&x.p===point.p&&x.at===point.at&&x.applied===text);
-    const result=(i,risk,title,reason,after,state='pending')=>({
+    const result=(i,risk,title,reason,after,state='pending')=>withProposal({
       ...point,type:focus[i][0],risk,title,reason,after,state
     });
     if(previous) {
       const dimension=Math.max(0,focus.findIndex(([name])=>name===previous.type));
-      if(previous.custom)return result(dimension,null,'自定义改写需人工核验',
-        '当前措辞由作者修改，请确认原有证据仍能支持这条表述。',null);
+      if(previous.custom||!previous.risk)return result(dimension,null,'改写后的观点仍需核验',
+        '本次修改调整了表述，仍需确认原始材料能否支持这一判断。',null);
       return result(dimension,'low',previous.type+'已按建议调整',
         '本次复审与第 '+previous.round+' 轮采纳的建议一致。请在交付前核实文中引用的事实。',null,'pass');
     }
     if(fragment || text.length<8) return result(2,null,'需要结合完整语句核验',
-      '所选文字不足以独立表达判断。可扩选完整句子，或结合上下文自行改写。',null);
+      '这条观点的上下文不足，暂时无法给出可靠的改写建议。',null);
     const sample=cases.get(text);
     if(sample) return result(...sample);
     const absolute=/所有|必然|必定|一定会|绝对|毫无疑问|均能够|唯一|全部|一定能/;
@@ -139,5 +157,5 @@
     const opinion=Math.round(items.reduce((sum,x)=>sum+bands[x.risk][2],0)/items.length);
     return {base,opinion,total:Math.round(base*.4+opinion*.6)};
   }
-  window.ReviewEngine={standards,defaults,methods,quality,qualityScore,focus,bands,assess,scores};
+  window.ReviewEngine={standards,defaults,methods,quality,qualityScore,focus,bands,assess,withProposal,scores};
 })();

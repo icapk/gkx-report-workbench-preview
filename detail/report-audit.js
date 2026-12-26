@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {esc,icon,btn,line,note,when,states,taskName,pairs,message}=window.ReviewDialogs;
+  const {esc,icon,btn,line,note,states,taskName,pairs,message}=window.ReviewDialogs;
   const {qualityScore,bands,standards,focus}=window.ReviewEngine;
   const byId=id=>document.getElementById(id);
   const notify=window.reportActions.notify;
@@ -41,15 +41,25 @@
       }).join('');
       return '<div class="au-stats">'+detail+'<div class="au-totals">'+cols+'</div></div>';
     }
-    function tabs(v,labels,filters,extra=''){
-      return '<div class="au-tabs">'+labels.map(([value,label])=>btn('tab:'+value,label,'','aria-pressed="'+(v.tab===value)+'"')).join('')+
-        (v.tab==='list'?'<label class="au-filter"><select aria-label="处理状态">'+pairs(filters,v.status)+'</select>'+icon('down')+'</label>':extra)+'</div>';
+    function tabs(v,labels,filters){
+      const entries=labels.map(([value,label])=>labels.length===1?'<strong>'+label+'</strong>':
+        btn('tab:'+value,label,'','aria-pressed="'+(v.tab===value)+'"')).join('');
+      const filter=v.tab==='list'?'<label class="au-filter"><select aria-label="处理状态">'+pairs(filters,v.status)+'</select>'+icon('down')+'</label>':'';
+      return '<div class="au-tabs">'+entries+filter+'</div>';
     }
-    function cardHead(x,i,open,tag,compact=''){
-      return btn('expand:'+i,'<strong>'+esc(x.title)+'</strong>'+tag+(compact?'':icon(open?'up':'down')),'au-card-head','aria-expanded="'+open+'"');
-    }
-    function sourceLine(x,i,canLocate=true){
-      return line('<span>'+esc(x.chapter)+' · '+esc(x.type)+'</span>',canLocate?textLink('locate:'+i,'定位原文'+icon('arrow',14)):'','au-source');
+    // A row navigates within the draft. Only its disclosure button changes the list layout.
+    function cardHead(x,i,v,tag,{single=false,quick=false,change='',title=x.title}={}){
+      const open=v.open===i;
+      const context=[x.chapter,x.type].filter(Boolean).join(' · ');
+      const copy='<span class="review-copy"><strong>'+esc(title)+'</strong>'+
+        (change?'':'<span class="review-caption">'+esc(context)+'</span>')+'</span>';
+      const label=x.invalid?'原文位置已变化':'定位原文';
+      const jump=btn('locate:'+i,copy+change+tag,'review-jump au-card-head',
+        'aria-label="'+esc(title+'，'+label+'，'+context)+'" title="'+esc(label+(x.chapter?' · '+x.chapter:''))+'"'+
+        (v.current===x?' aria-current="location"':''));
+      const toggle=single?'':btn('expand:'+i,icon('down',16),'review-toggle',
+        'aria-expanded="'+open+'" data-tip="'+(open?'收起':'展开')+'详情" aria-label="'+(open?'收起':'展开')+'详情，'+esc(title)+'"');
+      return '<div class="review-row">'+jump+(quick?btn('fix:'+i,'修正','au-quick'):'')+toggle+'</div>';
     }
     function openOf(v,items){
       if(v.open===null||v.open>=0&&!items.some(([i])=>i===v.open))v.open=items[0]?.[0]??null;
@@ -58,15 +68,13 @@
       return !x.invalid&&x.state==='pending'&&!(x.kind==='business'&&db.q.dirty)&&x.after!=null&&data.safeWord(x,x.after);
     }
     function qList(v){
-      return (v.tab==='records'?db.records:db.q.items).map((x,i)=>[i,x]).filter(([,x])=>
-        (!v.filter||x.kind===v.filter)&&(v.tab==='records'||x.state===v.status));
+      return db.q.items.map((x,i)=>[i,x]).filter(([,x])=>(!v.filter||x.kind===v.filter)&&x.state===v.status);
     }
-    function qBatch(items,records){
+    function qBatch(items){
       const used=[];
       for(const [,x] of items) {
-        if(records ? x.invalid : !canQ(x)||x.method==='rewrite')continue;
-        const len=records?x.applied.length:x.before.length;
-        if(used.some(y=>x.p===y.p&&x.at<y.at+(records?y.applied:y.before).length&&x.at+len>y.at))continue;
+        if(!canQ(x)||x.method==='rewrite')continue;
+        if(used.some(y=>x.p===y.p&&x.at<y.at+y.before.length&&x.at+x.before.length>y.at))continue;
         used.push(x);
       }
       return used;
@@ -74,34 +82,27 @@
     function comparison(x){
       const part=(label,y,action)=>{
         const at=y.phrase.indexOf(y.before);
-        return '<div class="au-compare">'+textLink(action,esc(label),'title="定位'+esc(y.chapter)+'"')+
-          '<span>'+esc(y.phrase.slice(0,at))+'<mark>'+esc(y.before)+'</mark>'+esc(y.phrase.slice(at+y.before.length))+'。</span></div>';
+        return btn(action,'<span>'+label+'</span><span>'+esc(y.phrase.slice(0,at))+
+          '<mark>'+esc(y.before)+'</mark>'+esc(y.phrase.slice(at+y.before.length))+'。</span>',
+          'au-compare','title="定位'+esc(y.chapter)+'"');
       };
       return '<blockquote>'+part('前文',x.other,'other')+part('本节',x,'here')+'</blockquote>';
     }
     function qCard(i,x,v,stale){
-      const open=v.open===i,record=v.tab==='records',ignored=x.state==='ignored',manual=!canQ(x);
-      const locked=stale||x.invalid||(!record&&x.kind==='business'&&db.q.dirty);
-      const tag=x.invalid?badge('位置变更','mid'):record?badge('已修复','low'):ignored?badge('已忽略'):manual?badge('需核实','mid'):'';
-      const canQuick=!open&&!locked&&!record&&!ignored&&!manual&&x.method!=='rewrite';
-      const preview=record?{...x,after:x.applied}:x;
-      const head=cardHead(x,i,open,tag,canQuick);
-      if(!open){
-        const change=x.other&&!record?'':diff(preview);
-        const trigger=btn('expand:'+i,'<strong>'+esc(x.title)+'</strong>'+(!tag?change:tag)+(canQuick?'':icon('down')),
-          'au-card-head','aria-expanded="false" title="'+esc(x.chapter)+'"');
-        return '<article class="au-compact">'+trigger+(canQuick?btn('fix:'+i,'修正','au-quick'):'')+'</article>';
-      }
-      let actions;
-      if(record)actions=btn('undo:'+i,'撤销修正','au-outline',disabled(locked));
-      else if(ignored)actions=btn('restore:'+i,'恢复处理','au-outline',disabled(locked));
-      else actions=textLink('ignore:'+i,'忽略',disabled(locked))+
+      const open=v.open===i,ignored=x.state==='ignored',manual=!canQ(x);
+      const locked=stale||x.invalid||(x.kind==='business'&&db.q.dirty);
+      const tag=x.invalid?badge('位置变更','mid'):ignored?badge('已忽略'):manual?badge('需核实','mid'):'';
+      const canQuick=!open&&!locked&&!ignored&&!manual&&x.method!=='rewrite';
+      const head=cardHead(x,i,v,tag,{quick:canQuick,change:open||tag?'':diff(x)});
+      if(!open)return '<article class="review-entry au-compact">'+head+'</article>';
+      const actions=ignored?btn('restore:'+i,'恢复处理','au-outline',disabled(locked)):
+        textLink('ignore:'+i,'忽略',disabled(locked))+
         btn((manual?'manual:':'fix:')+i,manual?'人工修正':'修正','au-outline',disabled(locked));
       // 旧记录的说明会重复标题中已标出的数量差异。
       const reason=x.other?x.reason.replace(/^两处的[^。]+数量不同。/,''):x.reason;
-      return '<article>'+head+sourceLine(x,i,!record||!!x.applied)+
-        (x.other&&!record?comparison(x):'<blockquote>'+diff(preview)+'</blockquote>')+
-        (record?note('修正于 '+when(x.time)):('<p>'+esc(reason)+'</p>'))+
+      return '<article class="review-entry">'+head+
+        (x.other?comparison(x):'<blockquote>'+diff(x)+'</blockquote>')+
+        '<p>'+esc(reason)+'</p>'+
         '<div class="au-actions">'+actions+'</div></article>';
     }
     function checks(){
@@ -109,7 +110,6 @@
         '<span aria-label="未发现问题">'+icon('check',17)+'</span>')).join('')+'</div>';
     }
     function qEmpty(v,stale){
-      if(v.tab==='records')return message('暂无修复记录');
       if(v.status==='ignored')return message('暂无已忽略的问题');
       if(v.filter==='business'&&(db.q.dirty||!db.q.included))return message('业务规则待审查'+note('点击下方「重新审查」，检查已启用的业务规则。'));
       if(stale)return message('正文已修改，请重新审查');
@@ -122,17 +122,31 @@
         ((!v.filter||v.filter==='basic')&&!db.q.items.some(x=>x.kind==='basic')?checks():'');
     }
     function quality(){
-      const q=db.q,v=views.q,stale=data.qStale(),records=v.tab==='records';
+      const q=db.q,v=views.q,stale=data.qStale();
+      if(q.skipped){
+        const s=options.cycle.get();
+        const checks=window.GkxQualityUI.reviewChecks(s);
+        const detail=s.stoppedDuring==='rewriting'?'已跳过本轮自动修改。':
+          s.stoppedDuring==='continuing'?'已跳过未完成的续写。':'已跳过 '+(checks.length-s.checked)+' 项检查。';
+        const items=checks.map(row=>'<li data-state="'+row.status+'"><span>'+esc(row.name)+'</span>'+
+          '<span>'+esc(row.label)+'</span></li>').join('');
+        return section('<header><h3><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="21" height="21"><path d="M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5Z"/><path d="M9 11.5h6"/></svg>自动审查已终止</h3>'+
+          '<p>已按 '+esc(s.version)+' 生成成稿。'+detail+'</p></header>'+
+          '<div class="au-line"><strong>第 '+s.round+' 轮审查</strong><span>已检查 '+s.checked+' / '+checks.length+' 项</span></div>'+
+          '<ul class="au-results">'+items+'</ul>'+
+          note(stale?'正文已修改。重新审查可查看当前正文的评分和修正建议。':'重新审查可获取当前正文的评分和修正建议。'),'au-skipped')+
+          footer(textLink('archive','查看交付时的审查结果'+icon('right')),btn('run',icon('again',16)+'重新审查','au-outline'));
+      }
       const pending=q.items.filter(x=>x.state==='pending'),basic=pending.filter(x=>x.kind==='basic').length;
       const count=q.dirty?'待重审':!q.included?'未检查':pending.length-basic;
-      const items=qList(v),batch=qBatch(items,records);
+      const items=qList(v),batch=qBatch(items);
       const action=batch.length>1&&!stale
-        ?btn('batch',(records?'一键撤销 ':'一键修正 ')+batch.length+' 项','au-outline')
-        :!items.length&&!records?textLink('archive','查看交付审查记录'+icon('right')):'';
+        ?btn('batch','一键修正 '+batch.length+' 项','au-outline')
+        :!items.length?textLink('archive','查看交付时的审查结果'+icon('right')):'';
       openOf(v,items);
       return summary(qualityScore(q.items),'质量评分',(q.included?'手动审查':'自动审查')+' · 第 '+q.round+' 轮',
         [['basic','基础问题',basic],['business','业务规则',count,q.dirty?'mid':!q.included?'quiet':'']],v)+
-        tabs(v,[['list','错误更正 <b>'+pending.length+'</b>'],['records','修复记录 <b>'+db.records.length+'</b>']],{pending:'待更正',ignored:'已忽略'})+
+        tabs(v,[['list','错误更正 <b>'+pending.length+'</b>']],{pending:'待更正',ignored:'已忽略'})+
         section((stale?note('正文已修改，请重新审查后再处理。'):q.dirty?note('业务规则已更新，重新审查后生效。'):'')+
           (items.length?items.map(([i,x])=>qCard(i,x,v,stale)).join(''):qEmpty(v,stale)))+
         footer(reviewBtn(),action);
@@ -149,10 +163,11 @@
         footer('',btn('run','开始全文审查','au-outline au-start',disabled(!count)));
     }
     function dChecklist(t){
-      return t.items.map((x,i)=>'<article>'+line('<strong>'+(i+1)+'. '+x.type+'</strong>',badge(x.risk?
-        bands[x.risk][1]+(t.full?' · '+bands[x.risk][2]+' 分':''):'待核验',x.risk||''))+
-        note(esc(x.reason))+textLink('opinion:'+i,'查看意见'+icon('right'))+'</article>').join('')+
-        note('每个核心观点只计一次。修改后重新审查，评分才会更新。');
+      return t.items.map((x,i)=>{
+        const tag=badge(x.risk?bands[x.risk][1]+(t.full?' · '+bands[x.risk][2]+' 分':''):'待核验',x.risk||'');
+        return '<article class="review-entry">'+cardHead(x,i,views.d,tag,{single:true,title:(i+1)+'. '+x.title})+
+          note(esc(x.reason))+textLink('opinion:'+i,'查看意见'+icon('right'))+'</article>';
+      }).join('')+note('每个核心观点只计一次。修改后重新审查，评分才会更新。');
     }
     function dItems(v){
       return db.d.items.map((x,i)=>[i,x]).filter(([,x])=>
@@ -165,14 +180,12 @@
     }
     function dCard(i,x,v,locked,single=false){
       const open=single||v.open===i,tag=badge(bands[x.risk]?.[0]||'待核验',x.risk||'');
-      const head=single?line('<strong>'+esc(x.title)+'</strong>',tag,'au-card-head'):cardHead(x,i,open,tag);
-      if(!open)return '<article class="au-compact">'+head+'</article>';
+      const head=cardHead(x,i,v,tag,{single});
+      if(!open)return '<article class="review-entry au-compact">'+head+'</article>';
       const lock=disabled(locked||x.invalid);
       const actions=x.state==='pending'?textLink('ignore:'+i,'忽略',lock)+
-        (x.after?btn('fix:'+i,'采纳改写','au-outline',lock):btn('manual:'+i,'自定义改写','au-outline',lock)):
-        x.state==='ignored'?btn('restore:'+i,'恢复处理','au-outline',lock):
-        x.state==='applied'?btn('undo:'+i,'撤回改写','au-outline',lock):'';
-      return '<article>'+head+sourceLine(x,i,!x.invalid)+argumentQuote(x)+
+        btn('fix:'+i,'采纳改写','au-outline',x.after?lock:'disabled data-tip="暂无可采纳的改写建议"'):'';
+      return '<article class="review-entry">'+head+argumentQuote(x)+
         (x.sources?.length?'<details class="au-source-detail"><summary>关联材料 '+x.sources.length+' 份</summary>'+x.sources.map(esc).join('<br>')+'</details>':'')+
         (x.state!=='pending'?note(states[x.state]):'')+
         '<p>'+esc(x.reason)+'</p>'+
@@ -187,7 +200,7 @@
       const warning=locked?'正文已修改，请重新审查后再处理。':stale?'正文有修改，重新审查后更新结果。':'';
       // 单条由正文直接触发，不设置范围选择器、全文评分或一条记录的筛选器。
       if(!t.full){
-        return '<div class="au-point-title"><strong>观点审查</strong>'+textLink('edits','修改记录'+icon('right',14))+'</div>'+
+        return '<div class="au-point-title"><strong>观点审查</strong></div>'+
           section((warning?note(warning):'')+dCard(0,t.items[0],v,locked,true),'au-single')+
           footer(textLink('download',icon('save')+'下载本轮成果'),btn('run','全文观点审查','au-outline'));
       }
@@ -199,7 +212,7 @@
       openOf(v,items);
       return summary(t.total,'综合评分',taskName(t),counts,v)+
         tabs(v,[['list','审查意见 <b>'+t.items.length+'</b>'],['checks','审查清单']],
-          {all:'全部意见',...states},textLink('edits','修改记录'))+
+          {all:'全部意见',...states})+
         section((warning?note(warning):'')+(v.tab==='checks'?dChecklist(t):items.length?
           items.map(([i,x])=>dCard(i,x,v,locked)).join(''):message((pending===0?'本轮意见已处理':'当前分类没有意见')+
           '<div>'+textLink('all','查看全部意见')+'</div>')))+
@@ -210,8 +223,8 @@
       const job=runs[k],busy=job.busy;
       return section('<div class="au-progress" role="status">'+(busy?'<i></i>':'')+
         title(busy?(k==='q'?'正在审查正文':job.target?'正在审查这条观点':'正在审查全文观点'):job.message,
-          busy?(k==='q'?'核对基础质量与业务规则':'核对证据、论证逻辑与结论'):'已保留正文和原有审查记录')+'</div>')+
-        footer(busy?'':textLink('cancel',k==='q'||db.d?'返回审查结果':'返回'),busy?btn('stop','停止审查','au-outline'):btn('run','重新尝试','au-outline'));
+          busy?(k==='q'?'核对基础质量与业务规则':'核对证据、论证逻辑与结论'):'已保留正文和修改记录')+'</div>')+
+        footer(busy?'':textLink('cancel',(k==='q'?!db.q.skipped:db.d)?'返回审查结果':'返回'),busy?btn('stop','停止审查','au-outline'):btn('run','重新尝试','au-outline'));
     }
     function refresh(k,keep=false){
       const panel=panels[k],scroll=keep?panel.querySelector('.au-body')?.scrollTop:0;
@@ -268,15 +281,13 @@
       if(k==='d'&&!dItems(v).length){v.filter='';v.status=db.d.items.some(x=>x.state==='pending')?'pending':'all';}
       refresh(k,keep);refresh(k==='q'?'d':'q',true);
     }
-    function undoEdit(item){
-      if(!item)return;
-      if(runs.d?.busy)return notify('请等待本次审查完成。','info');
-      const redo=item.undone;
-      if(redo){
-        if(!data.commit('d',[{item,to:item.replacement}],false,true))return;
-      } else if(!data.commit('d',[{item,to:item.before}],true))return;
-      views.d.status=redo?'applied':'pending';views.d.filter='';
-      afterEdit('d');
+    function undoEdit(kind,items){
+      if(runs.q?.busy||runs.d?.busy)return '请等待本次审查完成。';
+      const redo=!!items[0].undone;
+      const changes=items.map(item=>({item,to:redo?item.replacement:item.before}));
+      if(!data.commit(kind,changes,!redo,redo))return '正文或审查规则已变化，未覆盖现有内容。请核对后再试。';
+      // 在记录中操作时，保留背后审阅栏的页签、筛选条件和滚动位置。
+      refresh('q',true);refresh('d',true);
     }
     function showPoint(event){
       const target=event.detail;
@@ -299,22 +310,17 @@
     }
     function focusOpinion(index){
       const v=views.d;
-      v.tab='list';v.filter='';v.status='all';v.open=index;
+      v.tab='list';v.filter='';v.status='all';v.open=index;v.current=db.d.items[index];
       refresh('d');
       const body=panels.d.querySelector('.au-body');
-      const item=body.querySelector('[data-au="expand:'+index+'"]')?.closest('article');
+      const item=body.querySelector('[data-au="locate:'+index+'"]')?.closest('article');
       if(item)body.scrollTop+=item.getBoundingClientRect().top-body.getBoundingClientRect().top;
     }
     function handle(k,action){
-      const [op,param]=action.split(':'),i=Number(param),v=views[k],q=k==='q',records=q&&v.tab==='records';
-      const list=records?db.records:db[k]?.items;
+      const [op,param]=action.split(':'),i=Number(param),v=views[k],q=k==='q';
+      const list=db[k]?.items;
       const x=list?.[i],active=list?.[v.open];
       const apply=changes=>{if(data.commit(k,changes))afterEdit(k)};
-      const undo=items=>{
-        if(!data.commit(k,items.map(item=>({item,to:item.before})),true))return;
-        if(!qList(v).length){v.tab='list';v.status='pending';}
-        afterEdit(k);
-      };
       switch(op) {
         case 'run':return run(k,runs[k]?.target??null);
         case 'stop':return stop(k);
@@ -322,7 +328,6 @@
         case 'archive':return archive();
         case 'detail':return q?dialogs.qualityDetails():dialogs.debateDetails();
         case 'download':return dialogs.download(db.d);
-        case 'edits':return dialogs.edits();
         case 'tab':v.tab=param;v.open=null;if(!q&&param==='checks')v.filter='';break;
         case 'all':v.status='all';v.filter='';v.open=null;break;
         case 'filter':
@@ -339,10 +344,17 @@
               body.scrollTop+=article.getBoundingClientRect().top-body.getBoundingClientRect().top;
           }
           return;
-        case 'opinion':return focusOpinion(i);
-        case 'other':return data.locate(active.other);
-        case 'here':return data.locate(active);
-        case 'locate':return data.locate(x,x.applied??x.before);
+        case 'opinion':case 'other':case 'here':case 'locate':{
+          const row=op==='other'||op==='here'?active:x;
+          const target=op==='other'?row.other:row;
+          v.current=data.locate(target,target.applied??target.before)?row:null;
+          if(op==='opinion')return focusOpinion(i);
+          for(const jump of panels[k].querySelectorAll('.review-jump')){
+            if(v.current && list[Number(jump.dataset.au.split(':')[1])]===v.current)jump.setAttribute('aria-current','location');
+            else jump.removeAttribute('aria-current');
+          }
+          return;
+        }
         case 'restore':case 'ignore':
           x.state=op==='ignore'?'ignored':'pending';data.save();v.open=null;
           if(!q&&v.status==='all')v.status='pending';
@@ -351,26 +363,25 @@
           break;
         case 'fix':return apply([{item:x,to:x.after}]);
         case 'manual':
-          if(x&&(q?!canQ(x):!x.after))dialogs.correct(x,k,apply);
+          if(q&&x&&!canQ(x))dialogs.correct(x,apply);
           return;
-        case 'undo':return q?undo([x]):undoEdit(db.edits.find(rec=>!rec.undone&&rec.round===db.d.round&&rec.index===i));
         case 'batch':
-          if(q){
-            const batch=qBatch(qList(v),records);
-            return records?undo(batch):apply(batch.map(item=>({item,to:item.after})));
-          }
+          if(q)return apply(qBatch(qList(v)).map(item=>({item,to:item.after})));
           return dialogs.batchPreview(dItems(v).map(([,item])=>item).filter(item=>item.state==='pending'&&!item.invalid&&item.after),apply);
       }
       refresh(k);
     }
     function mount(host){
       bridge=host;data=window.ReviewDocument.connect(options,host);db=data.db;
-      dialogs=window.ReviewDialogs.connect({data,refresh,archive,report,undoEdit});
+      dialogs=window.ReviewDialogs.connect({data,refresh,archive,report,undoEdit,focusOpinion});
       byId('audit-return').onclick=()=>archive(false);
       for(const [k,panel] of Object.entries(panels)){
         panel.addEventListener('click',e=>{
           const button=e.target.closest('button[data-au]');
-          if(button)handle(k,button.dataset.au);
+          if(button)return handle(k,button.dataset.au);
+          if(e.target.closest('details,button,a,input,select,label,textarea')||!window.getSelection()?.isCollapsed)return;
+          const jump=e.target.closest('article.review-entry')?.querySelector('.review-jump');
+          if(jump)handle(k,jump.dataset.au);
         });
         panel.addEventListener('change',e=>{
           if(e.target.matches('select')){views[k].status=e.target.value;views[k].open=null;refresh(k);}
@@ -390,7 +401,7 @@
     window.CounterReview={
       mount,
       rules:()=>dialogs.rules(),
-      history:()=>dialogs.history(),
+      edits:()=>dialogs.edits(),
       suspend(){bridge.clearHighlight();}
     };
   }
