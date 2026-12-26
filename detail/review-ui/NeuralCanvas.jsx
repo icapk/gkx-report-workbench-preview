@@ -5,7 +5,7 @@ const clamp = value => Math.max(0, Math.min(1,value));
 export function NeuralCanvas({model, prompt, review, affected, selected, onSelect, children}) {
   const stage=useRef(null), canvas=useRef(null), labels=useRef(null), renderer=useRef(null), resetButton=useRef(null);
   const current=useRef(null), hover=useRef(null), manualWide=useRef(null);
-  const reviewing=review.phase==='reviewing';
+  const reviewing=review.phase==='reviewing'||review.phase==='rewriting';
   const visibleSelection=selected==='rv' && !reviewing ? null : selected;
   current.current={review,affected,selected:visibleSelection};
   const sources=useMemo(()=>sourceSlots(model.sources),[model]);
@@ -49,8 +49,8 @@ export function NeuralCanvas({model, prompt, review, affected, selected, onSelec
     function frame(now) {
       raf=0;
       const {review:s,affected,selected}=current.current;
-      const live=['reviewing','rewriting','continuing'].includes(s.phase);
-      const checking=s.phase==='reviewing';
+      const live=window.QualityCycle.running(s);
+      const checking=s.phase==='reviewing'||s.phase==='rewriting';
       const round=checking?s.task+':'+s.round:null;
       if(round!==reviewNodeRound){reviewNodeRound=round;reviewNodeStart=now;}
       const phaseKey=[s.task,s.round,s.phase,s.checked].join('/');
@@ -157,7 +157,7 @@ export function NeuralCanvas({model, prompt, review, affected, selected, onSelec
           onPointerEnter={()=>point(n.id)} onPointerLeave={()=>point(null)} onFocus={()=>point(n.id)} onBlur={()=>point(null)}
           onClick={()=>pick(n.id)}>
           {n.number&&<span className="qr-number">{n.number}</span>}
-          <span className="qr-label">{title}{n.id==='rv' && reviewing && <small>{review.checked+' / '+window.GkxQR2Data.rules.length+' 项'}</small>}
+          <span className="qr-label">{title}{n.id==='rv' && reviewing && <small>{review.phase==='rewriting'?'退回修改':'已查 '+review.checked+' / '+window.GkxQR2Data.rules.length+' 项'}</small>}
             {n.id==='rep'&&<small>{review.version}</small>}</span>
           {n.id==='rv' && reviewing && <span className="qr-peek" aria-hidden="true">{reviewChecks(review).map(c=><span key={c.id} data-state={c.status}>{c.name}<em>{c.label}</em></span>)}</span>}
         </button>;})}

@@ -1,7 +1,7 @@
 // Each review keeps its submitted copy separate from the editable report.
 (() => {
   'use strict';
-  const step = 1200, rewrite = 5300, continuationDelay = 3600;
+  const continuationDelay = 3600;
   const version = (task,round) => 'v'+task+'.'+(round-1);
   function findings(doc, title, round = 1, offset = 0) {
     const issues = [], blocks = [...doc.querySelectorAll('h1,h2,h3,h4,p')];
@@ -185,17 +185,25 @@
   }
 
   const keyOf=(id,revision)=>'gkx-ui:report-quality:1:'+JSON.stringify([id,revision]);
-  const read=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
   function connect(report,id,source) {
-    const key=keyOf(id,report.revision || report.date || 'initial');
-    let saved=read(key);
+    const preview=report.reviewPreview;
+    const step=preview?9000:1200, rewrite=preview?16000:5300;
+    const key=keyOf(id,preview?'review-preview':report.revision || report.date || 'initial');
+    const storage=()=>preview?sessionStorage:localStorage;
+    const read=()=>{try{return JSON.parse(storage().getItem(key));}catch{return null;}};
+    let saved=read();
+    // A replay has its own session timeline and starts after two checks.
+    if(preview && report.replayStart && saved?.replayStart!==report.replayStart){
+      saved={replayStart:report.replayStart,start:Date.now()-2*step,original:source??report.html,tasks:[]};
+      try {storage().setItem(key,JSON.stringify(saved));} catch {}
+    }
     if (!saved) {
       // A report starts review when its draft is generated, including while its page is closed.
       const now=Date.now();
       const generatedAt=report.qualityStartedAt || report.date;
       const start=Number.isFinite(generatedAt) && generatedAt>0 ? Math.min(now,generatedAt) : now;
       saved={start,original:source ?? report.html ?? '',tasks:[]};
-      try {localStorage.setItem(key,JSON.stringify(saved));} catch {}
+      try {storage().setItem(key,JSON.stringify(saved));} catch {}
     }
     const original=saved.original;
     const doc=document.createElement('template');
@@ -205,13 +213,24 @@
       const job=saved.tasks.at(-1);
       const previous=saved.tasks.map(t=>t.previous);
       const task=previous.length+1;
-      const s={task,base:job?.base,auto:true,round:1,version:version(task,1),issues:[],history:[],previous,
+      const s={task,base:job?.base,auto:true,round:1,version:version(task,1),issues:[],history:[],previous,replayStart:saved.replayStart,
         note:job?.note||'',materials:job?.materials||[],materialRefs:job?.materialRefs||[],checked:0,phase:'reviewing',html:job?.base||original};
       try {
         if (!job && !doc.content.textContent.trim()) {
           return {...s,phase:'incomplete',reason:'未读取到送审正文，请检查稿件。'};
         }
-        return review(s,job,time);
+        // Reconstruct the submitted version at the user's decision, even on reload.
+        const state=review(s,job,saved.skippedAt ?? time);
+        if (saved.skippedAt != null && running(state)) {
+          state.stoppedDuring=state.phase;
+          state.phase='skipped';
+          if (!state.history.some(row=>row.version===state.version)) {
+            const open=state.issues.filter(item=>!item.resolved).map(item=>item.id);
+            state.history.push({round:state.round,version:state.version,html:state.html,
+              open,added:[],carried:[],resolved:[],checked:state.checked,verdict:'已终止'});
+          }
+        }
+        return state;
       } catch (error) {
         // Retry the same snapshot without recording an extra review round.
         const timeout=error.name==='TimeoutError';
@@ -265,23 +284,54 @@
       }
       return s;
     }
-    let current,timer;
+    let current,timer,heldAt=null;
     const subscribers=new Set();
     function tick(force=false){
       clearTimeout(timer);
-      const disk=read(key);
-      if(disk && disk.tasks.length>saved.tasks.length){saved=disk;force=true;}
-      const next=at(Date.now());
+      const disk=read();
+      if(disk && (disk.tasks.length>saved.tasks.length ||
+          (disk.tasks.length===saved.tasks.length && disk.skippedAt!=null && disk.skippedAt!==saved.skippedAt))){
+        saved=disk;heldAt=null;force=true;
+      }
+      const next=at(heldAt ?? Date.now());
       const changed=force||!current||next.round!==current.round||next.checked!==current.checked||next.phase!==current.phase;
       current=next;
       if(changed)for(const fn of subscribers)fn(current);
-      if(subscribers.size&&['continuing','reviewing','rewriting'].includes(current.phase))timer=setTimeout(tick,400);
+      if(subscribers.size && heldAt===null && running(current))timer=setTimeout(tick,400);
     }
     function sync(event){if(event.key===key)tick(true);}
     return {
       submittedSource() { return saved.editorSource ?? original; },
       get(){return current || (current=at(Date.now()));},
       retry(){if (current?.phase==='incomplete') tick(true);},
+      // Freeze the version while its confirmation is open. A dismissed prompt
+      // never stores a pause, and a different tab can still deliver the report.
+      requestStop(){
+        if (heldAt!==null) return null;
+        heldAt=Date.now();
+        tick(true);
+        if (!running(current)) {heldAt=null;return null;}
+        return current;
+      },
+      cancelStop(){
+        if (heldAt===null) return;
+        heldAt=null;
+        tick(true);
+      },
+      confirmStop(){
+        if (heldAt===null || !running(current)) return false;
+        const last=read();
+        if (last && (last.tasks.length!==saved.tasks.length || last.skippedAt!=null)) {
+          heldAt=null;tick(true);return false;
+        }
+        const next={...saved,skippedAt:heldAt};
+        try {storage().setItem(key,JSON.stringify(next));}
+        catch {throw Error('浏览器存储空间不足，未能保存当前版本。请继续审查或清理空间后重试。');}
+        saved=next;
+        heldAt=null;
+        tick(true);
+        return current.phase==='skipped';
+      },
       subscribe(fn){
         subscribers.add(fn);window.addEventListener('storage',sync);
         if (current?.phase==='incomplete') fn(current);
@@ -289,7 +339,7 @@
         return ()=>{subscribers.delete(fn);if(!subscribers.size){clearTimeout(timer);window.removeEventListener('storage',sync);}};
       },
       continueWriting({ids,note='',files=[],materialRefs=[],editorSource,version:from}){
-        const last=read(key);
+        const last=read();
         if(last && last.tasks.length!==saved.tasks.length)throw Error('已有新任务，请刷新后查看。');
         const s=at(Date.now());
         if(s.phase!=='failed'||s.version!==from)throw Error('当前版本已变更，请重新打开问题清单。');
@@ -317,25 +367,26 @@
         const base = editorSource === (saved.editorSource ?? original) ? s.html : editorSource;
         const next={...saved,editorSource:editorSource===original ? undefined : editorSource,
           tasks:saved.tasks.concat({previous,base,issues,ids,start:Date.now(),note:note.trim(),materialRefs,materials:files.map(f=>f.name)})};
-        try{localStorage.setItem(key,JSON.stringify(next));}
+        try{storage().setItem(key,JSON.stringify(next));}
         catch{throw Error('浏览器存储空间不足，未创建续写任务，原稿已保留。');}
         saved=next;tick(true);
       }
     };
   }
-  const delivered = s => s.phase === 'passed' || s.phase === 'failed';
+  const running = s => ['continuing','reviewing','rewriting'].includes(s.phase);
+  const delivered = s => s.phase === 'passed' || s.phase === 'failed' || s.phase === 'skipped';
   // The same three places are used for every revision and every round.
   function stages(s) {
     const returning=s.phase==='rewriting', continuing=s.phase==='continuing';
-    const editing=returning||continuing, passed=s.phase==='passed', failed=s.phase==='failed';
+    const editing=returning||continuing, passed=s.phase==='passed', failed=s.phase==='failed', skipped=s.phase==='skipped';
     return [
       {key:'draft',title:'报告初稿',state:editing?'active':'done',
         status:returning?'退回修改':continuing?'正在续写':s.version},
-      {key:'review',title:'质量审查',state:editing?'pending':passed?'done':failed?'blocked':s.phase==='incomplete'?'incomplete':'active',
-        status:editing?(continuing?'待送审':'修改后重审'):passed?'已通过':failed?'未通过':s.phase==='incomplete'?'审查未完成':'第 '+s.round+' 轮审查'},
+      {key:'review',title:'质量审查',state:skipped?'skipped':editing?'pending':passed?'done':failed?'blocked':s.phase==='incomplete'?'incomplete':'active',
+        status:skipped?'已终止':editing?(continuing?'待送审':'修改后重审'):passed?'已通过':failed?'未通过':s.phase==='incomplete'?'审查未完成':'第 '+s.round+' 轮审查'},
       {key:'final',title:'成稿',state:delivered(s)?'done':'pending',
         status:delivered(s)?'已交付':'待交付'}
     ];
   }
-  window.QualityCycle={connect,stages,delivered};
+  window.QualityCycle={connect,stages,running,delivered};
 })();

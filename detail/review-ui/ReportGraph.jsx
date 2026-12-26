@@ -1,21 +1,39 @@
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {ArchiveConversation, ArchiveTabs, ArchiveFile, Icon} from './ArchiveConversation.jsx';
 import {NeuralCanvas} from './NeuralCanvas.jsx';
+import {useReviewControls} from './ReviewProgress.jsx';
 import {reportModel, reviewChecks, affectedChapters} from './reviewModel.js';
 
 export function ReviewTask({review,expanded,toggle,retry}) {
+  const trigger=useRef(null);
+  useLayoutEffect(()=>{
+    if(!expanded)return;
+    const row=trigger.current;
+    const scroller=row.closest('.side-scroll');
+    const list=row.closest('.pg-body');
+    // Measure after the detail rows mount. Leave room for the action bar,
+    // but never scroll past the start of an unusually long list of issues.
+    function reveal(event){
+      if(event && event.target!==list)return;
+      const top=row.getBoundingClientRect().top-scroller.getBoundingClientRect().top;
+      scroller.scrollTop=Math.min(scroller.scrollHeight,scroller.scrollTop+top-12);
+    }
+    reveal();
+    list.addEventListener('transitionend',reveal);
+    return ()=>list.removeEventListener('transitionend',reveal);
+  },[expanded]);
   const checks=reviewChecks(review);
   const status=window.GkxQR2Data.status[review.phase];
-  const summary=review.phase==='reviewing' ? '第 '+review.round+' 轮 · '+review.checked+' / '+checks.length+' 项' : status;
+  const summary=expanded ? '第 '+review.round+' 轮 · '+review.version
+    : review.phase==='reviewing' ? window.GkxQR2Data.rules[review.checked][3] : status;
   return <>
-    <button type="button" className="l3-row" data-review-toggle="" aria-expanded={expanded} onClick={toggle}>
+    <button type="button" className="l3-row" ref={trigger} data-review-toggle="" aria-expanded={expanded} onClick={toggle}>
       <span className="ico ti"><Icon name="shield" size={14}/></span>
       <span className="txt"><span className="line"><span className="ev">质量审查</span>
         <span className="sum">{summary}</span><span className="ico x"><Icon name="right" size={12}/></span>
       </span></span>
     </button>
     {expanded&&<div className="l4-wrap"><div className="l4"><div className="l4-in">
-      <p className="why">第 {review.round} 轮 · {review.version} · 已检查 {review.checked} / {checks.length} 项</p>
       {review.phase==='incomplete'&&<><p>{review.reason}</p><button type="button" className="qr-text-btn" onClick={retry}>重试本轮</button></>}
       <ul className="qr-results" aria-label="本轮检查结果">{checks.map(check=><li key={check.id} data-state={check.status}><span>{check.name}</span><span>{check.label}</span></li>)}</ul>
       {review.issues.filter(i=>!i.resolved).map(issue=><p key={issue.id} className="qr-issue">{issue.title}{issue.location?' · '+issue.location:''}</p>)}
@@ -24,24 +42,13 @@ export function ReviewTask({review,expanded,toggle,retry}) {
   </>;
 }
 
-export function ReviewHud({review,title,openReport,inspect}) {
-  const finished=window.QualityCycle.delivered(review), reviewing=review.phase==='reviewing';
-  const phase=window.GkxQR2Data.status[review.phase];
-  return <footer className="qr-hud">
-    {reviewing&&<ol className="qr-stages" aria-label="报告交付进度">{window.QualityCycle.stages(review).map(s=><li key={s.key} data-state={s.state}><i aria-hidden="true"/><strong>{s.title}</strong><small>{s.status}</small></li>)}</ol>}
-    <h2 aria-live="polite">{finished?'成稿已生成':reviewing?'正在质量审查':phase}</h2>
-    <p>{reviewing?reviewChecks(review)[review.checked]?.description:review.phase==='incomplete'?review.reason:title}</p>
-    {finished?<button className="qr-text-btn" onClick={openReport}>查看报告 ›</button>:<button className="qr-text-btn" onClick={inspect}>查看任务记录 ›</button>}
-  </footer>;
-}
-
 function ArchiveTasks({steps,review,open,toggle,expanded,toggleReview,retry}) {
   const [detail,setDetail]=useState(null);
   const recorded=(steps||[]).filter(s=>(typeof s==='string'?s:s?.title) && (s.title||s)!=='质量审查');
   const finished=window.QualityCycle.delivered(review),stopped=review.phase==='incomplete';
   return <div className="pg" data-archive-tasks="" data-open={open?'':undefined} data-done={finished||stopped?'':undefined}>
     <button className="pg-head" type="button" aria-expanded={open} onClick={toggle}>
-      <span className="pg-title">{finished?'思考完成':stopped?'任务中断':'正在思考'}</span>
+      <span className="pg-title">{finished?'思考完成':stopped?'任务中断':'任务记录'}</span>
       <span className="pg-meta">{recorded.length+1} 个步骤</span><span className="ico chev"><Icon name="down"/></span>
     </button>
     <div className="pg-body" aria-hidden={!open} inert={open?undefined:''}><div><ol className="l3-list">
@@ -98,18 +105,19 @@ export function ReportGraph({report,cycle,openReport,writing}) {
   const chapter=model.chapters.find(ch=>ch.id===selected),source=model.sources.find(s=>s.id===selected) || materials.find(s=>s.id===attachment);
   const group=model.groups.find(g=>'D:'+g.id===selected);
   function choose(id) {
-    setSelected(id==='rv' && review.phase!=='reviewing'?null:id);setAttachment(null);
-    if(id==='rv')setTasksOpen(true);
+    setSelected(id==='rv' && !window.QualityCycle.running(review)?null:id);setAttachment(null);
+    if(id==='rv'){follow.current=true;setTasksOpen(true);}
     if (!id) return;
     const material=id==='materials'||model.sources.some(s=>s.id===id)||model.groups.some(g=>'D:'+g.id===id);
     setPanel(true);setTab(material?'materials':'chat');setExpanded(id==='rv');
-    const target=id==='rv'?'[data-quality-step]':id==='rep'?'.card':'.qr-inspect';
+    const target=id==='rv'||id==='rep'?'.card':'.qr-inspect';
     requestAnimationFrame(()=>side.current?.querySelector('[role="tabpanel"]:not([hidden]) '+target)?.scrollIntoView({block:'nearest'}));
   }
-  return <section className="qa-report-graph task" data-panel={panel} aria-label="可视化图谱">
+  const controls=useReviewControls(review,cycle,openReport,()=>choose('rv'));
+  return <section className="qa-report-graph task" data-review-phase={review.phase} data-panel={panel} aria-label="可视化图谱">
     <NeuralCanvas model={model} prompt={writing?.prompt} review={review} affected={affected} selected={selected} onSelect={choose}>
       <header className="qr-readings"><div><button type="button" onClick={()=>choose('materials')}><span>资料</span><b>{model.sources.length}</b></button></div><div><span>章节</span><b>{model.chapters.length}</b></div><div><span>未解决</span><b>{review.issues.filter(i=>!i.resolved).length}</b></div></header>
-      <ReviewHud review={review} title={model.title} openReport={openReport} inspect={()=>choose('rv')}/>
+      {controls.hud}
     </NeuralCanvas>
     <aside className="side" data-mode="done" ref={side} data-tab={tab==='chat'?'chat':'mat'} data-fold={!panel?'':undefined} aria-hidden={!panel} aria-label="对话和可用材料">
       <div className="side-head">
@@ -125,7 +133,9 @@ export function ReportGraph({report,cycle,openReport,writing}) {
           <div className="a-turn">
             <ArchiveTasks steps={report.steps} review={review} open={tasksOpen} toggle={()=>setTasksOpen(!tasksOpen)} expanded={expanded}
               toggleReview={()=>setExpanded(!expanded)} retry={()=>cycle.retry()}/>
-            <ArchiveFile model={model} review={review} finished={finished} openReport={openReport}/>
+            <ArchiveFile model={model} review={review} finished={finished} openReport={openReport} metadata={controls.metadata}>
+              {controls.progress}
+            </ArchiveFile>
           </div>
         {selected==='in'&&writing?.prompt&&<section className="qr-inspect"><h3>研究需求</h3><p>{writing.prompt}</p></section>}
         {model.fields.map((f,i)=>selected==='q'+(i+1)&&<section className="qr-inspect" key={f.id}><h3>{f.name}</h3><p>{f.value}</p></section>)}

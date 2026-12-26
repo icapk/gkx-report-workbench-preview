@@ -448,6 +448,14 @@
       updateTools();
       paint();
     });
+    // Two opinions can be visible at once. Keep the counter on the one chosen in review.
+    window.addEventListener('review-locate',({detail})=>{
+      if(!detail?.block || !points.includes(detail.block))return;
+      resetNavigation();
+      current=detail.block;
+      updateTools();
+      paint();
+    });
     reader.addEventListener('scrollend', () => {
       followReading();
       cuePoint();

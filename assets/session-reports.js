@@ -7,7 +7,7 @@
   const oldGenerationDuration = 6000;
   const queueHolds = new Map();
   const home = new URL('../index.html', document.currentScript.src);
-  const detail = new URL('../detail/index.html?v=f22dfa5f8329', document.currentScript.src);
+  const detail = new URL('../detail/index.html?v=494d7d53aa5e', document.currentScript.src);
   // The composer can omit the report type, including on tasks saved by older versions.
   function normalizeWorkspace(workspace) {
     if (Array.isArray(workspace?.reports)) {
@@ -223,12 +223,24 @@
     return {...state,material:{...state.material,attachments:files},
       definition:state.definition ? {...state.definition,attachments:files} : null};
   }
+  // Replay an existing walkthrough at the quality step. Only an explicit
+  // graph URL starts a replay. Returning from its report keeps the decision.
+  const replay = new URLSearchParams(location.search).get('review')==='progress';
+  const replayRoute = replay && readRoute(location.hash);
+  const replayStart = Date.now();
   function getReport(id) {
     const workspace = load(), report = row(workspace,id);
     if (!report) return null;
     const projectTitle = folder(workspace,report)?.name;
     const released = report.publishedReport;
-    if (released) return {...released,type:released.type || report.type,sessionId:id,projectId:report.folderId,projectTitle};
+    if (released) {
+      const result={...released,type:released.type || report.type,sessionId:id,projectId:report.folderId,projectTitle};
+      if(replay && (id==='sample-low-altitude-logistics'||report.outlineExample)){
+        result.reviewPreview=true;
+        if(replayRoute?.kind==='graph' && replayRoute.id===id)result.replayStart=replayStart;
+      }
+      return result;
+    }
     if (!hasReport(report)) return null;
     const content = window.buildSessionReportContent({report, draft:report.draft,project:projectTitle});
     return {...content,sessionId:id,projectId:report.folderId,projectTitle,type:report.type,

@@ -224,12 +224,48 @@
     highlightStyle.textContent = '#editor ::highlight(counter-focus){background-color:#fff3c9;color:#1d2129}' +
       '@media(forced-colors:active){#editor ::highlight(counter-focus){background-color:Highlight;color:HighlightText}}';
     document.head.append(highlightStyle);
-    let mark, overlay;
+    let mark, overlay, reviewInk, reviewTimer, reviewResize;
     function clearHighlight() {
+      clearTimeout(reviewTimer);
+      reviewResize?.disconnect();
+      reviewInk?.remove();
+      reviewInk=null;
       mark = null;
       window.CSS?.highlights?.delete('counter-focus');
       overlay?.remove();
       overlay = null;
+    }
+    // Both review lists mark the exact rendered lines, including short punctuation
+    // and rich-text runs. This layer belongs to the paper, never to the saved HTML.
+    function locateReview(block,start,text) {
+      clearHighlight();
+      if (editor.hidden || !text || !editor.contains(block)) return false;
+      const range=rangeFor(block,{start,end:start+text.length});
+      if (!range || range.toString()!==text) return false;
+      byId('report-inspector').dispatchEvent(new CustomEvent('review-locate',{bubbles:true,detail:{block,range}}));
+      mark=block;
+      const ink=document.createElement('div');
+      ink.className='review-ink';
+      ink.setAttribute('aria-hidden','true');
+      editor.after(ink);
+      reviewInk=ink;
+      function paint() {
+        if(!ink.isConnected)return;
+        const sheet=ink.getBoundingClientRect();
+        ink.replaceChildren();
+        for(const rect of range.getClientRects()){
+          if(!rect.width||!rect.height)continue;
+          const line=document.createElement('span');
+          Object.assign(line.style,{left:rect.left-sheet.left+'px',top:rect.top-sheet.top+'px',
+            width:rect.width+'px',height:rect.height+'px'});
+          ink.append(line);
+        }
+      }
+      paint();
+      reviewResize=new ResizeObserver(paint);
+      reviewResize.observe(editor);
+      reviewTimer=setTimeout(clearHighlight,3600);
+      return true;
     }
     function locate(selection, original, scroll = true) {
       clearHighlight();
@@ -346,6 +382,7 @@
       host:byId('review-tools-panel'), show:title=>showReviewDetail('tools',title)});
     window.CounterReport.clearFocus = clearHighlight;
     window.CounterReport.previewRange = locate;
+    window.CounterReport.locateReview = locateReview;
     window.CounterReport.openSource = marker => {
       const id = String(marker?.dataset?.source || '');
       if (!id) return;
@@ -377,7 +414,7 @@
       }
       tools.openSource(id);
     };
-    review.mount({rangeFor,reserved,sectionTitle,locate,clearHighlight,cited});
+    review.mount({rangeFor,reserved,sectionTitle,locateReview,clearHighlight,cited});
     document.addEventListener('keydown', e => {
       if (!undo?.isConnected || !undo.latest || editor.hidden || e.shiftKey || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
       if (e.target.closest?.('input,textarea')) return;

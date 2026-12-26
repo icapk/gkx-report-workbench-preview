@@ -49,7 +49,7 @@ export function reviewChecks(review) {
     let status;
     if (index < review.checked) status=issues.length?'fail':'pass';
     else status=review.phase==='reviewing' && index===review.checked?'run':'wait';
-    return {id,name,description,status,label:resultText[status],issues};
+    return {id,name,description,status,label:review.phase==='skipped'&&status==='wait'?'已跳过':resultText[status],issues};
   });
 }
 

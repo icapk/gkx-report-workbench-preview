@@ -22,7 +22,7 @@
   const row=(label,value)=>line('<span>'+label+'</span>','<strong>'+value+'</strong>','au-detail');
   const message=s=>'<div class="au-message">'+s+'</div>';
   const pairs=(list,selected)=>Object.entries(list).map(([value,text])=>'<option value="'+value+'"'+(value===selected?' selected':'')+'>'+esc(text)+'</option>').join('');
-  function connect({data,refresh,archive,report,undoEdit}) {
+  function connect({data,refresh,archive,report,undoEdit,focusOpinion}) {
     const {db,save}=data;
     const {standards,methods,bands,qualityScore}=window.ReviewEngine;
     const dialog=document.createElement('dialog');
@@ -63,7 +63,7 @@
           const [op,param]=target.dataset.au.split(':');
           if(op==='close')return target.closest('footer')?back():close();
           if(op==='back'&&trail.length)return back();
-          if(['add','edit','delete','edits','save','record'].includes(op)){
+          if(['add','edit','delete','save'].includes(op)){
             const body=dialog.querySelector('.au-modal-body');
             trail.push({nodes:[...dialog.childNodes],click:dialog.onclick,trigger:target,body,scroll:body.scrollTop});
           }
@@ -168,7 +168,7 @@
         standards.map(([label,desc])=>{const n=q.items.filter(x=>x.type===label&&x.kind==='basic').length;
           return row(label+'<small>'+desc+'</small>',n?'−'+2*n+' 分':'未发现问题');}).join('')+
         note((q.included?'手动审查':'自动审查')+' · 第 '+q.round+' 轮 · '+when(q.when)+' · 共扣 '+Math.min(100,count*2)+' 分'),
-        btn('archive','交付审查记录')+btn('close','完成','au-outline'),op=>{if(op==='archive'){close();archive()}});
+        btn('archive','查看交付时的审查结果')+btn('close','完成','au-outline'),op=>{if(op==='archive'){close();archive()}});
     }
     function rating(t){
       const prev=db.history.find(p=>p.round<t.round&&p.full&&p.total!=null);
@@ -178,28 +178,6 @@
         note('每条观点计一次，取平均分后加权。待核验的观点不强行评分。'):note('单条观点的结果不计入全文评分。'))+
         Object.values(bands).map(([risk,label,score])=>row(risk+' · '+label,score+' 分')).join('')+
         note('分档表示正文对结论的支撑程度。此处为本地规则预览，修改后请重新审查。');
-    }
-    const tasks=()=>[db.d,...db.history].filter(Boolean);
-    function outcome(t){
-      if(!t.pointReview)return summary(t);
-      const item=t.items[0];
-      if(item?.state&&item.state!=='pending')return states[item.state]||'已处理';
-      return bands[item?.risk]?.[0]||'待核验';
-    }
-    function history(){
-      show('审查记录',tasks().map(t=>btn('record:'+t.round,'<span><b>'+taskName(t)+'</b><small>'+
-        esc(t.version)+' · '+when(t.when)+'</small></span><strong>'+esc(outcome(t))+'</strong>'+icon('right'),'au-history')).join('')||
-        message('完成对抗审查后，可在此查看每轮结果。'),btn('edits','修改记录')+btn('close','完成','au-outline'),(op,i)=>{
-          if(op==='record')record(tasks().find(t=>t.round===i));
-          if(op==='edits')edits();
-        });
-    }
-    function recordBody(t){
-      return note(esc(t.version)+' · '+when(t.when)+' · '+esc(outcome(t)))+
-        '<h3>审查清单与处理记录</h3>'+t.items.map((x,i)=>'<section class="au-rule"><b>'+(i+1)+'. '+esc(x.title)+'</b>'+
-          note(esc(x.chapter)+' · '+x.type+' · '+(bands[x.risk]?.[0]||'待核验')+' · '+states[x.state])+
-          '<blockquote>'+esc(x.before)+'</blockquote><p>'+esc(x.reason)+'</p>'+
-          (x.after||x.applied?'<p>'+(x.applied?'采纳内容':'改写建议')+'　'+esc(x.applied||x.after)+'</p>':'')+'</section>').join('');
     }
     function submitted(t) {
       if(!t.source&&!t.doc)return '';
@@ -252,41 +230,30 @@
           }
         });
     }
-    function record(t){
-      const source=submitted(t);
-      show(taskName(t),(source?'<details class="au-export"><summary>查看本轮送审正文</summary>'+source+'</details>':'')+recordBody(t),btn('back','返回记录')+btn('save',icon('save')+'下载本轮成果','au-outline'),
-        op=>op==='back'?history():download(t));
-    }
     function debateDetails(){
       const t=db.d;
-      show('评分明细',note(taskName(t)+' · '+when(t.when))+rating(t),btn('edits','修改记录')+btn('save',icon('save')+'下载本轮成果','au-outline'),
-        op=>op==='edits'?edits():download(t));
+      show('评分明细',note(taskName(t)+' · '+when(t.when))+rating(t),btn('save',icon('save')+'下载本轮成果','au-outline'),()=>download(t));
     }
     function edits(){
-      show('修改记录',db.edits.map((x,i)=>'<section class="au-rule">'+line('<b>第 '+x.round+' 轮 · '+esc(x.chapter)+'</b>',
-        '<small>'+(x.invalid?'位置已变更':x.undone?'已撤回':'已应用')+'</small>')+
-        '<blockquote>'+esc(x.before)+'</blockquote><p>'+esc(x.applied??x.replacement)+'</p>'+
-        line(btn('record:'+x.round,'查看审查记录'),!x.invalid?btn('undo:'+i,x.undone?'重新应用':'撤回修改','au-outline'):'')+'</section>').join('')||
-        message('暂无改写记录'),btn('back','返回审查记录'),(op,i)=>{
-          if(op==='back')history();
-          if(op==='record')record(tasks().find(t=>t.round===i));
-          if(op==='undo'){const item=db.edits[i];close();undoEdit(item);}
-        });
+      let handle;
+      show('修改记录','<div class="au-changes"></div>','',(op,i)=>handle(op,i));
+      handle=window.ReviewChanges.mount(dialog.querySelector('.au-changes'),{
+        data,undoEdit,close,error,clearError,download,submitted,focusOpinion,refresh
+      });
     }
-    function correct(item,kind,commit){
-      const isQ=kind==='q';
-      show(isQ?'人工修正':'自定义改写',
+    function correct(item,commit){
+      show('人工修正',
         '<section class="au-change"><h3>'+esc(item.chapter)+' · '+esc(item.type)+'</h3>'+
         (item.other?'<blockquote>'+esc(item.other.chapter)+'　'+esc(item.other.phrase)+'<br>'+esc(item.chapter)+'　'+esc(item.phrase)+'</blockquote>'+
           '<label class="au-field">修正后<input inputmode="numeric" data-text value="'+esc(item.before)+'" maxlength="12"></label>'+
           note('请核对两处原文，此次只修改“'+esc(item.chapter)+'”中的数量。'):
           '<blockquote>'+esc(item.before)+'</blockquote>'+
-          '<label class="au-field">'+(isQ?'修正后':'改写后')+'<textarea rows="4" data-text maxlength="4000">'+esc(item.before)+'</textarea></label>')+'</section>',
-        cancel+confirm(isQ?'确认修正':'确认改写'),()=>{
+          '<label class="au-field">修正后<textarea rows="4" data-text maxlength="4000">'+esc(item.before)+'</textarea></label>')+'</section>',
+        cancel+confirm('确认修正'),()=>{
           const to=input.value.trim();
           if(!to||to===item.before)return error('请填写与原文不同的内容。',input);
           if(item.other&&!/^\d+$/.test(to))return error('请填写核实后的数字。',input);
-          if(isQ&&!data.safeWord(item,to))return error('修改后仍含有其他禁用词，请调整表述。',input);
+          if(!data.safeWord(item,to))return error('修改后仍含有其他禁用词，请调整表述。',input);
           close();commit([{item,to}]);
         });
       const input=dialog.querySelector('[data-text]');
@@ -314,7 +281,7 @@
       for(const pick of picks)pick.onchange=update;
       update();
     }
-    return {rules,qualityDetails,debateDetails,history,edits,correct,batchPreview,download};
+    return {rules,qualityDetails,debateDetails,edits,correct,batchPreview,download};
   }
   window.ReviewDialogs={connect,esc,icon,btn,line,note,when,states,summary,taskName,pairs,message};
 })();

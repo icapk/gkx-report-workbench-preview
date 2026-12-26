@@ -1,0 +1,203 @@
+// 默认只列出实际写入正文的修改。选定轮次后在同一列表补充本轮其他意见。
+(() => {
+  'use strict';
+  const {esc,icon,btn,pairs,when,states}=window.ReviewDialogs;
+  const ui=window.ReadingIcons;
+  const types={all:'全部',q:'质量审查',d:'对抗审查'};
+  const status=entry=>entry.opinion?states[entry.item.state]:(entry.item.undone?'已撤回':'已应用');
+  const replacement=item=>item.applied??item.replacement??'';
+  const source=entry=>[types[entry.kind],entry.version,entry.item.round?'第 '+entry.item.round+' 轮':''].filter(Boolean);
+  const date=time=>time?new Date(time).getFullYear()+'/'+when(time):'';
+  const stamp=(item,short=false)=>item.time?'<time datetime="'+new Date(item.time).toISOString()+'">'+
+    (short?when(item.time):date(item.time))+'</time>':'';
+
+  function compare(entry){
+    const {item:x,kind}=entry,to=replacement(x);
+    if(entry.opinion)return '<div class="change-compare"><h4>原文</h4><p>'+esc(x.before)+'</p>'+
+      (x.after!=null?'<h4>修改建议</h4><p>'+esc(x.after||'删除该内容')+'</p>':'')+'</div>';
+    let before,after;
+    if(kind==='q'){
+      const [left,right]=x.context||['',''];
+      const change=(value,tag)=>esc(left)+'<'+tag+'>'+esc(value.trim()?value:value.replace(/ /g,'·'))+'</'+tag+'>'+esc(right);
+      before=change(x.before,'del');
+      after=to?change(to,'ins'):esc(left+right);
+    }else{
+      ({before,after}=window.ReviewDiff.compare(x.before,to));
+    }
+    return '<div class="change-compare"><h4>修改前</h4><p>'+before+'</p>'+
+      '<h4>修改后'+(!to?' · 已删除':'')+'</h4><p>'+(after||'已删除该内容')+'</p></div>';
+  }
+  function row(entry,i){
+    const {item:x,kind}=entry;
+    const flag=entry.opinion||x.undone?status(entry):entry.archived?'历史版本':entry.moved?'位置已变':'';
+    return btn('change:'+i,
+      '<span><strong>'+esc(x.title)+'</strong>'+stamp(x,true)+'</span>'+
+      '<span><span>'+esc(types[kind]+' · '+x.chapter)+'</span>'+
+      (flag?'<small>'+flag+'</small>':'')+'</span>',
+      'change-row');
+  }
+  function detail(entry,data){
+    const {item:x,kind,archived,moved,opinion,round}=entry;
+    const current=opinion&&data.db[kind]===round.task;
+    const canRestore=current&&!x.invalid&&x.state==='ignored';
+    const updated=x.updatedAt?'<small>'+when(x.updatedAt)+(x.undone?' 撤回':' 重新应用')+'</small>':'';
+    let actions='';
+    if(archived)actions='<small>历史版本仅供查看。</small>';
+    else if(moved)actions='<small>原文位置或内容已变化，仅保留历史对照。</small>';
+    else if(opinion&&!current)actions='<small>此意见未写入正文。</small>';
+    else {
+      actions=btn('jump','定位正文'+ui.ArrowUpRight,'change-jump');
+      if(!opinion)actions+=btn('reverse',x.undone?'重新应用':'撤回修改','au-outline');
+      else if(canRestore)actions+=btn('restore','恢复处理','au-outline');
+    }
+    return '<div class="change-content">'+
+      '<div class="au-line"><h3>'+esc(x.title)+'</h3><span class="change-status'+(x.undone||opinion?' reverted':'')+'">'+status(entry)+'</span></div>'+
+      '<div class="change-meta">'+source(entry).map(esc).join(' · ')+' '+stamp(x)+'</div>'+
+      '<div class="change-place">'+ui.BookOpen+esc(x.chapter)+updated+'</div>'+
+      compare(entry)+
+      (x.reason?'<div class="change-reason"><h4>'+(opinion?'审查意见':'修改原因')+'</h4><p>'+esc(x.reason)+'</p></div>':'')+
+      '</div><div class="change-actions">'+actions+'</div>';
+  }
+  function otherOpinions(round,changes){
+    const {task,kind}=round;
+    return task.items.flatMap((item,index)=>{
+      // 撤回会使同一意见重新待处理，保留一条可重新应用的修改即可。
+      if(item.state==='applied'||changes.some(x=>x.round===round&&(kind==='d'?x.item.index===index:
+        x.item.p===item.p&&x.item.at===item.at&&x.item.type===item.type&&x.item.before===item.before)))return [];
+      return [{...round,round,index,opinion:true,item:{...item,time:task.when,round:task.round}}];
+    });
+  }
+
+  function mount(root,{data,undoEdit,close,error,clearError,download,submitted,focusOpinion,refresh}){
+    let log=data.changeLog(),entries=log.entries,selected=0,kind='all',batch=[],round;
+    const keys=Object.keys(types);
+    const filters=keys.map((key,i)=>btn('source:'+i,types[key]+'<span>'+entries.filter(e=>key==='all'||e.kind===key).length+'</span>',
+      'change-tab','aria-pressed="'+(key===kind)+'"')).join('');
+    root.innerHTML='<div class="change-bar"><div role="group" aria-label="修改来源">'+filters+'</div>'+
+      '<label class="change-search">'+ui.Search+'<input type="search" aria-label="搜索修改记录" placeholder="搜索章节或修改内容"></label>'+
+      '<label class="change-filter"><select aria-label="审查轮次"></select>'+icon('down',14)+'</label>'+
+      '<label class="change-filter"><select aria-label="修改状态">'+pairs({all:'全部状态',active:'已应用',undone:'已撤回'},'all')+'</select>'+icon('down',14)+'</label></div>'+
+      '<div class="change-summary" hidden></div>'+
+      '<div class="change-main"><div class="change-nav"><nav aria-label="历史修改记录"></nav><div class="change-batch" hidden></div></div>'+
+      '<section class="change-preview" aria-label="修改详情"></section></div>'+
+      '<div class="change-empty" hidden></div>';
+    const get=selector=>root.querySelector(selector);
+    const search=get('input'),filter=get('select[aria-label="修改状态"]'),picker=get('select[aria-label="审查轮次"]');
+    const nav=get('nav'),preview=get('.change-preview'),summary=get('.change-summary');
+    const bulk=get('.change-batch'),empty=get('.change-empty'),main=get('.change-main');
+    const tabs=root.querySelectorAll('.change-tab');
+    function updateRounds(){
+      picker.innerHTML='<option value="">全部轮次</option>'+log.rounds.map((r,i)=>{
+        if(kind!=='all'&&r.kind!==kind)return '';
+        const version=r.archived?esc(r.version)+' · ':'';
+        return '<option value="'+i+'">'+version+types[r.kind].slice(0,2)+' · 第 '+r.task.round+' 轮</option>';
+      }).join('');
+      picker.disabled=picker.options.length===1;
+    }
+    function choose(i){
+      selected=i;
+      const submittedBtn=summary.querySelector('[data-au=submitted]');
+      if(submittedBtn)submittedBtn.textContent='送审原文';
+      const current=nav.querySelector('[data-au="change:'+i+'"]');
+      nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
+      current.setAttribute('aria-current','true');
+      current.scrollIntoView({block:'nearest'});
+      preview.innerHTML=detail(entries[i],data);
+    }
+    function batchButton(){
+      bulk.hidden=batch.length<2;
+      bulk.innerHTML=bulk.hidden?'':btn('batch','一键撤销 '+batch.length+' 项','',
+        'data-tip="撤销列表中可撤回的质量修正"');
+    }
+    function render(reset=false){
+      clearError();
+      const query=search.value.trim().toLowerCase(),scroll=reset?0:nav.scrollTop;
+      round=picker.value===''?null:log.rounds[Number(picker.value)];
+      entries=round?log.entries.concat(otherOpinions(round,log.entries)):log.entries;
+      summary.hidden=!round;
+      if(round){
+        const {task}=round,accepted=log.entries.filter(x=>x.round===round).length;
+        summary.innerHTML='<span>'+esc(round.version)+' · '+date(task.when)+' · '+accepted+' 处修改</span>'+
+          (round.kind==='d'?'<div>'+btn('submitted','送审原文')+btn('save',icon('save')+'下载本轮成果')+'</div>':'');
+      }
+      const visible=[];
+      batch=[];
+      entries.forEach((entry,i)=>{
+        const {item:x}=entry;
+        if(kind!=='all'&&kind!==entry.kind)return;
+        if(round&&entry.round!==round)return;
+        if(filter.value!=='all'&&(entry.opinion||(filter.value==='undone')!==!!x.undone))return;
+        if(query&&![x.title,x.chapter,x.type,x.before,replacement(x)].some(v=>v?.toLowerCase().includes(query)))return;
+        visible.push(i);
+        if(kind==='q'&&!entry.opinion&&!x.undone&&!entry.moved&&!entry.archived)batch.push(x);
+      });
+      tabs.forEach((button,i)=>button.setAttribute('aria-pressed',String(keys[i]===kind)));
+      main.hidden=!visible.length;empty.hidden=!!visible.length;
+      const submittedBtn=summary.querySelector('[data-au=submitted]');
+      if(submittedBtn)submittedBtn.hidden=main.hidden;
+      if(!visible.length){
+        empty.innerHTML=ui.History+(query||filter.value!=='all'||kind!=='all'||round?
+          '<h3>'+(round&&!query&&filter.value==='all'?'本轮没有修改或待处理意见':'没有符合条件的记录')+'</h3>'+btn('reset','清除筛选','au-outline'):
+          '<h3>暂无修改记录</h3><p>采纳质量审查或对抗审查的建议后，可在这里对照和撤回修改。</p>'+
+          (log.rounds.length?btn('latest','查看最近一轮','au-outline'):''));
+        return;
+      }
+      const other=visible.find(i=>entries[i].opinion);
+      nav.innerHTML=visible.map(i=>(i===other?'<h4>本轮其他意见</h4>':'')+row(entries[i],i)).join('');
+      batchButton();
+      nav.scrollTop=scroll;
+      choose(!reset&&visible.includes(selected)?selected:visible[0]);
+    }
+    function reverse(source,items){
+      const message=undoEdit(source,items);
+      if(message)return error(message);
+      log=data.changeLog();
+      render();
+      const focus=main.hidden?get('[data-au=reset]'):items.length===1?get('[data-au=reverse]'):get('[aria-current]');
+      focus?.focus({preventScroll:true});
+    }
+    function restore(entry){
+      const {task,kind,index}=entry,issue=task.items[index];
+      if(data.db[kind]!==task||issue.state!=='ignored'||issue.invalid||(task.live??task.doc)!==data.stamp())
+        return error('正文已修改，请重新审查。');
+      issue.state='pending';data.save();close();
+      if(kind==='d')focusOpinion(index);
+      else refresh('q');
+    }
+    search.oninput=filter.onchange=picker.onchange=()=>render(true);
+    updateRounds();
+    render();
+    return (op,i)=>{
+      clearError();
+      const entry=entries[selected];
+      switch(op){
+        case 'source':
+          if(kind!==keys[i]){kind=keys[i];updateRounds();render(true);}
+          break;
+        case 'reset':kind='all';search.value='';filter.value='all';updateRounds();render(true);tabs[0].focus();break;
+        case 'restore':return restore(entry);
+        case 'latest':picker.selectedIndex=1;render(true);picker.focus();break;
+        case 'save':return download(round.task);
+        case 'submitted':{
+          if(preview.querySelector('.au-export'))return choose(selected);
+          preview.innerHTML='<div class="change-content"><h3>本轮送审原文</h3><div class="au-export">'+submitted(round.task)+'</div></div>';
+          summary.querySelector('[data-au=submitted]').textContent='返回对照';
+          break;
+        }
+        case 'change':batchButton();choose(i);break;
+        case 'jump':
+          if(data.locate(entry.item,entry.item.applied??entry.item.before))close();
+          else error('原文位置已变化，请核对正文。');
+          break;
+        case 'reverse':return reverse(entry.kind,[entry.item]);
+        case 'batch':
+          bulk.innerHTML=btn('cancelBatch','取消')+btn('undoBatch','确认撤销 '+batch.length+' 项','au-outline');
+          bulk.firstElementChild.focus();
+          break;
+        case 'cancelBatch':batchButton();bulk.firstElementChild.focus();break;
+        case 'undoBatch':return reverse('q',batch);
+      }
+    };
+  }
+  window.ReviewChanges={mount};
+})();
