@@ -646,7 +646,12 @@ export function createKnowledgeLibrary(React, Menu) {
   const {createElement:h,useState,useEffect,useLayoutEffect,useRef,useId} = React;
   const btn=(label,action,extras={})=>h("button",{type:"button",className:"lib-btn",onClick:action,...extras},label);
   const tag=label=>h("span",{className:"lib-tag"},label);
-  const empty=message=>h("p",{className:"lib-empty"},message);
+  const empty=(message,reset)=>h("p",{className:"lib-empty"},message,
+    reset&&h("button",{type:"button",className:"wb-clear-query",onClick:e=>{
+      const input=e.currentTarget.closest(".kb-library")?.querySelector("input[type=search]");
+      reset();
+      input?.focus();
+    }},"清空搜索"));
   const plusIcon=()=>h("svg",{key:"icon",width:16,height:16,viewBox:"0 0 16 16",fill:"none",stroke:"currentColor",strokeWidth:1.4,strokeLinecap:"round","aria-hidden":true},h("path",{d:"M8 3v10M3 8h10"}));
   const fileDownloadText=file=>String(file.text||(file.sample&&file.demoBody)||"").trim();
   const fileDownloadLabel=file=>file.sample?"示例正文":"已解析正文";
@@ -1157,7 +1162,7 @@ export function createKnowledgeLibrary(React, Menu) {
               search:{label:"搜索文件标题、全文关键词",placeholder:"搜索文件标题、全文关键词",value:detailDraft,
                 onChange:value=>{setDetailDraft(value);setDetailQuery(value);},onQuery:()=>setDetailQuery(detailDraft),onReset:resetDetailSearch}}),
             fileCards(files),
-            !files.length&&empty(term?"未找到匹配的文件":"暂无文件，点击上传文件添加资料。")));
+            !files.length&&empty(term?"未找到匹配的文件":"暂无文件，点击上传文件添加资料。",term?resetDetailSearch:null)));
     }
     function onUploadSaved(before,after) {
       personal.acceptSaved(before,after);
@@ -1181,7 +1186,7 @@ export function createKnowledgeLibrary(React, Menu) {
       h("span",{className:"sr-only",role:"status"},ready&&!error&&q?"找到 "+filtered.length+" 个知识库":""),
       !ready ? empty("正在读取知识库…") : error ? empty(error) : h("div",{className:"kb-material-gallery"},
         filtered.slice(index*PAGE_SIZE,(index+1)*PAGE_SIZE).map(renderCard)),
-      ready&&!error&&!filtered.length&&empty("未找到匹配的知识库或文件"),
+      ready&&!error&&!filtered.length&&empty("未找到匹配的知识库或文件",resetListSearch),
       pages>1&&h("nav",{className:"kb-pages","aria-label":"知识库分页"},btn("上一页",()=>setPage(index-1),{disabled:index===0}),h("span",null,(index+1)+" / "+pages),btn("下一页",()=>setPage(index+1),{disabled:index+1>=pages})));
     return h("section",{className:"lib-panel kb-library","aria-label":"知识库"},
       h("div",{className:"kb-page-head"},

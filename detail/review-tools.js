@@ -1,4 +1,4 @@
-// Review actions share the report's citation viewer, discussion picker and guarded replacement.
+// Review actions share the report's citation viewer and guarded replacement.
 (() => {
   'use strict';
 
@@ -15,7 +15,7 @@
     return el;
   }
 
-  function init({editor, entries, host, show, locate, notify, stamp, discuss, getContext}) {
+  function init({editor, entries, host, show, locate, notify, stamp, getContext}) {
     let checkCurrent;
     editor.addEventListener('input', () => checkCurrent?.());
 
@@ -79,7 +79,7 @@
       const kind = window.ReportClaims.passage(text).kind;
       scroll.append(node('p', 'ri-note', ids.size
         ? kind === 'fact' ? '对照下面的出处，看时间、数字和说法对不对得上。' : '引用标在这一段上，请核对它是不是直接支持你选的这句。'
-        : kind === 'claim' ? '可以先看下面的上下文，或者补充材料后让反方检验。' : kind === 'fact' ? '用这句之前，先找到原始材料核对。' : '这句是说明，不需要出处。'));
+        : kind === 'claim' ? '可对照上下文和补充材料核实这句话。' : kind === 'fact' ? '用这句之前，先找到原始材料核对。' : '这句是说明，不需要出处。'));
       let activeCard = null;
       for (const id of ids) {
         const entry = entries.find(item => item?.id != null && String(item.id) === id) || entries[Number(id)-1];
@@ -110,16 +110,25 @@
       }
       foot.hidden = kind !== 'claim';
       if (foot.hidden) return;
-      const check = files => {
-        if (validate()) discuss({...target, angle:'evidence', reviewSources:files});
-      };
-      const own = () => window.CounterEvidence.initial(getContext()).map(row => ({...row, preset:true}));
-      foot.append(
-        button('补充材料', () => {
-          if (validate()) window.CounterEvidence.upload({parent:host, ctx:getContext(), sources:own(),
-            onReturn:files => { if (files && host.contains(scroll)) check(files); }});
-        }, 'rd-ghost'),
-        button('检验这个说法', () => check(own()), 'rd-primary'));
+      let attachments=[];
+      const fileList=node('div','rt-local-references');
+      scroll.append(fileList);
+      foot.append(button('补充材料', () => {
+        if(!validate())return;
+        window.CounterEvidence.upload({parent:host,ctx:getContext(),sources:attachments,referenceOnly:true,
+          onReturn:files=>{
+            if(!files||!host.contains(scroll))return;
+            attachments=files;
+            fileList.replaceChildren();
+            for(const file of files){
+              const card=node('div','rt-ref-card');
+              card.append(node('div','rt-ref-title',file.title));
+              if(file.excerpt)card.append(node('p','rt-excerpt',file.excerpt));
+              fileList.append(card);
+            }
+            if(files.length)fileList.scrollIntoView({block:'nearest'});
+          }});
+      },'rd-ghost'));
     }
     function openSource(sourceId) {
       const id = String(sourceId || '');
@@ -140,7 +149,6 @@
           if (desc) card.append(node('p', 'rt-excerpt', desc));
         }
         scroll.append(card);
-        scroll.append(node('p', 'ri-note', '在正文里划选相关的一句话，反方会对照这份材料来检验。'));
       }
       host.replaceChildren(scroll, foot);
       foot.hidden = true;

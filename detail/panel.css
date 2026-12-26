@@ -1,7 +1,7 @@
-/* 右栏：质量审查、对抗论证、查看依据、检验记录。颜色在 theme.css，质量审查里面的内容在 quality-review.css。 */
+/* 右栏：质量审查、对抗审查、查看依据、审查记录。颜色在 theme.css，质量审查里面的内容在 quality-review.css。 */
 
 /* ---------- 右栏框架与审阅切换 ---------- */
-.workspace.inspecting:has(#detail:not([hidden])) { grid-template-columns: minmax(0, 1fr) clamp(384px, 32vw, 420px); }
+.workspace.inspecting:has(#detail:not([hidden])) { grid-template-columns: minmax(0, 1fr) clamp(384px, 31vw, 432px); }
 #report-inspector { --pad: 20px; grid-area: 2 / 2; position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-left: 1px solid var(--rw-line); background: #fff; color: var(--rw-ink); font-size: 14px; line-height: 22px; }
 #report-inspector > section { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; outline: none; }
 .ins-header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; height: 48px; padding: 0 10px 0 var(--pad); border-bottom: 1px solid var(--rw-line); }
@@ -13,7 +13,7 @@
   gap: 2px; padding: 3px; border-radius: 8px; background: #f1f3f6;
 }
 .ins-header .rw-panel-btn {
-  height: 30px; padding-inline: 10px; gap: 6px; font-size: 14px; font-weight: 400; color: #576173;
+  height: 30px; padding-inline: 16px; font-size: 14px; font-weight: 400; color: #576173;
 }
 .ins-header .rw-panel-btn:hover { color: var(--rw-ink); background: #e8ebf0; }
 .ins-header .rw-panel-btn[aria-expanded="true"] {
@@ -22,7 +22,7 @@
 }
 .ins-header .rw-panel-btn[aria-expanded="true"]:hover { background: #fff; }
 @media (max-width: 1540px) {
-  #report-inspector .ins-header .rw-panel-btn { padding-inline: 8px; }
+  #report-inspector .ins-header .rw-panel-btn { padding-inline: 14px; }
 }
 .ins-header .rw-action-group:not([hidden]) + #ins-detail-head {
   order: 1; flex: 0 0 100%; margin: 6px 0 0; min-height: 32px;
@@ -287,8 +287,12 @@
 
 /* ---------- 窄一些的时候 ---------- */
 @media (min-width: 941px) and (max-width: 1540px) {
-  .workspace.inspecting:has(#detail:not([hidden])) { grid-template-columns: minmax(0, 1fr) clamp(336px, 30vw - 42px, 420px); }
-  #report-inspector { --pad: 16px; }
+  .workspace.inspecting:has(#detail:not([hidden])) { grid-template-columns: minmax(0, 1fr) clamp(356px, 30vw, 432px); }
+  #report-inspector { --pad: clamp(16px, 1.4vw, 20px); }
+}
+@media (min-width: 1101px) and (max-width: 1540px) {
+  /* 侧栏打开时，将目录的一部分留白让给审阅。顶栏和目录共用同一个列宽。 */
+  .workspace.inspecting:has(#detail:not([hidden])) { --toc-width:clamp(186px, 14.8vw, 224px); }
 }
 @media (min-width: 861px) and (max-width: 1100px) {
   /* 右栏打开时，目录浮在正文上，不和正文抢宽度 */

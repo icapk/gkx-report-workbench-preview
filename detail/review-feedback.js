@@ -2,52 +2,6 @@
 (() => {
   // 「返回图谱」和报告共用一个页面，图谱里用不到这些
   if (new URLSearchParams(location.search).get('view') === 'graph') return;
-  const tip = document.createElement('div');
-  tip.className = 'rw-tooltip';
-  tip.id = 'rw-tooltip';
-  tip.setAttribute('role','tooltip');
-  tip.hidden = true;
-  document.body.append(tip);
-  let timer, owner;
-  function dismiss(){
-    clearTimeout(timer);
-    tip.hidden=true;
-    if(owner?.getAttribute('aria-describedby')===tip.id)owner.removeAttribute('aria-describedby');
-    owner=null;
-  }
-  function hint(el){
-    if(el.disabled||el.getAttribute('aria-haspopup')&&el.getAttribute('aria-expanded')==='true') return '';
-    return el.dataset.tip || el.getAttribute('title') || (el.textContent.trim() ? '' : el.getAttribute('aria-label'));
-  }
-  function prepare(e){
-    if(e.pointerType==='touch')return;
-    const el=e.target.closest?.('[data-tip], .ins-tool, .rd-icon, .rw-float-bar button, .rw-btn, #report-inspector button[aria-label]');
-    if(!el||owner===el||!hint(el))return;
-    dismiss();
-    if(el.title){el.dataset.tip=el.title;el.removeAttribute('title')}
-    owner=el;
-    timer=setTimeout(()=>{
-      if(!el.isConnected||!el.offsetWidth||!hint(el))return dismiss();
-      const r=el.getBoundingClientRect();
-      tip.textContent=hint(el);
-      tip.hidden=false;
-      if(!el.hasAttribute('aria-describedby'))el.setAttribute('aria-describedby',tip.id);
-      const x=Math.max(6,Math.min(innerWidth-tip.offsetWidth-6,r.left+(r.width-tip.offsetWidth)/2));
-      const below=r.bottom+7;
-      tip.style.left=Math.round(x)+'px';
-      tip.style.top=Math.max(6,below+tip.offsetHeight>innerHeight-5?r.top-7-tip.offsetHeight:below)+'px';
-    },e.type==='focusin'?240:420);
-  }
-  document.addEventListener('pointerover',prepare);
-  document.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))prepare(e)});
-  for(const type of ['pointerout','focusout'])document.addEventListener(type,e=>{
-    if(owner&&owner.contains(e.target)&&!owner.contains(e.relatedTarget))dismiss();
-  });
-  for(const type of ['pointerdown','click','scroll','resize','blur'])window.addEventListener(type,dismiss,true);
-  document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&!tip.hidden){e.preventDefault();e.stopPropagation()}
-    dismiss();
-  },true);
   let editing=false, save='', changed=false, saveTimer=0;
   function updateSaveStatus(state, text, tip){
     const el=document.getElementById('rw-save-status');

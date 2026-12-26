@@ -170,7 +170,7 @@
     if(!opened())return;
     window.ReportDebateLayout.setOpen(false);host.clearHighlight();updateTrigger();
     if(restore){
-      const target=origin?.isConnected&&!origin.closest('[hidden]')&&!editor.contains(origin)&&origin!==document.body?origin:document.getElementById('open-debate');
+      const target=origin?.isConnected&&!origin.closest('[hidden]')&&!editor.contains(origin)&&origin!==document.body?origin:document.getElementById('rw-open-review');
       target?.focus({preventScroll:true});
     }
   }
