@@ -35,8 +35,9 @@
   const narrowReview = window.matchMedia('(max-width: 900px)');
   const compactDebate = window.matchMedia('(max-width: 1100px)');
   const workspace = get('detail').parentElement;
-  let docked = null;   // 右栏开着时，记住打开之前目录是展开还是收起
-  const floatingToc = () => compactToc.matches || Boolean(docked && compactDebate.matches);
+  // 用户主动收起的目录不应被审查栏开合或视口变化重新打开。
+  let docked = false, tocExpanded = true;
+  const floatingToc = () => compactToc.matches || (docked && compactDebate.matches);
 
   let report;
   try {if(sessionId)report=api?.getReport(sessionId);}catch {}
@@ -78,16 +79,92 @@
   get('detail').hidden=false;
   get('workspace-toolbar').hidden=false;
   document.title=report.title+' · 报告详情';
-  const revision=String(report.revision || report.date || 'initial');
+  // 同一份示例报告可单独演示材料状态，草稿、版本和生成内容都与日常预览隔离。
+  const preview = sessionId === 'sample-battery-reading' && new URLSearchParams(host.location.search).get('materials');
+  const namespace = ['empty', 'edited'].includes(preview) ? ':materials-' + preview : '';
+  const revision = String(report.revision || report.date || 'initial') + namespace;
   const draftKey='gkx-writing-detail:draft:v1:'+JSON.stringify([sessionId,revision]);
   let headings = [], activeLink, activeFrame, clickedScrollTop = null;
   // 正文是质量审查交付的那一版，不是审查前的初稿。本机的修改记着是在哪一版上改的，续写出了新版本，旧修改已经并进去，就不再盖上来
   const delivered=cycle.get(), draftVersionKey=draftKey+':version';
   editor.innerHTML=window.reportActions.safeHTML(delivered.html || report.html);
 
-  let activeContent = editor;
+  let activeContent = editor, tocLinks = [], pointLanding = null;
+  function dismissFloatingToc() {
+    if (!floatingToc()) return;
+    setToc(false);
+    tocToggle.focus({preventScroll:true});
+  }
+  const pointSection = point => headings.findLastIndex(heading =>
+    heading.compareDocumentPosition(point) & Node.DOCUMENT_POSITION_FOLLOWING
+  );
+
+  // 章节保持原来的定位行为。数量是独立按钮，只使用正文已识别出的观点。
+  let activePoint = null;
+  const inkByPoint = new Map();
+  window.addEventListener('report-point-active', ({ detail }) => {
+    inkByPoint.get(activePoint)?.classList.remove('is-current');
+    activePoint = detail;
+    inkByPoint.get(activePoint)?.classList.add('is-current');
+  });
+  function syncChapterPoints() {
+    inkByPoint.clear();
+    tocItems.querySelectorAll('.toc-point').forEach(el => el.remove());
+    if (activeContent !== editor) return;
+    const chapters = tocLinks.filter(link => link.dataset.depth === '0');
+    const groups = new Map();
+    for (const point of editor.querySelectorAll(':scope > p.rw-key-point')) {
+      const index = pointSection(point);
+      if (index < 0) continue;
+      const chapter = chapters[tocLinks[index].dataset.chapter];
+      if (!groups.has(chapter)) groups.set(chapter, []);
+      groups.get(chapter).push(point);
+    }
+    for (const [chapter, points] of groups) {
+      const shortcut = document.createElement('button');
+      shortcut.type = 'button';
+      shortcut.className = 'toc-point';
+      shortcut.setAttribute('aria-controls', 'reader');
+      const label = points.length + ' 条观点';
+      shortcut.textContent = label;
+      // 每段色带对应本章的一条观点，数量与正文同步。
+      const marks = document.createElement('span');
+      marks.className = 'toc-ink';
+      marks.setAttribute('aria-hidden', 'true');
+      for (const point of points) {
+        const tick = document.createElement('i');
+        tick.classList.toggle('is-current', point === activePoint);
+        inkByPoint.set(point, tick);
+        marks.append(tick);
+      }
+      shortcut.append(marks);
+      shortcut.dataset.tip = points.length > 1 ? '定位本章第一条观点' : '定位本章观点';
+      shortcut.setAttribute('aria-label', chapter.textContent + '，' + label + '，' + shortcut.dataset.tip);
+      shortcut.addEventListener('click', () => {
+        dismissFloatingToc();
+        workbenchUI?.locatePoint(points[0]);
+      });
+      chapter.parentElement.append(shortcut);
+    }
+  }
+  window.addEventListener('report-points-change', syncChapterPoints);
+  // 直接选中要读的章节，避免平滑滚动时依次展开途经的所有小节。
+  function followDestination(top, point) {
+    const index = point ? pointSection(point) : sectionAt(top);
+    const moving = 'onscrollend' in reader && Math.abs(reader.scrollTop - top) > 1;
+    clickedScrollTop = null;
+    pointLanding = { top, index, moving };
+    highlightSection();
+  }
+  window.addEventListener('report-point-locate', ({ detail }) => followDestination(detail.top, detail.point));
+  reader.addEventListener('scrollend', () => {
+    if (!pointLanding) return;
+    pointLanding.moving = false;
+    highlightSection();
+  });
   function renderToc(rootEl) {
     if (rootEl) activeContent = rootEl;
+    pointLanding = null;
     clickedScrollTop = null;
     const slides = [...activeContent.querySelectorAll('.rw-slide')];
     headings = slides.length ? slides
@@ -97,7 +174,7 @@
     if (hasTitle) headings.shift();
     const parents = [];
     let chapter = -1;
-    const buttons = headings.map((heading, i) => {
+    tocLinks = headings.map((heading, i) => {
       const b = document.createElement('button');
       b.type = 'button';
       const slide = slides[i];
@@ -110,10 +187,8 @@
       b.dataset.chapter = String(chapter);
       parents.push(level);
       b.addEventListener('click', () => {
-        if (floatingToc()) {
-          setToc(false);
-          tocToggle.focus({preventScroll:true});
-        }
+        pointLanding = null;
+        dismissFloatingToc();
         const box = heading.getBoundingClientRect(), frame = reader.getBoundingClientRect();
         reader.scrollTop += box.top - frame.top - (slide ? Math.max(16, (frame.height - box.height) / 2) : 15);
         // Near the end several headings share the same maximum scroll position.
@@ -122,8 +197,18 @@
       });
       return b;
     });
+    const size = get('rw-toc-size');
+    size.textContent = chapter < 0 ? '' : '共 ' + (chapter + 1) + ' 章';
     activeLink = null;
-    tocItems.replaceChildren(...buttons);
+    tocItems.replaceChildren(...tocLinks.map(link => {
+      const row = document.createElement('div');
+      row.className = 'toc-row';
+      if (link.dataset.depth === '0') row.classList.add('toc-chapter');
+      row.append(link);
+      return row;
+    }));
+    tocLinks.findLast(link => link.dataset.depth === '0')?.parentElement.classList.add('toc-final');
+    syncChapterPoints();
     highlightSection();
   }
   // PPT 的目录是一页页缩略图：把中间那一页复制过来再缩小，不另画一份
@@ -149,10 +234,10 @@
     link?.setAttribute('aria-current','location');
     activeLink = link;
     // Only the chapter being read shows its sections, so the whole outline fits without scrolling.
-    for (const b of tocItems.children) {
+    for (const [i, b] of tocLinks.entries()) {
       const here = b.dataset.chapter === link?.dataset.chapter;
-      if (b.dataset.depth !== '0') b.hidden = !here;
-      else if (b.nextElementSibling?.dataset.depth > '0') b.setAttribute('aria-expanded', String(here));
+      if (b.dataset.depth !== '0') b.parentElement.hidden = !here;
+      else if (tocLinks[i + 1]?.dataset.depth > '0') b.setAttribute('aria-expanded', String(here));
     }
     revealActiveLink();
   }
@@ -163,36 +248,130 @@
     if (item.top < list.top) tocItems.scrollTop += item.top - list.top;
     else if (item.bottom > list.bottom) tocItems.scrollTop += item.bottom - list.bottom;
   }
-  function highlightSection() {
-    if (toc.hidden) return;
-    if (clickedScrollTop !== null && Math.abs(reader.scrollTop - clickedScrollTop) < 1) return;
-    clickedScrollTop = null;
+  function sectionAt(top) {
     const frame = reader.getBoundingClientRect();
     // 正文看哪个标题刚滚过顶部；幻灯片看哪一页占着屏幕中间
     const paged = Boolean(headings[0]?.matches('.rw-slide'));
-    const start = frame.top + (paged ? frame.height / 2 : 24);
+    const start = frame.top + (paged ? frame.height / 2 : 24) + top - reader.scrollTop;
     let index = headings.length ? 0 : -1;
     for (let i=0; i<headings.length; i++) {
       if(headings[i].getBoundingClientRect().top > start) break;
       index = i;
     }
-    if (paged && reader.scrollTop > 0 && reader.scrollTop + reader.clientHeight > reader.scrollHeight - 2) index = headings.length - 1;
-    selectLink(tocItems.children[index]);
+    if (top > 0 && top + reader.clientHeight > reader.scrollHeight - 2) index = headings.length - 1;
+    return index;
+  }
+  function highlightSection() {
+    if (toc.hidden) return;
+    if (pointLanding?.index >= 0 && (pointLanding.moving || Math.abs(reader.scrollTop - pointLanding.top) <= 1)) {
+      selectLink(tocLinks[pointLanding.index]);
+      return;
+    }
+    pointLanding = null;
+    if (clickedScrollTop !== null && Math.abs(reader.scrollTop - clickedScrollTop) < 1) return;
+    clickedScrollTop = null;
+    selectLink(tocLinks[sectionAt(reader.scrollTop)]);
   }
   let workbenchUI = null;
   function setToc(open) {
+    // 网页使用内置章节入口，不改变正文和简报共用的目录偏好。
+    tocToggle.hidden = workspace.dataset.format === 'html';
+    open = open && !tocToggle.hidden;
     toc.hidden = !open;
-    // 开关一直在顶栏同一个位置，展开、收起都点它
     tocToggle.setAttribute('aria-expanded',String(open));
     tocToggle.dataset.tip=open?'收起目录':'展开目录';
     tocToggle.setAttribute('aria-label',tocToggle.dataset.tip);
     workbenchUI?.syncTocButton(open);
     if(open) highlightSection();
   }
-  reader.addEventListener('scroll', () => {
-    if (activeFrame || toc.hidden) return;
-    activeFrame = requestAnimationFrame(() => { activeFrame=0; highlightSection(); });
-  }, {passive:true});
+  const readingTitle = get('rw-reading-title');
+  const titleText = readingTitle.querySelector('span');
+  const progress = get('rw-progress'), slider = get('rw-progress-slider'), percent = get('rw-progress-value');
+  let webDoc = null, readingName = '';
+  function readingArea() {
+    return workspace.dataset.format === 'html' ? webDoc?.scrollingElement : reader;
+  }
+  function syncReadingTitle() {
+    const frame = activeContent.querySelector('iframe.mat-web');
+    readingName = activeContent.querySelector('h1')?.textContent.trim()
+      || frame?.title.replace(/ · HTML 网页$/, '') || report.title;
+    followOutline();
+  }
+  function syncReadingProgress() {
+    const area = readingArea();
+    const range = area ? area.scrollHeight - area.clientHeight : 0;
+    const top = area?.scrollTop || 0;
+    const atStart = top < 1;
+    if (readingTitle.disabled !== atStart || titleText.textContent !== readingName) {
+      readingTitle.hidden = !readingName;
+      titleText.textContent = readingName;
+      readingTitle.disabled = atStart;
+      if (atStart) {
+        readingTitle.title = readingName;
+        readingTitle.removeAttribute('data-tip');
+        readingTitle.removeAttribute('aria-label');
+      } else {
+        readingTitle.removeAttribute('title');
+        readingTitle.dataset.tip = '回到顶部 · ' + readingName;
+        readingTitle.setAttribute('aria-label', readingTitle.dataset.tip);
+      }
+    }
+    if (progress.hidden !== (range <= 1)) progress.hidden = range <= 1;
+    if (progress.hidden) return;
+    const value = top >= range - 0.5 ? 100 : Math.max(0, Math.round(top / range * 1000) / 10);
+    slider.value = value;
+    slider.style.setProperty('--progress', value + '%');
+    const label = Math.round(value) + '%';
+    if (percent.textContent !== label) {
+      percent.textContent = label;
+      slider.setAttribute('aria-valuetext', label);
+    }
+  }
+  readingTitle.addEventListener('click', () => {
+    const area = readingArea();
+    if (!area) return;
+    if (area === reader) followDestination(0);
+    area.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  });
+  slider.addEventListener('input', () => {
+    const area = readingArea();
+    if (!area) return;
+    pointLanding = clickedScrollTop = null;
+    area.scrollTo({ top: (area.scrollHeight - area.clientHeight) * slider.valueAsNumber / 100, behavior: 'instant' });
+    followOutline();
+  });
+  function followOutline() {
+    if (activeFrame) return;
+    activeFrame = requestAnimationFrame(() => {
+      activeFrame = 0;
+      highlightSection();
+      syncReadingProgress();
+    });
+  }
+  reader.addEventListener('scroll', followOutline, { passive: true });
+  const readingSize = new ResizeObserver(followOutline);
+  readingSize.observe(reader);
+  readingSize.observe(editor.closest('.paper'));
+  readingSize.observe(get('mat-notice'));
+  editor.addEventListener('input', () => { if (!editor.hidden) syncReadingTitle(); });
+  // 网页在独立文档内滚动。切换材料时移除上一份网页的监听。
+  window.addEventListener('report-view-change', () => {
+    if (webDoc) {
+      webDoc.removeEventListener('scroll', followOutline);
+      if (webDoc.body) readingSize.unobserve(webDoc.body);
+      webDoc = null;
+    }
+    const frame = activeContent.querySelector('iframe.mat-web');
+    frame?.addEventListener('load', () => {
+      const doc = frame.contentDocument;
+      if (!frame.isConnected || !doc?.querySelector('main')) return;
+      webDoc = doc;
+      webDoc.addEventListener('scroll', followOutline, { passive: true });
+      readingSize.observe(doc.body);
+      followOutline();
+    });
+    syncReadingTitle();
+  });
   function saveDraft() {
     try {
       localStorage.setItem(draftKey,window.reportActions.safeHTML(editor.innerHTML));
@@ -206,17 +385,28 @@
     return report.sourceDetails?.find(item=>item?.title===source) || source;
   });
   window.reportActions.init({editor,sessionId,revision,title:report.title,date:report.date,sources:entries,onChange:saveDraft});
+  let exampleParagraph;
   try {
     const draft = localStorage.getItem(draftKey), safe = window.reportActions.safeHTML;
     // 以前存的修改没记版本：和送审的内容一样，说明已经并进新版本；不一样就还是现在这一版的修改
     const madeOn = localStorage.getItem(draftVersionKey) ?? (delivered.task>1 && draft!==null && safe(draft)===safe(cycle.submittedSource()) ? 'merged' : delivered.version);
+    // 仅在第一次打开「正文已修改」示例时建立旧稿，已有草稿始终优先。
+    if (preview === 'edited' && draft === null) {
+      const p = editor.querySelector('p');
+      const lead = '完成中试验证的固态电池适合先做小批试用。';
+      if (p?.textContent.startsWith(lead)) {
+        p.textContent = p.textContent.replace(lead, '固态电池通过中试验证后，建议先在单一场景开展小批试用。');
+        exampleParagraph = p;
+      }
+    }
     if(draft !== null && madeOn === delivered.version) editor.innerHTML = safe(draft);
     else if(draft !== null) { localStorage.removeItem(draftKey); localStorage.removeItem(draftVersionKey); }
   } catch {}
   renderToc();
   setToc(!compactToc.matches);
+  syncReadingTitle();
   compactToc.addEventListener('change', () => {
-    if (!docked) setToc(!compactToc.matches);
+    if (!docked) setToc(tocExpanded && !compactToc.matches);
   });
   document.addEventListener('pointerdown', event => {
     if (floatingToc() && !toc.hidden && !toc.contains(event.target) && !tocToggle.contains(event.target)
@@ -228,7 +418,7 @@
     event.preventDefault();
     const plain = event.clipboardData?.getData('text/plain');
     if(plain && editor.isContentEditable) document.execCommand('insertText',false,plain);
-    else if(plain) window.reportActions.notify('请切回 Word「全文」后再粘贴文字。','info');
+    else if(plain) window.reportActions.notify('请返回报告正文后再粘贴文字。','info');
   });
   editor.addEventListener('drop', e => e.preventDefault());
   function showSource(e) {
@@ -254,13 +444,31 @@
   const panels={quality:get('review-panel'),debate:get('debate-panel'),tools:get('review-tools-panel')};
   const names={quality:'质量审查',debate:'对抗论证'};
   const openers={quality:get('open-quality-review'),debate:get('open-debate')};
+  // 右栏展开时沿用同一组按钮，保留快捷操作、活动提示和键盘焦点。
+  const reviewActions=openers.quality.parentElement;
+  const toolbarActions=reviewActions.parentElement;
+  const exportMenu=reviewActions.nextElementSibling;
+  const panelHeading=get('ins-detail-head');
+  const panelHeader=panelHeading.parentElement;
+  function placeReviewActions(docked, detail){
+    const host=docked ? panelHeader : toolbarActions;
+    if (reviewActions.parentElement!==host) {
+      const focused=reviewActions.contains(document.activeElement) && document.activeElement;
+      host.insertBefore(reviewActions, docked ? panelHeading : exportMenu);
+      if (focused) focused.focus({preventScroll:true});
+    }
+    // 审阅入口只属于报告正文，无论它在顶栏还是右栏。
+    reviewActions.hidden=editor.hidden;
+    panelHeading.hidden=docked && !detail;
+  }
   const backBtn=get('ins-back'), historyBtn=get('ins-history'), closeBtn=get('ins-close');
   openers.quality.querySelector('.ins-icon').innerHTML=ui.ListChecks;
-  openers.debate.querySelector('.ins-icon').innerHTML='<img src="../agent-visualization/images/risk.webp" alt="">';
+  openers.debate.querySelector('.ins-icon').innerHTML=ui.MessagesSquare;
   backBtn.innerHTML=ui.ArrowLeft;
   historyBtn.innerHTML=ui.History;
   closeBtn.innerHTML=ui.PanelRightClose;
   let mode='debate', returnTab='debate', activity='', debateHead=null, detailTitle='';
+  let reviewDismissed=false;
   // Anchor to the current selection or a visible block. A raw scrollTop refers
   // to different text after the available line width changes. Do this in one
   // layout pass, without a delayed scroll that would fight a subsequent locate.
@@ -293,12 +501,11 @@
   }
   function repaint(){
     const visible=!inspector.hidden, tools=mode==='tools';
-    // 只有一行标题：面板的第一页写面板的名字，往后写当前这一页的名字，左边带返回
+    placeReviewActions(visible && !narrowReview.matches, tools || (mode==='debate' && debateHead));
     const head=tools?{title:detailTitle,back:'返回'+names[returnTab]}:mode==='quality'?{title:names.quality}:debateHead||{title:names.debate};
     get('ins-detail-title').textContent=head.title;
     get('ins-detail-note').textContent=head.note||'';
-    // 研究版里也能点开参考文献，那时没有对抗论证可以返回
-    backBtn.hidden=!head.back||(editor.hidden&&!(tools&&returnTab==='quality'));
+    backBtn.hidden=!head.back;
     if(head.back){backBtn.dataset.tip=head.back;backBtn.setAttribute('aria-label',head.back)}
     historyBtn.hidden=mode!=='debate'||debateHead?.history===false;
     for(const [key,panel] of Object.entries(panels))panel.hidden=!visible||mode!==key;
@@ -312,9 +519,11 @@
     openers.debate.toggleAttribute('data-active',!!activity&&!(visible&&mode==='debate'));
   }
   function setInspector(next, reason='user', focus=false){
+    if (next && editor.hidden) return;
+    if (reason==='user') reviewDismissed=!next;
     workbenchUI?.hideTools();
     const visible=!inspector.hidden, show=!!next, prev=visible?mode:'';
-    if(next==='tools'&&prev!=='tools')returnTab=prev||'debate';
+    if(next==='tools'&&prev!=='tools'&&reason!=='auto')returnTab=prev||'debate';
     // Measure before hiding a panel. A hidden scroll container reports zero.
     const leave=()=>{if(prev==='debate'&&next!=='debate')window.CounterReview?.suspend?.()};
     const apply=()=>{leave();if(next)mode=next;else if(mode==='tools')mode=returnTab;};
@@ -322,13 +531,8 @@
       apply();
       inspector.hidden=!show;
       workspace.classList.toggle('inspecting',show);
-      if(show){
-        docked={toc:!toc.hidden};
-        if(compactDebate.matches)setToc(false);
-      }else{
-        const before=docked;docked=null;
-        if(before)setToc(before.toc&&!compactToc.matches);
-      }
+      docked = show;
+      setToc(tocExpanded && !floatingToc());
       repaint();
     });
     else {apply();repaint()}
@@ -358,25 +562,23 @@
   closeBtn.onclick=()=>setInspector(null,'user',true);
   historyBtn.onclick=()=>window.CounterReview?.history();
   inspector.addEventListener('review-locate',()=>{if(narrowDebate.matches)setInspector(null)});
-  // 对抗论证要在能改的 Word「全文」里用，换到别的视图就隐藏，右栏一起收起，回来再恢复。
-  // 质量审查看的是整份报告，换个视图照样能用；只有 PPT 要留出宽度看大页，先把它收起，按钮还在。
+  // 离开正文时暂存右栏，只在返回正文时恢复。材料之间互切不改变记录。
   let parked='';
   window.addEventListener('report-view-change',()=>{
-    const away=editor.hidden, slides=workspace.dataset.format==='ppt';
-    const leaving=away&&!openers.debate.hidden;
-    if(leaving)parked='';
-    if(away&&!inspector.hidden&&(mode!=='quality'||slides)){
-      if(leaving||mode==='quality')parked=mode;
+    if(editor.hidden && !inspector.hidden){
+      parked=mode;
       setInspector(null,'auto');
+    } else if(!editor.hidden && parked){
+      const restore=parked;
+      parked='';
+      setInspector(restore,'auto');
+    } else {
+      setToc(tocExpanded && !floatingToc());
+      repaint();
     }
-    openers.debate.hidden=away;
-    const back=!away||(parked==='quality'&&!slides)?parked:'';
-    if(back)parked='';
-    if(back&&(inspector.hidden||mode!=='quality'))setInspector(back,'auto');
-    else repaint();
   });
   compactDebate.addEventListener('change',()=>{
-    if(docked)keepReading(()=>setToc(!compactDebate.matches&&docked.toc));
+    if(docked)keepReading(()=>setToc(tocExpanded && !compactDebate.matches));
   });
   window.GkxQualityReview.init(get('quality-review-slot'),{
     report, sessionId, editor, entries, cycle, openReviewGraph, readDraft:() => localStorage.getItem(draftKey), showGraph:()=>api.showGraph(sessionId)
@@ -388,20 +590,23 @@
     onToggleToc: () => {
       const open=toc.hidden;
       if(open&&narrowDebate.matches&&!inspector.hidden)setInspector(null);
+      if (!floatingToc()) tocExpanded = open;
       keepReading(()=>setToc(open));
     },
     onOpenQuality: () => toggle('quality'),
     onOpenDebate: () => toggle('debate')
   });
+  if (exampleParagraph && workbenchUI) {
+    // 保存两份材料的原始快照，再通过正文编辑流程使其进入待更新状态。
+    workbenchUI.generateMissingMaterials();
+    exampleParagraph.textContent = exampleParagraph.textContent.replace('单一场景', '两个典型场景');
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+  }
   window.CounterReport?.mount({editor, reader, api, sessionId, revision, report, cycle, draftKey, entries,
     showReviewDetail(_panel,title){detailTitle=title;setInspector('tools','user',true)}
   });
   const stopSync = cycle.subscribe(state => workbenchUI?.showRevisionList(state));
   window.addEventListener('pagehide', e => { if (!e.persisted) stopSync(); });
-  // 质量审查里的「定位原句」要在全文里看。正在看别的视图时，先切回全文再定位。
-  panels.quality.addEventListener('click',e=>{
-    if(editor.hidden&&e.target.closest('[data-qa-locate],[data-qa-after]'))workbenchUI?.showFullText();
-  },true);
   panels.quality.addEventListener('click',e=>{
     if(narrowReview.matches&&e.target.closest('[data-qa-locate],[data-qa-after]'))setInspector(null);
   });
@@ -409,8 +614,9 @@
   repaint();
   if(!narrowReview.matches)setInspector('quality','auto');
   narrowReview.addEventListener('change',()=>{
-    if(!narrowReview.matches){if(inspector.hidden&&!editor.hidden)setInspector('quality','auto')}
+    if(!narrowReview.matches){if(!reviewDismissed&&inspector.hidden&&!editor.hidden)setInspector('quality','auto')}
     else if(!inspector.hidden&&mode==='quality')setInspector(null,'auto');
+    repaint();
   });
   document.addEventListener('keydown',e=>{
     if(e.defaultPrevented||e.key!=='Escape'||document.querySelector('dialog[open], .qa-portals [role="dialog"][aria-modal="true"]'))return;

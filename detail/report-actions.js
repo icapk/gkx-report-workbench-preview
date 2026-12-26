@@ -428,11 +428,11 @@
       return await D.Packer.toBlob(doc);
     } finally { paper.remove(); }
   }
-  async function makeWord(html = editor.innerHTML, documentTitle = title) {
-    const blob=await wordBlob(html,documentTitle); download(blob,documentTitle+'.docx'); notify('已生成 Word 文档');
+  async function makeWord(html = editor.innerHTML, documentTitle = title, includeSources = true) {
+    const blob=await wordBlob(html,documentTitle,includeSources); download(blob,documentTitle+'.docx'); notify('已生成 Word 文档');
   }
-  async function capturePages() {
-    const raster=await loadLibrary('html-to-image.js','htmlToImage'), paper=exportRoot(editor.innerHTML);
+  async function capturePages(html, includeSources) {
+    const raster=await loadLibrary('html-to-image.js','htmlToImage'), paper=exportRoot(html, includeSources);
     try {
       await Promise.all([...paper.querySelectorAll('img')].map(img=>img.decode?.().catch(()=>{}))); await document.fonts?.ready;
       const width=paper.clientWidth, pageHeight=Math.round(width*297/210), margin=52;
@@ -485,8 +485,8 @@
     offsets.slice(1).forEach(n=>add(String(n).padStart(10,'0')+' 00000 n \n'));
     add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');return new Blob(parts,{type:'application/pdf'});
   }
-  async function makePDF() {
-    notify('正在生成 PDF…'); const pages=await capturePages(); download(pdfFromPages(pages),title+'.pdf'); notify('已生成 PDF 文档');
+  async function makePDF(html=editor.innerHTML, name=title, includeSources=true) {
+    notify('正在生成 PDF…'); const pages=await capturePages(html, includeSources); download(pdfFromPages(pages),name+'.pdf'); notify('已生成 PDF 文档');
   }
   function hideSelection() { selectionBar?.remove(); selectionBar=null; }
   function showSelection() {
@@ -585,5 +585,5 @@
       notify(error.message || '文件下载失败，请重试。');
     }
   }
-  window.reportActions={init,run,notify,download,wordBlob,downloadQualitySnapshot,safeHTML:sanitiseHTML};
+  window.reportActions={init,run,notify,download,wordBlob,makeWord,makePDF,downloadQualitySnapshot,safeHTML:sanitiseHTML};
 })();

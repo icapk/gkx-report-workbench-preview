@@ -108,4 +108,3 @@ button.pv-origin:hover { color: var(--rw-ink); text-decoration-color: currentCol
 .rw-html-body h2:first-child { margin-top: 0; }
 .rw-html-body h3 { margin: 24px 0 6px; color: var(--rw-ink); font-size: 16px; font-weight: 600; }
 .rw-html-body p { margin: 0 0 12px; }
-.rw-html-body p.rw-key-point { padding-left: 14px; border-left: 3px solid var(--rw-key); }

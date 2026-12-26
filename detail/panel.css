@@ -1,10 +1,33 @@
 /* 右栏：质量审查、对抗论证、查看依据、检验记录。颜色在 theme.css，质量审查里面的内容在 quality-review.css。 */
 
-/* ---------- 框架：只有一行标题 ---------- */
+/* ---------- 右栏框架与审阅切换 ---------- */
 .workspace.inspecting:has(#detail:not([hidden])) { grid-template-columns: minmax(0, 1fr) clamp(384px, 32vw, 420px); }
 #report-inspector { --pad: 20px; grid-area: 2 / 2; position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-left: 1px solid var(--rw-line); background: #fff; color: var(--rw-ink); font-size: 14px; line-height: 22px; }
 #report-inspector > section { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; outline: none; }
 .ins-header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; height: 48px; padding: 0 10px 0 var(--pad); border-bottom: 1px solid var(--rw-line); }
+.ins-header:has(> .rw-action-group:not([hidden])) {
+  height: auto; min-height: 56px; flex-wrap: wrap; row-gap: 0;
+  padding: 12px 10px 4px var(--pad); border-bottom: 0;
+}
+.ins-header .rw-action-group {
+  gap: 2px; padding: 3px; border-radius: 8px; background: #f1f3f6;
+}
+.ins-header .rw-panel-btn {
+  height: 30px; padding-inline: 10px; gap: 6px; font-size: 14px; font-weight: 400; color: #576173;
+}
+.ins-header .rw-panel-btn:hover { color: var(--rw-ink); background: #e8ebf0; }
+.ins-header .rw-panel-btn[aria-expanded="true"] {
+  font-weight: 600; background: white; color: var(--rw-ink); border-radius: 6px;
+  box-shadow: 0 1px 3px rgb(31 42 60 / 15%);
+}
+.ins-header .rw-panel-btn[aria-expanded="true"]:hover { background: #fff; }
+@media (max-width: 1540px) {
+  #report-inspector .ins-header .rw-panel-btn { padding-inline: 8px; }
+}
+.ins-header .rw-action-group:not([hidden]) + #ins-detail-head {
+  order: 1; flex: 0 0 100%; margin: 6px 0 0; min-height: 32px;
+  padding-left: 8px; border-top: 1px solid var(--rw-line);
+}
 #ins-detail-head { display: flex; align-items: center; gap: 4px; min-width: 0; margin-left: -8px; }
 #ins-detail-head strong { overflow: hidden; font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 #ins-detail-head:not(:has(#ins-back:not([hidden]))) { margin-left: 0; }
@@ -218,10 +241,43 @@
 
 /* ---------- 质量审查：内容和交互照旧，这里只调它在右栏里的样子 ---------- */
 #review-panel .qa-arco { color: var(--rw-ink); }
+#review-panel #quality-review-slot { --qa-inset: var(--pad); }
+#review-panel .arco-tabs-header-title { padding-block: 10px; }
+#review-panel .qa-view { padding-top: 16px; }
 #review-panel .qa-arco :is(.qa-meta, small), #review-panel :is(.qa-lead, .qa-rule-problems, .qa-round-block p, .qa-empty, .arco-badge-status-text) { color: var(--rw-secondary); }
 #review-panel .qa-notice { margin: 0 0 14px; padding: 8px 12px; border-radius: 6px; background: var(--rw-surface); color: var(--rw-ink); line-height: 20px; }
 #review-panel .qa-rule-problems li::marker { color: var(--rw-muted); }
 #review-panel :is(.qa-facts, .qa-quote) { border-radius: 8px; background: var(--rw-surface); }
+/* 简短的审查结论与下载操作共用一行，有问题需处理时仍按原先的顺序展开。 */
+#review-panel .qa-overview:has(> .qa-between + .qa-report-actions):not(:has([data-qa-continue])) {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+}
+#review-panel .qa-overview > .qa-between + .qa-report-actions:not(:has([data-qa-continue])) { margin-top: 0; }
+#review-panel .qa-facts, #review-panel .qa-standards { flex: 0 0 100%; min-width: 0; }
+#review-panel .qa-overview:not(:has([data-qa-continue])) > .qa-between > h3 {
+  display: flex; align-items: center; gap: 7px;
+}
+#review-panel .qa-overview:not(:has([data-qa-continue])) > .qa-between > h3::before {
+  content: ""; flex: none; width: 18px; height: 18px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='9' fill='%23139060'/%3E%3Cpath d='m5.8 10.2 2.8 2.9 5.7-6' stroke='%23fff' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#review-panel .qa-facts { margin-top: 0; padding: 0; background: none; }
+#review-panel .qa-facts .qa-stats-context { color: #687386; }
+#review-panel .qa-metrics { gap: 0; padding-block: 4px; margin-top: 14px; }
+#review-panel .qa-metrics .arco-statistic { text-align: center; }
+#review-panel .qa-metrics .arco-statistic + .arco-statistic { border-left: 1px solid #e9edf2; }
+#review-panel .qa-metrics .arco-statistic-title { color: #5b6879; margin-bottom: 4px; line-height: 18px; }
+#review-panel .qa-metrics .arco-statistic-value { font-size: 20px; line-height: 24px; font-weight: 600; }
+#review-panel .qa-standards { padding-top: 16px; margin-top: 10px; border-top: 1px solid #e6eaf0; }
+#review-panel .qa-rule-total { color: #697588; }
+#review-panel .qa-rule-list > li { padding-block: 10px; }
+#review-panel .qa-rule-list > li + li { border-color: #eff1f4; }
+#review-panel .qa-rule-list .qa-meta { line-height: 19px; color: #606978; }
+#review-panel .qa-rule-list .arco-badge-status-success { background: #179466; }
+#review-panel .qa-rule-list .arco-badge-status-success + .arco-badge-status-text { color: #167350; }
+#report-inspector .qa-report-actions .qa-download-trigger {
+  gap: 5px; height: 30px; padding-inline: 9px; font-size: 13px; font-weight: 400;
+}
 .report-text { --qa-locate-fill: var(--rw-mark); }   /* 「定位原句」和正在看的那句用同一种浅黄 */
 .qa-portals .qa-notice { color: var(--rw-secondary); }
 /* 文字按钮原来靠蓝色认出能点，换成黑色以后补一条下划线 */
@@ -230,6 +286,10 @@
 #review-panel :is(.arco-descriptions-item-label, .arco-collapse-item-header-icon) { color: var(--rw-muted); font-weight: 400; }
 
 /* ---------- 窄一些的时候 ---------- */
+@media (min-width: 941px) and (max-width: 1540px) {
+  .workspace.inspecting:has(#detail:not([hidden])) { grid-template-columns: minmax(0, 1fr) clamp(336px, 30vw - 42px, 420px); }
+  #report-inspector { --pad: 16px; }
+}
 @media (min-width: 861px) and (max-width: 1100px) {
   /* 右栏打开时，目录浮在正文上，不和正文抢宽度 */
   .workspace.inspecting .toc { position: absolute; inset: 8px auto auto 8px; z-index: 5; width: 264px; max-height: calc(100% - 16px); border: 1px solid var(--rw-line); border-radius: 8px; box-shadow: var(--rw-elevation); }
@@ -240,10 +300,6 @@
 @media (max-width: 819px) {
   .workspace.inspecting:has(#detail:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
   .workspace.inspecting #report-inspector { grid-column: 1; justify-self: end; z-index: 10; width: min(100%, 400px); box-shadow: -10px 0 30px rgb(0 0 0 / 10%); }
-}
-/* 右栏开着，正文两边的空少留一点，一行能多放几个字 */
-@media (max-width: 1360px) {
-  .workspace.inspecting .paper { padding-inline: clamp(24px, 2.8vw, 40px); }
 }
 @media (max-width: 500px) {
   #report-inspector { --pad: 16px; }
@@ -285,4 +341,10 @@
 .qa-portals .qa-material-dialog .arco-textarea:focus {border-color:var(--rw-primary);box-shadow:var(--rw-focus)}
 .qa-portals .qa-material-dialog .arco-textarea-wrapper .arco-textarea {border:0;background:transparent;box-shadow:none}
 .qa-portals .qa-material-dialog .arco-modal-content {padding-block:16px}
-#report-inspector .qa-download-trigger span+.arco-icon {margin-left:0}
+#report-inspector .qa-download-trigger :is(span, .arco-icon) { margin-left: 0; }
+#report-inspector .qa-download-trigger .arco-icon-down { width: 13px; height: 13px; }
+@media (max-width: 1360px) {
+  #review-panel .qa-overview:has(> .qa-between + .qa-report-actions):not(:has([data-qa-continue])) { column-gap: 6px; }
+  #review-panel .qa-overview > .qa-between > h3 { font-size: 15px; }
+  #report-inspector .qa-report-actions .qa-download-trigger { padding-inline: 7px; gap: 4px; }
+}

@@ -203,12 +203,11 @@
       const selection = {paragraph:index, start, end}, range = rangeFor(block, selection);
       if (!range || range.toString() !== text || [...block.querySelectorAll(reserved)].some(el => range.intersectsNode(el))) return null;
       const marked = block.classList.contains('rw-key-point');
-      const manual = marked && block.keySource === 'user';
       const core = /核心(?:结论|判断|观点)|主要结论|关键(?:结论|判断)|研究结论/.test(title);
       const action = advice.test(text), outcome = /结论|建议|研判|趋势|对策|摘要|结语|机会|挑战/.test(title);
-      const score = manual ? 100 : core ? (marked ? 95 : 90) : marked ? 88 : action ? (outcome ? 85 : 80) : outcome ? 70 : 55;
-      return {title, text, selection, key:marked, manual, score,
-        reason:manual ? '关键观点' : core ? '核心结论' : action ? '行动建议' : '研究判断'};
+      const score = core ? (marked ? 95 : 90) : marked ? 88 : action ? (outcome ? 85 : 80) : outcome ? 70 : 55;
+      return {title, text, selection, key:marked, score,
+        reason:core ? '核心结论' : action ? '行动建议' : '研究判断'};
     }
     function getContext() {
       const sections = [], options = [];

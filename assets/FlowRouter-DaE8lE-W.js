@@ -424,7 +424,7 @@ function WritingToolIcon({name}) {
     width:20,height:20,alt:"",draggable:false
   });
 }
-function tO({templateUI,onAction:t,prompt:n,setPrompt:r,model:o,modelRequired,project:c,projectMode:m,collapsed:v,closedGroups:b,selectedReport:g,resourceFeedback:x,generatedReport:S,background:C,renderDropdown:z,renderComposer:E,projectTree:T,generating:A,mobile:R,sessionHeader,outlineActive,libraryPage,libraryContent,workflowActive:M=!1,renderTokens,referenceStrip,hasReferences,researchControls,composerAddMenu,sendingResearch}){const _=w6();
+function tO({templateUI,onAction:t,prompt:n,setPrompt:r,model:o,modelRequired,project:c,projectMode:m,collapsed:projectCollapsed,closedGroups:b,selectedReport:g,resourceFeedback:x,generatedReport:S,background:C,renderDropdown:z,renderComposer:E,projectTree:T,generating:A,mobile:R,sessionHeader,outlineActive,libraryPage,libraryContent,workflowActive:M=!1,renderTokens,referenceStrip,hasReferences,researchControls,composerAddMenu,sendingResearch}){const _=w6();
 const workflowOrLibrary = M || Boolean(libraryPage);
   const dockedClarification = M && !sessionHeader && !libraryPage;
   const paneRef=y.useRef(null);
@@ -477,11 +477,23 @@ const workflowOrLibrary = M || Boolean(libraryPage);
   const templateLayout=templateSurface || libraryPage==="templates";
   const narrowSurface=templateLayout && templateUI.draft.narrow;
   const visiblePanel=templateSurface && templateUI.draft.tplMode && templateUI.draft.panelOpen;
+  // 阅读时优先保留目录和正文，单独记住本次小屏阅读时的侧栏选择。
+  const compactScreen=y.useMemo(()=>window.matchMedia("(max-width: 1560px)"),[]);
+  const [compactDesktop,setCompactDesktop]=y.useState(compactScreen.matches);
+  const [reportSidebarOpen,setReportSidebarOpen]=y.useState(false);
+  y.useLayoutEffect(()=>{
+    const sync=()=>setCompactDesktop(compactScreen.matches);
+    compactScreen.addEventListener("change",sync);
+    return ()=>compactScreen.removeEventListener("change",sync);
+  },[compactScreen]);
+  const readingCompact=compactDesktop && !R && !libraryPage && !!sessionHeader && location.hash.startsWith("#/report/");
+  const v=readingCompact ? !reportSidebarOpen : projectCollapsed;
   const autoCollapse=templateSurface && !narrowSurface && visiblePanel && templateUI.compactDesktop;
   const projectListOpen=narrowSurface ? templateUI.draft.projectDrawerOpen : (R ? v : !v && !autoCollapse);
   const projectRef=y.useRef(null);
   const projectButton=y.useRef(null);
   function toggleProject(){
+    if (readingCompact) {setReportSidebarOpen(open=>!open);return;}
     if (narrowSurface) templateUI.dispatch({type:"TOGGLE_PROJECT_DRAWER"});
     else if (autoCollapse) {
       // A manual reopen takes precedence over the panel's temporary collapse.
@@ -535,8 +547,8 @@ function handlePromptKeyDown(event) {
   event.preventDefault();
   if (!event.repeat) sendPrompt();
 }
-const projectToggle=h.jsx("button",{...projectToggleProps,
-  className:"workspace-project-toggle",children:h.jsx("img",{src:UN,alt:"",width:16,height:16})});
+const projectToggle=h.jsxs("button",{...projectToggleProps,
+  className:"workspace-project-toggle",children:[h.jsx("img",{src:UN,alt:"",width:16,height:16}),readingCompact&&h.jsx("span",{children:"写作项目"})]});
 return y.useEffect(()=>{
   const panel=document.querySelector('[data-node-id="1:69"]');
   if(panel && workflowOrLibrary){panel.scrollTop=0;panel.dataset.resourceSticky="false";}
