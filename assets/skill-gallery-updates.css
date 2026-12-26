@@ -32,7 +32,6 @@
   visibility: visible;
   opacity: 1;
   pointer-events: auto;
-  transform: translateY(0);
   transition-delay: 0s;
 }
 .skill-back-to-top:hover {
@@ -43,8 +42,7 @@
 .skill-back-to-top:focus-visible { outline: 2px solid var(--color-secondary); outline-offset: 3px; }
 @media (prefers-reduced-motion: no-preference) {
   .skill-back-to-top {
-    transform: translateY(6px);
-    transition: opacity .16s, transform .16s, visibility 0s .16s, box-shadow .16s;
+    transition: opacity .16s, visibility 0s .16s, box-shadow .16s;
   }
 }
 @media (any-pointer: coarse) {
@@ -294,7 +292,6 @@
   .skill-card[data-slot="card"]:hover {
     border-color: #1d2129;
     box-shadow: 0 6px 18px rgb(0 0 0 / 6%);
-    transform: translateY(-1px);
   }
   .skill-card[data-slot="card"]:hover .skill-task-add {
     background: #1d2129;
@@ -493,7 +490,7 @@
   .skill-card-category { grid-column: 2; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .skill-card { transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease; }
+  .skill-card { transition: border-color .16s ease, box-shadow .16s ease; }
   .skill-task-button { transition: color .15s, background-color .15s; }
 }
 

@@ -209,7 +209,7 @@ export function createGeneration(React) {
   };
 }
 
-// 新页面画好再淡进来（12-26）。会话页画好第一帧会自己说；报告页等加载完。
+// 新页面画好再淡进来。会话页画好第一帧会自己说；报告页等加载完。
 const ready = event => event.currentTarget.setAttribute('data-ready', '');
 
 export function createAgentVisualizationPane(React, ReactDOM) {
@@ -219,12 +219,13 @@ export function createAgentVisualizationPane(React, ReactDOM) {
     React.useLayoutEffect(() => setSlot(document.getElementById('home-workflow-slot')), []);
     if (!slot) return null;
 
-    const url = new URL('../agent-visualization/index.html?v=6d8b9ca3db20', import.meta.url);
+    // 会话编号放在 # 后面：每个会话取的都是同一个网址，先取好的那份才用得上
+    const url = new URL('../agent-visualization/index.html?v=9c35638cda00', import.meta.url);
     if (launch) {
-      url.searchParams.set('session', launch.sessionId);
-      url.searchParams.set('run', launch.runId);
+      url.hash = new URLSearchParams({session: launch.sessionId, run: launch.runId});
     }
     return ReactDOM.createPortal(el('iframe', {
+      key: url.hash,
       className: 'workbench-agent-visualization',
       title: 'Agent 可视化与报告创作',
       src: url.href,
@@ -242,7 +243,29 @@ export function createSessionPane(React, ReactDOM) {
     const report = (kind==='report' || kind==='graph') && launch && window.sessionReports.getReport(launch.sessionId);
     return ReactDOM.createPortal(el('section', {className:'workbench-session-pane', 'data-pane':kind, 'aria-label':title},
       report
-        ? el('iframe', {className:'workbench-report-frame', title, onLoad:ready, src:window.sessionReports.embeddedUrl(launch.sessionId,kind)})
+        ? el('iframe', {key:kind+launch.sessionId, className:'workbench-report-frame', title, onLoad:ready, src:window.sessionReports.embeddedUrl(launch.sessionId,kind)})
         : el('div', {className:'workbench-session-empty'}, '当前浏览器中未找到这份报告，请从左侧选择会话。')), slot);
   };
+}
+
+// 首页闲下来时，先把会话页、报告页的文件取好（12-27）。点了发送、查看成稿，不用再等网络。
+// 取的时候页面自己什么都不做，取完就拿掉。
+const pages = () => [new URL('../agent-visualization/index.html?v=9c35638cda00', import.meta.url).href, window.sessionReports.embeddedUrl('', 'report').split('#')[0]];
+function fetchAhead(list) {
+  const [src, ...rest] = list;
+  if (!src) return;
+  // 正开着的那一页已经在取了
+  if ([...document.querySelectorAll('iframe')].some(frame => frame.src.split('#')[0] === src)) return fetchAhead(rest);
+  const frame = document.createElement('iframe');
+  frame.hidden = true;
+  frame.title = '';
+  frame.setAttribute('aria-hidden', 'true');
+  frame.onload = () => { frame.remove(); setTimeout(fetchAhead, 1200, rest); };
+  frame.src = src + '#ahead';
+  document.body.append(frame);
+}
+if (typeof document !== 'undefined' && window.sessionReports?.embeddedUrl) {
+  const start = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(() => fetchAhead(pages())), 1500);
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start, {once:true});
 }

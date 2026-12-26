@@ -57,7 +57,7 @@
 .ev-upload .ev-files small { display: block; }
 .ev-upload .ev-files .cr-btn { flex: none; height: 28px; padding: 0 10px; font-size: 12px; }
 
-@keyframes ev-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes ev-in { from { opacity: 0; } }
 @keyframes ev-spin { to { transform: rotate(360deg); } }
 @media (max-width: 700px) {
   .ev-upload { --pad: 14px; width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }

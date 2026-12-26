@@ -7,7 +7,7 @@
   const oldGenerationDuration = 6000;
   const queueHolds = new Map();
   const home = new URL('../index.html', document.currentScript.src);
-  const detail = new URL('../detail/index.html?v=ac51f3d3dff8', document.currentScript.src);
+  const detail = new URL('../detail/index.html?v=f72ae729eeaa', document.currentScript.src);
   // The composer can omit the report type, including on tasks saved by older versions.
   function normalizeWorkspace(workspace) {
     if (Array.isArray(workspace?.reports)) {
@@ -517,8 +517,10 @@
   function openProject(id) { return navigate('project',id); }
   function embeddedUrl(id,kind) {
     const url=new URL(detail);
-    url.searchParams.set('session',id); url.searchParams.set('embedded','1');
+    url.searchParams.set('embedded','1');
     if (kind==='graph') url.searchParams.set('view','graph');
+    // 会话编号放在 # 后面：每份报告取的都是同一个网址，先取好的那份才用得上
+    url.hash=new URLSearchParams({session:id});
     return url.href;
   }
   function again(id) {

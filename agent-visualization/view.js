@@ -1,9 +1,10 @@
 /* ===== 页面：把某一时刻的状态画到网络和右侧对话列上 ===== */
 (function () {
   'use strict';
+  if (location.hash === '#ahead') return;      /* 首页提前来取文件的，什么都不用做 */
   var C = Core;
   var hasRoundtable = Boolean(C.EV.roundtable);
-  var query = new URLSearchParams(location.search);
+  var query = new URLSearchParams(location.hash.slice(1) || location.search);
   var sessionId = query.get('session');
   var host = null, launch = null;
   if (sessionId && window.parent !== window) {
@@ -26,9 +27,7 @@
   var reviewNodeRound = null, reviewNodeStart = 0;
   var saved = linked ? host.visualizationSnapshot(launch) : null;
   var example = !linked || launch.agentVisualization === 'outline-example';
-  /* 衔接动效（12-26）。entry：外壳正把首页那句话送过来，气泡还在路上，先按住时间；finale：成稿那一刻，光走完各章 → 初稿变成稿 → 交到报告卡片 */
-  var entry = linked && !saved && window.VizMotion ? window.parent.WorkbenchMotion?.entering() : null, held = !!entry, painted = false;
-  var finale = null, FINALE = { arrive: .75 };
+  var painted = false, doneAt2 = -9;      /* painted：第一帧画好没有；doneAt2：审完的那一刻，图上各章一起亮一下再淡掉 */
   const experts = !example && window.parent.reportExperts;
   const expert = experts && launch.expertResult && experts.expertById(launch.expertId);
   const relevanceLabels = { high: '高度相关', partial: '部分相关', unrelated: '不相关', unclear: '待澄清' };
@@ -421,18 +420,17 @@
       high: expert.name + '已接手', partial: expert.name + '负责部分内容',
       unrelated: '本次没有调用' + expert.name, unclear: '先确认需求，再决定是否调用' + expert.name
     }[rel];
+    const chosen = rel === 'high' && result.display_message.startsWith('已按你的选择');      // 判断是不相关，但选了「仍使用该专家」
     const card = PE.recog.querySelector('.expert-result');
     card.dataset.relevance = rel;
-    card.innerHTML = '<div class="expert-head">' + expertAvatar() + '<strong>' + esc(title) + '</strong>' +
-      '<span class="expert-badge">' + relevanceLabels[rel] + '</span></div>' +
-      '<p class="expert-message">' + esc(result.display_message) + '</p>' +
-      (rel === 'partial' ? '<div class="expert-tasks"><b>专家负责</b>' +
-        result.applicable_tasks.map(task => '<span>' + esc(task) + '</span>').join('') + '</div>' : '') +
-      (rel === 'unrelated' ? '<button class="expert-force" type="button">仍使用该专家</button>' : '') +
-      (launch.templateSpec ? '<p class="expert-note">已使用「' + esc(launch.templateSpec.name || launch.template) +
-        '」：大纲和技能以模板为准，专家负责问清需求、统一写作规范和交付前自查。</p>' : '');
-    $('dockAsk').querySelector('.expert-source').hidden = rel === 'unrelated';
-    PE.sums[0] = expert.name + ' · ' + relevanceLabels[rel] + (rel === 'unrelated' ? '，未调用' : '');
+    // 谁接手、判断是什么，只说一句，不占一张卡片。高度相关时标签已经说清，不再重复一段话
+    card.innerHTML = expertAvatar() + '<div><p class="expert-head"><strong>' + esc(title) + '</strong>' +
+      (chosen ? '' : '<span class="expert-badge">' + relevanceLabels[rel] + '</span>') + '</p>' +
+      (rel === 'high' && !chosen ? '' : '<p>' + esc(result.display_message) +
+        (rel === 'unrelated' ? ' <button class="expert-force" type="button">仍使用该专家</button>' : '') + '</p>') +
+      (launch.templateSpec && result.invoke_expert ? '<p>已使用「' + esc(launch.templateSpec.name || launch.template) +
+        '」：大纲和技能以模板为准，专家负责问清需求、统一写作规范和交付前自查。</p>' : '') + '</div>';      // 没调用专家时不说“专家负责……”
+    PE.sums[0] = expert.name + ' · ' + (chosen ? '按你的选择使用' : relevanceLabels[rel]) + (rel === 'unrelated' ? '，未调用' : '');
     PE.rc[0] = null;
     dirty = true;
   }
@@ -499,7 +497,7 @@
       '<span class="mi"' + (example ? ' data-node="i:tpl"' : '') + '><span class="ico" data-i="template" data-s="14"></span>' + esc(template) + '</span>' +
       skillMeta +
       (expert ? '<span class="mi expert-tag">' + expertAvatar() + esc(expert.name) + '</span>' : '') + '</div></div>' +
-      '<div class="a-turn" data-pre="recog">' + (expert ? '<section class="expert-result" aria-label="专家调用" aria-live="polite"></section>' : '') +
+      '<div class="a-turn" data-pre="recog"' + (askObject ? ' data-asked' : '') + '>' + (expert ? '<section class="expert-result" aria-label="专家调用" aria-live="polite"></section>' : '') +
       '<div class="pg" data-open><button class="pg-head" type="button" aria-expanded="true"><span class="pg-lead"><canvas class="orb" width="40" height="40"></canvas></span><span class="pg-title"></span><span class="pg-now"></span><span class="pg-meta"></span><span class="ico chev" data-i="chevron-down" data-s="16"></span></button>' +
       '<div class="pg-body"><div><ol class="l3-list">' + steps.map(function (r) {
         return '<li class="l3-item" hidden><div class="l3-row"><span class="ico" data-i="' + r[0] + '" data-s="14"></span><span class="txt"><span class="line"><span class="ev">' + r[1] + '</span><span class="sum"></span></span></span></div></li>';
@@ -616,7 +614,7 @@
       .filter(([, names]) => names.length);
     if (catalog.length) skillGroups.push(['技能广场', catalog.map(skill => skill.name)]);
     var LINE0 = [{ t: '现状界定', at: 0 }, { t: '产业链拆解', at: 1 }, { t: '竞争对标', at: 2 }, { t: '结论建议', at: 4 }];
-    var grow = null;      /* 拟定大纲：n 落下了几章，sent 送出了几粒光，done 全部落完（12-26） */
+    var grow = null;      /* 拟定大纲：n 出来了几章，done 全部出来了 */
     var EL = null, CHIPSEL = null, ST = null, KN = 0, runGen = 0, RUNLOG = [], cache = {}, drag = null, TA_PH0 = '', GATES = {};
 
     function cp(o) { return JSON.parse(JSON.stringify(o)); }
@@ -672,7 +670,7 @@
       render(null);
     }
     function baseState() {
-      grow = { n: 0, sent: 0, done: false };
+      grow = { n: 0, done: false };
       ST = {
         title: C.TITLE,
         chs: ORIG.map(function (c) { return mkCh(c.id, c.name, NOTE[c.id], SUBN[c.id], SK0[c.id]); }),
@@ -1285,7 +1283,6 @@
     /* ===== 确认、取消、只读回看 ===== */
     function commitConfirm(auto) {
       if (ST.confirmed) return;
-      var shrink = auto || !window.VizMotion ? null : VizMotion.ghost(EL.card, sideScroll);
       ST.confirmed = true; ST.hold = false; ST.viewing = false;
       clearMarks(); closePop();
       C.TITLE = ST.title.trim() || C.TITLE;
@@ -1295,7 +1292,6 @@
       showConfirmedOutline();
       if (!auto) jumpTo('outline', 1);
       cache.show = null; dirty = true;
-      if (shrink) shrink(function () { return PE.outlineSlot.querySelector('.confirmed-outline'); });
     }
     function showConfirmedOutline() {
       if (!PE?.outlineSlot) return;
@@ -1311,7 +1307,7 @@
       });
     }
 
-    /* ===== 拟定大纲时一章一章出现（12-26）：图上长出一章，一粒光飞到右边，落下那一行才出来 ===== */
+    /* ===== 拟定大纲时一章一章出现：图上长出一章，右边那一行就在原地淡出来 ===== */
     function waiting() { return !grow.done && !ST.confirmed; }
     function growing() { return !!S && S.pre && S.ev.id === 'outline' && waiting() && !(jump && S.p >= GEN_P); }
     function growText() {
@@ -1327,23 +1323,12 @@
       ST.chs.slice(0, grow.n).forEach(function (c) { sub += c.subs.length; });
       EL.sum.textContent = grow.n ? grow.n + ' 章 · ' + sub + ' 节' : '\u00a0';
     }
-    function rowSpot(i) {      /* 落在那一行的序号上；那一行在下面看不见，就落在看得见的最下沿；卡片收着、或者盖满了整个内容区，就不飞 */
-      var li = EL.list.children[i], no = li && li.querySelector('.olx-no'), r = no && no.getBoundingClientRect(), s = sideScroll.getBoundingClientRect(), o = stage.getBoundingClientRect();
-      if (!r || !r.width || sideEl.hasAttribute('data-fold') || s.left - o.left < 120) return null;
-      return [r.left + r.width / 2 - o.left, C.clamp(r.top + r.height / 2, s.top + 8, s.bottom - EL.foot.offsetHeight - 10) - o.top];
-    }
-    function launchRow(i) {
-      var g = grow, id = 'c' + (i + 1);
-      function land() { if (g !== grow) return; g.n = Math.max(g.n, i + 1); showGrown(i); dirty = true; }
-      if (!window.VizMotion || reduce) { land(); return; }
-      VizMotion.fly({ from: function () { var p = viz && viz.pos[id]; return p ? [p.x, p.y] : null; }, to: function () { return rowSpot(i); }, dur: 320, bend: 60, land: land });
-    }
     function growStep(olp) {
       var total = ST.chs.length, due = 0, i;
       if (!(olp > 0) || !waiting()) return;
       for (i = 0; i < total; i++) if (S.since('outline', (i + .2) / total * GEN_P) >= .42) due = i + 1;
-      if (jump && due > grow.n) { grow.sent = grow.n = due; showGrown(); }      /* 打开时已经拟到一半、拟完了：直接给 */
-      while (grow.sent < due) launchRow(grow.sent++);
+      if (jump && due > grow.n) { grow.n = due; showGrown(); }      /* 打开时已经拟到一半、拟完了：直接给 */
+      while (grow.n < due) showGrown(grow.n++);
       if (olp >= GEN_P - 1e-9 && grow.n >= total) { grow.done = true; showGrown(); check(); }
     }
 
@@ -1539,8 +1524,7 @@
 
   /* 底部那一块在提交之前的样子：澄清的问题、最后的确认。内容固定，只建一次 */
   function buildDock() {
-    $('dockAsk').innerHTML = (expert ? '<div class="expert-source">' + expertAvatar() + esc(expert.name) + '需要先确认</div>' : '') +
-      '<p class="qhead">' + C.ASK.q + '</p><div class="qopts">' + C.ASK.opts.slice(0, -1).map(function (o, i) { return '<button type="button" class="qopt"><kbd>' + (i + 1) + '</kbd><span>' + o + '</span></button>'; }).join('') +
+    $('dockAsk').innerHTML = '<p class="qhead">' + C.ASK.q + '</p><div class="qopts">' + C.ASK.opts.slice(0, -1).map(function (o, i) { return '<button type="button" class="qopt"><kbd>' + (i + 1) + '</kbd><span>' + o + '</span></button>'; }).join('') +
       '<label class="qopt-own"><span class="ico" data-i="pencil" data-s="16"></span><textarea id="qOwn" rows="1" placeholder="' + C.ASK.opts[C.ASK.opts.length - 1] + '" aria-label="自定义回答"></textarea></label>' +      /* 第 4 行照现有产品（cf-dock-custom）：铅笔图标 + 输入框，不是选项 */
       '</div><div class="qfoot"><button type="button" class="btn" id="qNext">继续</button></div>';
     $('dockConfirm').innerHTML = '<p class="qhead">确认研究需求</p><p class="qsub">点击任一项可修改，提交后开始研究。</p>' +
@@ -2441,22 +2425,9 @@
     });
     node.rep = { g: pop((prep - .35) / .2), lg: C.clamp(prep / .4, 0, 1), st: 1 };
     if (linked) {
-      var reviewed = quality && window.QualityCycle.delivered(quality), shownVersion = quality ? quality.version : '';
-      if (finale) {      /* 光从中间出发，沿着章节臂走到报告；经过哪一章，哪一章闪一下；走到了，初稿才变成成稿，再飞到右边的报告卡片 */
-        age = wall - finale.t;
-        if (age < FINALE.arrive) {
-          v = C.clamp(age / FINALE.arrive, 0, 1);
-          reviewed = false; shownVersion = finale.version;
-          flows.push({ n: viz.chain('core', 'rep'), u: v * v * (3 - 2 * v) });
-        }
-        C.CHAPTERS.forEach(function (c, i2) { var a2 = age - FINALE.arrive * (.2 + .66 * (i2 + .5) / total); if (a2 > 0 && a2 < .9) { node[c.id].glint = 1 - a2 / .9; if (a2 < .3) fresh[c.id] = 1; } });
-        if (age >= FINALE.arrive && age < FINALE.arrive + .9) { node.rep.glint = 1 - (age - FINALE.arrive) / .9; if (age < FINALE.arrive + .3) fresh.rep = 1; }
-        if (age >= FINALE.arrive + .08 && !finale.sent) {
-          finale.sent = true;
-          VizMotion.fly({ from: function () { return [viz.pos.rep.x, viz.pos.rep.y]; }, to: cardSpot, dur: 420, bend: 90, land: settleFinale });
-        }
-        if (finale.settled && age > FINALE.arrive + 1) finale = null; else dirty = true;
-      }
+      var reviewed = quality && window.QualityCycle.delivered(quality);
+      age = wall - doneAt2;
+      if (age < .9) { C.CHAPTERS.forEach(function (c) { node[c.id].glint = 1 - age / .9; }); node.rep.glint = 1 - age / .9; dirty = true; }
       const reviewing = quality?.phase === 'reviewing' || quality?.phase === 'rewriting';
       const round = reviewing ? quality.task + ':' + quality.round : null;
       if (round !== reviewNodeRound) {
@@ -2822,7 +2793,7 @@
     });
     applyNode(ND.x, { state: node.x.on ? 'active' : 'done', b: '科技专题服务系统', small: '', name: '科技专题服务系统', label: node.x.g > .5, hl: !!hl.x }, pz.x.x, pz.x.y, node.x.g); P.x = pz.x;
     applyNode(ND.r1, { state: 'done', b: '复合增长率', small: pc >= 1 ? '18.2%' : '测算中', name: '测算结果：复合增长率', label: !!mark.r1 || (byHl && !!hl.r1), hl: !!hl.r1 }, pz.r1.x, pz.r1.y, node.r1.g); P.r1 = pz.r1;
-    applyNode(ND.rep, { state: (quality ? reviewed : mode === 'done') ? 'final' : 'feed', b: reviewed ? '成稿' : '报告初稿', small: quality ? shownVersion : '', name: reviewed ? '成稿' : '报告初稿', label: node.rep.g > .5, hl: !!hl.rep }, pz.rep.x, pz.rep.y, node.rep.g); P.rep = pz.rep;
+    applyNode(ND.rep, { state: (quality ? reviewed : mode === 'done') ? 'final' : 'feed', b: reviewed ? '成稿' : '报告初稿', small: quality ? quality.version : '', name: reviewed ? '成稿' : '报告初稿', label: node.rep.g > .5, hl: !!hl.rep }, pz.rep.x, pz.rep.y, node.rep.g); P.rep = pz.rep;
     if (linked && pz.rv) {
       const note=quality?.phase==='rewriting'?'退回修改':node.rv.on ? '已查 '+quality.checked+' / '+window.GkxQR2Data.rules.length+' 项' : '';
       applyNode(ND.rv,{state:'active', b:'质量审查',small:note,name:'质量审查',label:node.rv.g>.45,hl:!!hl.rv},pz.rv.x,pz.rv.y,node.rv.g);
@@ -2895,7 +2866,7 @@
       if (padAnim.hold == null && u >= 1) padAnim = null;
       dirty = true;
     }
-    if (playing && !held && T < tl.end) {
+    if (playing && T < tl.end) {
       var nextTime = Math.min(tl.end, T + dt * speed);
       if (S && !S.pre && S.mode === 'running' && !tl.tail && messageQueue.first && nextTime >= S.seg.t1 && T < S.seg.t1) {
         if (messageQueue.held) {
@@ -2921,20 +2892,7 @@
     if (!(moved || dirty || busy || animRate > 0)) return;
     dirty = false;
     render(now, dt);
-    if (!painted) { painted = true; firstPaint(); }
-  }
-  /* 第一帧画好了：告诉外壳可以把这一页淡进来；正从首页过来的话，交出气泡和光点的位置，等气泡落下再开始走 */
-  function firstPaint() {
-    var task = $('task'), bubble = hist.querySelector('.u-turn .bubble'), at, core;
-    function begin() { task.removeAttribute('data-arriving'); if (!held) return; held = false; dirty = true; }
-    if (entry && bubble) {
-      at = bubble.getBoundingClientRect(); core = viz.pos.core;
-      task.setAttribute('data-arriving', 'card');
-      window.requestAnimationFrame(function () { window.requestAnimationFrame(function () { if (held) task.setAttribute('data-arriving', ''); }); });
-      entry({ bubble: { left: at.left, top: at.top, width: at.width, height: at.height }, core: [core.x, core.y], begin: begin });
-      setTimeout(begin, 2500);      /* 外壳没回话也别卡住 */
-    } else held = false;
-    window.frameElement?.setAttribute('data-ready', '');
+    if (!painted) { painted = true; window.frameElement?.setAttribute('data-ready', ''); window.requestAnimationFrame(function () { $('task').setAttribute('data-live', ''); }); }      /* 第一帧画好了，外壳把这一页淡进来；在这之前卡片的收起 / 展开不走过渡，免得闪一下 */
   }
 
   /* ===== 网络和对话列的联动 ===== */
@@ -3189,7 +3147,7 @@
       return;
     }
     if ((el = t.closest('.card-open:enabled'))) {
-      if (persistVisualization(true)) openReportPage();
+      if (persistVisualization(true)) host.showReport(sessionId);
       return;
     }
     if ((el = t.closest('.cb'))) { download(el); return; }
@@ -3439,8 +3397,8 @@
     if (!linked || !S) return false;
     var phase = S.pre ? { recog: 'processing', ask: 'questions', confirm: 'final-review', outline: 'outline-review' }[S.ev.id]
       : S.mode === 'done' ? 'complete' : 'executing';
-    var saveStage = phase + ':' + S.mode + ':' + tl.rev;
-    if (!force && saveStage === lastStage && wall - lastSaveTime < .65) return true;
+    var saveStage = phase + ':' + S.mode + ':' + tl.rev + ':' + OLX.growing();
+    if (!force && saveStage === lastStage && wall - lastSaveTime < 2.5) return true;      /* 存一次要把所有会话整份写回，别太勤；换阶段、离开这一页时会马上存 */
     lastSaveTime = wall;
     var snapshot = { time: T, timeline: packTimeline(), pendingMessages:messageQueue.items, queueVersion, outline: OLX.snapshot(), pick: C.ASK.pick, answer: ownReq().value,
       requirements: Object.fromEntries(C.REQS.map(r => [r.id,r.value])),
@@ -3484,36 +3442,6 @@
     if (saveLabel && !outline.viewing) saveLabel.textContent = saveSucceeded ? '已自动保存' : '未保存';
     return saveSucceeded;
   }
-  /* 报告卡片在内容区里的位置（落在那张小报告上）；卡片收着、滚出去了就不飞 */
-  function cardSpot() {
-    var r = execution.card.querySelector('.ci').getBoundingClientRect(), s = sideScroll.getBoundingClientRect(), o = stage.getBoundingClientRect();
-    if (!r.width || sideEl.hasAttribute('data-fold') || r.bottom < s.top || r.top > s.bottom || s.left - o.left < 120) return null;
-    return [r.left + r.width * .6 - o.left, r.top + r.height * .55 - o.top];
-  }
-  function startFinale(was) {
-    if (!window.VizMotion || VizMotion.off() || reduce) return;
-    finale = { t: wall, version: was.version, sent: false, settled: false };
-    var hold = document.createElement('span');      /* 光还没到，卡片先不改口 */
-    hold.className = 'qflow-meta held'; hold.textContent = '报告初稿 · ' + was.version + ' · 第 ' + was.round + ' 轮';
-    execution.card.querySelector('.cx').appendChild(hold);
-    $('liveQualityHud').setAttribute('data-finale', '');
-    setTimeout(settleFinale, 2600);
-  }
-  function settleFinale() {
-    if (!finale || finale.settled) return;
-    finale.settled = true;
-    execution.card.querySelector('.held')?.remove();
-    execution.card.classList.add('handed');
-    $('liveQualityHud').removeAttribute('data-finale');
-  }
-  /* 打开报告：卡片上的小报告放大成整页（外壳来画）；量不到位置、没有外壳时直接打开 */
-  function openReportPage() {
-    const go = () => host.showReport(sessionId), motion = window.parent.WorkbenchMotion, frame = window.frameElement;
-    if (!motion || !frame) return go();
-    const at = frame.getBoundingClientRect(), r = execution.card.querySelector('report-hover-icon').getBoundingClientRect(), p = viz.pos.rep;
-    const icon = cardSpot() ? r : { left: p.x - 16, top: p.y - 13, width: 32, height: 26 };
-    return motion.toReport({ left: at.left + icon.left, top: at.top + icon.top, width: icon.width, height: icon.height }, go);
-  }
   function attachReview() {
     const report=host.getReport(sessionId);
     if (!report || report.revision!==launch.runId) return;
@@ -3523,25 +3451,18 @@
     group.pg.querySelector('.l3-list').append(slot);
     const cycle=window.QualityCycle.connect(report,sessionId,report.html);
     $('task').setAttribute('data-quality-active','');
-    /* 图下那句话换了，和写作时一样扫一道光；只是换到下一项检查时轻轻换一下。卡片下半截的进度出现、收走时，高度跟着过渡 */
-    const hud=$('liveQualityHud'), card=group.card;
-    let said='', spoke='', cardHeight=card.offsetHeight;
+    /* 图下那句话换了，淡一下 */
+    const hud=$('liveQualityHud');
+    let said='';
     new MutationObserver(()=>{
       const line=hud.querySelector('h2');
       if (!line || line.textContent===said) return;
-      const step=quality ? quality.phase+quality.task : '';
       said=line.textContent;
-      line.classList.remove('in','next'); void line.offsetWidth;
-      line.classList.add(step===spoke ? 'next' : 'in');
-      spoke=step;
+      line.classList.remove('next'); void line.offsetWidth;
+      line.classList.add('next');
     }).observe(hud,{childList:true,subtree:true,characterData:true});
-    new MutationObserver(()=>{
-      const before=cardHeight;
-      cardHeight=card.offsetHeight;
-      window.VizMotion?.resize(card,before);
-    }).observe(card,{childList:true});
     qualityUI=window.GkxQualityUI.mountWritingReview(slot,$('liveQualityHud'),group.card,cycle,
-      openReportPage, ()=>{
+      ()=>host.showReport(sessionId), ()=>{
         setTab('chat'); if(sideEl.hasAttribute('data-fold'))setFold(false);
         pgOv={state:taskState(),open:true};
         toggleAttr(group.pg,'data-open',true);group.head.setAttribute('aria-expanded','true');
@@ -3549,7 +3470,7 @@
       },(next,expanded)=>{
         if (!quality || quality.phase!==next.phase || quality.round!==next.round || quality.checked!==next.checked || quality.task!==next.task) qualityStepAt=wall;
         if (expanded && !qualityExpanded) stick=true;
-        if (quality?.task===next.task && window.QualityCycle.running(quality) && (next.phase==='passed' || next.phase==='failed')) startFinale(quality);      /* 审完了；用户自己终止的不演，直接给成稿 */
+        if (quality?.task===next.task && window.QualityCycle.running(quality) && (next.phase==='passed' || next.phase==='failed')) { doneAt2=wall; group.card.classList.add('handed'); }      /* 审完了：图上各章亮一下，卡片上的字淡出来；用户自己终止的不演 */
         quality=next;qualityExpanded=expanded;
         group.card.dataset.reviewPhase=next.phase;
         $('task').dataset.reviewPhase=next.phase;

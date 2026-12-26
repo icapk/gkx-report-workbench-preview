@@ -69,7 +69,7 @@
 .ar-mark-n.is-new { animation: ar-fade .2s ease-out .4s both; }
 @keyframes ar-fade { from { opacity: 0; } }
 @keyframes ar-underline { from { background-size: 0 1.5px; } }
-@keyframes ar-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes ar-in { from { opacity: 0; } }
 @keyframes ar-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 
 /* ---------- 反方 ---------- */

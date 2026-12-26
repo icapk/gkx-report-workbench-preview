@@ -104,7 +104,7 @@
 }
 .report-template-flying-icon { position: fixed; z-index: 1000; pointer-events: none; }
 .report-template-token button:focus-visible { outline: 2px solid rgb(22 93 255 / 55%); outline-offset: 1px; }
-@keyframes report-template-appear { from { opacity: .3; transform: scale(.96); } }
+@keyframes report-template-appear { from { opacity: 0; } }
 
 @media (min-width: 761px) {
   .strategy-workspace .writing-scroll-content:has(.report-template-entry) > [data-node-id="1:270"] {

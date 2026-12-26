@@ -26,10 +26,9 @@
 .rtl-card[data-checked=true],.rtl-card[data-used=true] { border-color:var(--color-primary); box-shadow:0 0 0 2px #165dff12; }
 .rtl-cover { position:relative; isolation:isolate; overflow:hidden; background:linear-gradient(#eff3fb,#f8faff 70%,#fdfdfe); aspect-ratio:5/4; border-radius:5px; }
 .rtl-cover::after { content:''; position:absolute; bottom:0; width:100%; height:56%; pointer-events:none; opacity:var(--rt-reveal); background:linear-gradient(to bottom,transparent,#fffffff0 62%); transition:opacity var(--rt-fade); }
-.rtl-cover::before,.rtl-paper { position:absolute; left:15%; right:15%; top:13%; height:100%; box-sizing:border-box; background:white; border-radius:3px; transition:transform var(--rt-fade); }
-.rtl-cover::before { content:''; background:#f4f7fd; }
-.rtl-card .rtl-paper { transform:translateY(var(--rt-lift)); }
-.rtl-card:where(:hover:not([data-dismissed]),:has(:focus-visible)) .rtl-cover::before { transform:translate(6px,-2px) rotate(3.5deg); }
+.rtl-cover::before,.rtl-paper { position:absolute; left:15%; right:15%; top:13%; height:100%; box-sizing:border-box; background:white; border-radius:3px; }
+.rtl-cover::before { content:''; background:#f4f7fd; transform:translate(6px,-2px) rotate(3.5deg); opacity:0; transition:opacity var(--rt-fade); }
+.rtl-card:where(:hover:not([data-dismissed]),:has(:focus-visible)) .rtl-cover::before { opacity:1; }
 .rtl-paper { padding:9px 11px; box-shadow:0 4px 16px #27385916; overflow:hidden; }
 .rtl-paper b,.rtl-paper strong,.rtl-card h3,.rtl-meta { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .rtl-paper b { padding:0 0 4px; border-bottom:1px solid #e8ecf4; text-align:center; font-size:9px; }
@@ -60,7 +59,7 @@
 .rtl-meta { display:flex; align-items:center; margin:0 2px; color:#86909c; font-size:12px; line-height:18px; font-variant-numeric:tabular-nums; }
 .rtl-meta .rt-meta-divider { height:10px; margin:0 8px; }
 .rtl-meta .rt-category-tag { margin-right:6px; }
-.rtl-grid[data-selecting=true] .rtl-card { --rt-reveal:0; --rt-pointer:none; --rt-slide:6px; cursor:pointer; }
+.rtl-grid[data-selecting=true] .rtl-card { --rt-reveal:0; --rt-pointer:none; cursor:pointer; }
 .rtl-grid[data-selecting=true] .rtl-card-check { opacity:1; pointer-events:auto; }
 .rtl-grid[data-selecting=true] .rtl-processing button { display:none; }
 .rtl-cancel .rtl-used-active { display:none; }

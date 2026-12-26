@@ -157,14 +157,8 @@ button.co-chapter-head:hover {background:var(--fill1,#f7f8fa);}
 }
 /* 写作、审查、成稿三段，这句话一样大、在同一个位置，只换内容（12-26） */
 #task .qflow-hud { min-height:86px; }
-.qflow-hud h2.in {
-  background:linear-gradient(100deg,#0e1a3a 0%,#0e1a3a 38%,#00b2ff 47%,#165dff 54%,#0e1a3a 64%,#0e1a3a 100%) 0 0/300% 100%;
-  -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:none; animation:sweep 900ms cubic-bezier(.22,1,.36,1) both;
-}
 .qflow-hud h2.next { animation:qflow-next 200ms ease-out; }
 @keyframes qflow-next { from { opacity:.25; } }
-.qflow-actions { transition:opacity .24s ease-out, transform .24s ease-out; }
-[data-finale] .qflow-actions { visibility:hidden; opacity:0; transform:translateY(4px); }
 @container panel (max-width:620px) { .qflow-hud h2 { font-size:20px; line-height:28px; } }
 .qflow-actions { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:3px; font-size:13px; line-height:20px; }
 .qflow-actions > span { display:inline-flex; align-items:center; gap:12px; color:#606f86; font-variant-numeric:tabular-nums; }
@@ -216,6 +210,5 @@ body :is(.qflow-bar,.qflow-hud,.qflow-confirm) button:focus-visible { outline:2p
 }
 @media (prefers-reduced-motion:reduce) {
   .qflow-track i.current::after, .qflow-track.indeterminate::after { animation:none; }
-  .qflow-primary svg, .qflow-actions { transition:none; }
-  .qflow-hud h2.in { background:none; color:#0e1a3a; animation:none; }
+  .qflow-primary svg { transition:none; }
 }

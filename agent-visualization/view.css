@@ -31,7 +31,7 @@ ol,ul{padding:0;list-style:none}
 .layer{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .stage.swap>.layer,.stage.swap>.nodes{animation:fadein 360ms var(--ease)}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
-@keyframes msgin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes msgin{from{opacity:0}to{opacity:1}}
 @keyframes nspin{to{transform:rotate(360deg)}}
 
 /* 节点：这里只有图标、数字和文字 */
@@ -84,7 +84,7 @@ ol,ul{padding:0;list-style:none}
 .now-title{display:flex;align-items:baseline;justify-content:center;gap:10px;max-width:100%;font-size:24px;line-height:32px;font-weight:600;color:var(--ink);white-space:nowrap;text-shadow:0 0 6px var(--ice),0 0 14px var(--ice)}
 .now-title>span:first-child{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .now-title.in>span:first-child{background:linear-gradient(100deg,var(--ink) 0%,var(--ink) 38%,#00B2FF 47%,#165DFF 54%,var(--ink) 64%,var(--ink) 100%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:sweep 900ms var(--ease) both}
-@keyframes sweep{from{background-position:100% 0;opacity:.2;transform:translateY(5px)}45%{opacity:1;transform:none}to{background-position:0 0;opacity:1;transform:none}}
+@keyframes sweep{from{background-position:100% 0;opacity:.2}45%{opacity:1}to{background-position:0 0;opacity:1}}
 .now-obj{min-width:0;overflow:hidden;font-size:14px;line-height:22px;font-weight:400;color:var(--t3);text-overflow:ellipsis}
 .now-obj:empty{display:none}
 .now-det{max-width:100%;min-height:22px;margin-top:2px;overflow:hidden;color:var(--t2);white-space:nowrap;text-overflow:ellipsis;text-shadow:0 0 6px var(--ice),0 0 12px var(--ice)}
@@ -109,8 +109,8 @@ ol,ul{padding:0;list-style:none}
 .now[data-mode="done"] .now-det{opacity:0;transition:opacity 180ms var(--ease)}
 .now[data-mode="done"] .now-det[data-on]{opacity:1;transition:opacity 320ms var(--ease)}
 .fin{display:grid;grid-template-columns:minmax(0,1fr);width:100%;margin-top:2px}
-.fin-i{grid-area:1/1;justify-self:center;max-width:100%;font-size:15px;line-height:24px;color:var(--t1);text-wrap:balance;text-shadow:0 0 6px var(--ice),0 0 12px var(--ice);opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity 180ms var(--ease),transform 180ms var(--ease),visibility 0s linear 180ms}
-.fin-i[data-on]{opacity:1;visibility:visible;transform:none;pointer-events:auto;cursor:default;transition:opacity 320ms var(--ease),transform 320ms var(--ease),visibility 0s}
+.fin-i{grid-area:1/1;justify-self:center;max-width:100%;font-size:15px;line-height:24px;color:var(--t1);text-wrap:balance;text-shadow:0 0 6px var(--ice),0 0 12px var(--ice);opacity:0;visibility:hidden;transition:opacity 180ms var(--ease),visibility 0s linear 180ms}
+.fin-i[data-on]{opacity:1;visibility:visible;pointer-events:auto;cursor:default;transition:opacity 320ms var(--ease),visibility 0s}
 .fin-i b{display:inline-grid;place-items:center;width:16px;height:16px;margin-right:8px;border-radius:4px;background:var(--fill);color:var(--t3);font-size:12px;line-height:16px;font-weight:400;vertical-align:2px;text-shadow:none}
 .stage[data-short] .fin-i{font-size:14px;line-height:22px}
 .fin-nav{display:flex;justify-content:center;margin-top:6px;pointer-events:auto;animation:fadein 360ms var(--ease)}
@@ -252,10 +252,10 @@ ol,ul{padding:0;list-style:none}
 
 
 /* ===== 右：悬浮在画面上的卡片。头部是“对话 / 可用材料”两个页签，可以收起成右上角的小胶囊 =====
-   展开：卡片从右边界外面往左滑进来，边滑边淡入；收起：往右滑出去，边滑边淡出，右上角的小胶囊淡入接上。没有回弹。
-   网络、读数、下方那句话用同一条曲线、同样的时长一起让位（脚本里一帧一帧给） */
-.side{position:absolute;right:16px;top:16px;bottom:16px;z-index:8;display:flex;flex-direction:column;width:420px;min-width:0;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 12px 32px rgba(29,33,41,.1);overflow:hidden;transition:transform var(--fold) var(--fold-ease),opacity var(--fold) var(--fold-ease),visibility 0s}
-.side[data-fold]{transform:translateX(calc(100% + 32px));opacity:0;visibility:hidden;pointer-events:none;transition:transform var(--fold) var(--fold-ease),opacity var(--fold) var(--fold-ease),visibility 0s linear var(--fold)}
+   展开：卡片在原地淡出来；收起：在原地淡掉，右上角的小胶囊淡入接上（12-27，不再滑进滑出）。
+   网络、读数、下方那句话自己平移让位（脚本里一帧一帧给） */
+.side{position:absolute;right:16px;top:16px;bottom:16px;z-index:8;display:flex;flex-direction:column;width:420px;min-width:0;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 12px 32px rgba(29,33,41,.1);overflow:hidden;transition:opacity 180ms ease-out,visibility 0s}
+.side[data-fold]{opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--fout) ease-out,visibility 0s linear var(--fout)}
 .side-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;padding:12px 12px 8px 16px}
 .side-tabs{display:flex;gap:2px;padding:3px;border-radius:8px;background:var(--fill)}
 .stab{display:flex;align-items:center;gap:4px;height:28px;padding:0 12px;border-radius:6px;font-size:14px;line-height:28px;color:var(--t2);transition:background-color 140ms var(--ease),color 140ms var(--ease)}
@@ -268,7 +268,7 @@ ol,ul{padding:0;list-style:none}
 .side-fold:focus-visible{outline:2px solid var(--pri);outline-offset:-2px}
 .side[data-tab="mat"] :is(.side-scroll,.side-foot,.tobottom){display:none}
 .side[data-tab="chat"] .mat-scroll{display:none}
-/* 收起后留在右上角的小胶囊：卡片滑走、淡出到一半时它淡入接上；点它展开时它先淡出，卡片滑到它的位置上 */
+/* 收起后留在右上角的小胶囊：卡片淡掉时它淡入接上；点它展开时它先淡出 */
 .side-open{position:absolute;right:16px;top:16px;z-index:9;display:flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 12px;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(29,33,41,.12);font-size:14px;line-height:36px;color:var(--t1);white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--fout) linear,visibility 0s linear var(--fout),background-color 140ms var(--ease)}
 .side[data-fold]~.side-open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity var(--fin) linear 120ms,visibility 0s,background-color 140ms var(--ease)}
 .side-open:hover{background:var(--fill1)}
@@ -452,7 +452,7 @@ ol,ul{padding:0;list-style:none}
 
 /* 报告卡片 */
 .card{position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(105deg,#E8F2FF,#F4F8FF 36%,#fff);overflow:hidden;animation:report-card-in 280ms var(--ease) both;transition:border-color 160ms var(--ease)}
-@keyframes report-card-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes report-card-in{from{opacity:0}to{opacity:1}}
 .card:has(report-hover-icon[expanded]){border-color:#8fb7f5}
 .card .ci{--report-icon-width:clamp(54px,14.5vw,64px);flex:none;inline-size:var(--report-icon-width);block-size:40px}
 .card .ci > report-hover-icon{position:absolute;inset-inline-start:18px;inset-block-end:0}
@@ -971,42 +971,23 @@ ol,ul{padding:0;list-style:none}
 
 .u-files:empty{display:none}
 
-/* 召唤专家。首次判断与执行过程同属一轮，折叠过程时保留判断结果。 */
-.hist>.u-turn+.a-turn:has(>.expert-result){margin-top:0}
+/* 召唤专家：谁接手、判断是什么，只说一句；要你动手的才用卡片（12-27）。折叠过程时这一句还在 */
 .u-meta:has(.expert-tag) .mi{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .expert-tag .expert-avatar{width:14px;height:14px}
-.expert-source{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:12px;line-height:20px;color:var(--t3)}
-.expert-source .expert-avatar{width:16px;height:16px}
-
-.expert-result{
-  display:flex;flex-direction:column;gap:6px;
-  padding:10px 12px;border:1px solid var(--line);border-radius:10px;
-  background:#fff;color:var(--t2);font-size:12px;line-height:20px;overflow-wrap:anywhere
-}
-.expert-head{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:8px}
-.expert-head .expert-avatar{width:22px;height:22px}
+.expert-result{display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:8px;color:var(--t2);font-size:12px;line-height:20px;overflow-wrap:anywhere}
+.expert-result>.expert-avatar{width:20px;height:20px;margin-top:1px}
+.expert-head{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;line-height:22px}
 .expert-head strong{font-size:14px;font-weight:500;color:var(--t1)}
-.expert-badge,.expert-tasks span{padding:0 6px;border-radius:4px;background:var(--fill)}
-.expert-badge{white-space:nowrap}
+.expert-badge{padding:0 6px;border-radius:4px;background:var(--fill);line-height:20px;white-space:nowrap}
 .expert-result[data-relevance=high] .expert-badge{color:#0e8a5f;background:#e8f7f0}
 .expert-result[data-relevance=partial] .expert-badge{color:var(--pri);background:var(--pri-l)}
 .expert-result[data-relevance=unclear] .expert-badge{color:#b86e00;background:#fff5e5}
-.expert-tasks{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.expert-tasks b,.expert-note{font-weight:400;color:var(--t3)}
-.expert-force{align-self:flex-start;min-height:26px;padding:0 10px;border:1px solid var(--line);border-radius:6px;color:var(--t1)}
-.expert-force:hover{border-color:#b7c9f2;color:var(--pri)}
-.expert-force:focus-visible{outline:2px solid var(--t1);outline-offset:1px}
-
-/* ===== 衔接动效（12-26，脚本在 motion.js、view.js） ===== */
-.motion-layer{position:absolute;inset:0;z-index:11;width:100%;height:100%;pointer-events:none}
-.motion-ghost{position:absolute;z-index:10;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#fff;pointer-events:none}
-.motion-ghost *{animation:none!important;transition:none!important}
-
-/* 从首页过来：气泡还在路上，先藏着；卡片从右边滑进来；下面那句话等气泡落下再出来 */
-.task[data-arriving] .u-turn .bubble{visibility:hidden}
-.task[data-arriving] :is(.now,.u-meta){opacity:0}
-.task[data-arriving="card"] .side{opacity:0;transform:translateX(22px);transition:none}
-:is(.now,.u-meta){transition:opacity 240ms var(--ease)}
+.expert-force{font-weight:500;color:var(--t1);text-decoration:underline;text-decoration-color:var(--t4);text-underline-offset:3px}
+.expert-force:hover{text-decoration-color:currentColor}
+.expert-force:focus-visible{outline:2px solid var(--t1);outline-offset:1px;border-radius:2px}
+.expert-force:disabled{display:none}
+/* 专家那句已经说了要回答下方的问题，这一行就不再说一遍 */
+.a-turn[data-asked]>.ptext{display:none}
 
 /* 拟定大纲：一章一章出现；确认按钮一直固定在看得见的最下面 */
 .side-scroll:has(#olx:not([hidden])){-webkit-mask-image:none;mask-image:none}
@@ -1016,17 +997,15 @@ ol,ul{padding:0;list-style:none}
 .olz .olc-ch[data-wait],.olz[data-gen] :is(#olxAdd,#olxConclBox){visibility:hidden}
 .olz[data-gen] .olx-scroll{pointer-events:none}
 .side:has(.olz[data-gen]) .tobottom{display:none}
-.olz .olc-ch.born{animation:olborn 220ms var(--ease)}
-.olz .olc-ch.born .olc-no{animation:olno 900ms ease-out}
-@keyframes olborn{from{opacity:0;transform:translateY(5px)}}
-@keyframes olno{0%,30%{background:#D6E4FF;color:var(--pri)}}
+.olz .olc-ch.born{animation:olborn 260ms ease-out}
+@keyframes olborn{from{opacity:0}}
 .olx-chips{transition:opacity 200ms var(--ease)}
 .olx-chips[data-wait]{visibility:hidden;opacity:0}
 
-/* 成稿那一刻：光到之前，卡片还说着初稿；到了才改口、亮一下，勾从左到右画出来 */
-.card .cx:has(>.held)>.qflow-meta:not(.held){display:none}
-.side .card.handed{animation:cardlit 1.1s var(--ease)}
-@keyframes cardlit{0%,18%{border-color:#4080FF;box-shadow:0 0 0 3px rgba(22,93,255,.14)}}
-.card.handed .qflow-verdict::before{animation:tickin 320ms 80ms cubic-bezier(.3,0,.2,1) both}
-@keyframes tickin{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-@media (prefers-reduced-motion:reduce){.olx-chips,:is(.now,.u-meta){transition:none}}
+/* 确认以后：那一行在原地淡出来 */
+.pg.confirmed-outline{animation:fadein 220ms ease-out}
+/* 成稿那一刻：卡片上那行字在原地淡出来 */
+.side .card.handed .qflow-meta{animation:fadein 420ms ease-out}
+@media (prefers-reduced-motion:reduce){.olx-chips{transition:none}}
+/* 第一帧画好之前，一律直接到位，不走过渡：默认样式换成正式样式时不会看见东西在挪 */
+.task:not([data-live]) *{transition:none!important}

@@ -280,43 +280,21 @@
   background: #fff;
 }
 
-/* ===== 衔接动效（12-26，脚本在 workbench-motion.js） ===== */
-:is(.workbench-agent-visualization, .workbench-report-frame) { transition: opacity 180ms ease-out; }
+/* ===== 切换和点选的反馈：只在原地淡出来，不移动（12-27） ===== */
+/* 会话页、报告页画好再淡进来 */
+:is(.workbench-agent-visualization, .workbench-report-frame) { transition: opacity 160ms ease-out; }
 :is(.workbench-agent-visualization, .workbench-report-frame):not([data-ready]) { opacity: 0; }
-.writing-scroll-content > :is(.galaxy-backdrop, [data-node-id="1:270"], [data-node-id="7:100"]) { transition: opacity 110ms ease-out; }
-.writing-scroll-content[data-leaving] > :is(.galaxy-backdrop, [data-node-id="1:270"], [data-node-id="7:100"]) { opacity: 0; }
-.wm-layer { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
-.wm-layer * { position: absolute; box-sizing: border-box; }
-.wm-layer :is(.wm-sky, .wm-letter) { left: 0; top: 0; }
-.wm-layer :is(.wm-paper, .wm-bubble, .wm-was, .wm-now, .wm-glow, .wm-haze, canvas) { will-change: transform, opacity; }
-.wm-glow { background: radial-gradient(closest-side, rgb(96 150 255 / 34%), rgb(96 150 255 / 22%) 18%, rgb(96 150 255 / 12%) 36%, rgb(96 150 255 / 5%) 56%, rgb(96 150 255 / 1%) 78%, transparent); }
-.wm-haze { background: radial-gradient(closest-side, rgb(150 140 250 / 11%), rgb(150 140 250 / 7%) 18%, rgb(150 140 250 / 4%) 36%, rgb(150 140 250 / 1.6%) 56%, transparent); }
-.wm-paper, .wm-bubble { transform-origin: 0 0; }
-.wm-paper i { inset: 0; border: 1px solid rgb(120 160 255 / 55%); border-radius: 12px; background: #fff; }
-.wm-bubble { border-radius: 12px 12px 4px; background: #f2f3f5; }
-.wm-was, .wm-now { color: #1d2129; font-family: "PingFang SC", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.wm-was { overflow: hidden; }
-.wm-now { width: max-content; max-width: 321.3px; padding: 10px 14px; line-height: 21px; }
-.wm-layer :is(.wm-was, .wm-now) > div { position: static; }
-.wm-now[data-long] > div { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
-.wm-chip { position: fixed; left: 0; top: 0; z-index: 60; display: flex; align-items: center; box-sizing: border-box; pointer-events: none; white-space: nowrap; }
-.wm-chip :is(svg, .expert-avatar) { display: block; }
-/* 放大成整页的小报告：按报告页的版面放几条灰线，新页面画好就淡掉 */
-.wm-sheet { position: fixed; z-index: 60; box-sizing: border-box; overflow: hidden; border-radius: 8px; background: #fff; box-shadow: 0 6px 28px rgb(29 33 41 / 12%); transform-origin: 0 0; will-change: transform; }
-.wm-sheet i { position: absolute; border-radius: 3px; background: #eef1f6; }
-.wm-sheet > .t { left: 34%; top: 14px; width: 18%; height: 16px; background: #dfe5ef; }
-.wm-sheet > .b { inset: 47px 0 auto; height: 1px; border-radius: 0; }
-.wm-sheet > .n { left: 18px; top: 112px; width: 116px; height: 10px; }
-.wm-sheet > .n + .n { top: 142px; width: 92px; }
-.wm-sheet > .n + .n + .n { top: 172px; width: 128px; }
-.wm-sheet > .n + .n + .n + .n { top: 202px; width: 84px; }
-.wm-sheet > b { position: absolute; inset: 48px 29% -20px 14.7%; border: solid #eef1f6; border-width: 0 1px; }
-.wm-sheet > b i { position: static; display: block; width: 90%; height: 11px; margin: 15px 0 0 2%; }
-.wm-sheet > b .h { width: 46%; height: 26px; margin-top: 126px; margin-bottom: 34px; background: #dfe5ef; }
-.wm-sheet > b .s { width: 22%; height: 15px; margin-top: 40px; background: #dfe5ef; }
-.wm-sheet > .r { right: 2%; top: 112px; width: 25%; height: 44px; border-radius: 8px; }
-.wm-sheet > .r + .r { top: 182px; width: 25%; height: 11px; }
-.wm-sheet > .r + .r + .r { top: 212px; }
+/* 新加进输入框的技能、专家：就在自己的位置上淡出来 */
+:is(.task-skill-chip, .expert-chip) { animation: chip-appear 220ms ease-out; }
+@keyframes chip-appear { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  :is(.workbench-agent-visualization, .workbench-report-frame), .writing-scroll-content > :is(.galaxy-backdrop, [data-node-id="1:270"], [data-node-id="7:100"]) { transition: none; }
+  :is(.workbench-agent-visualization, .workbench-report-frame) { transition: none; }
+  :is(.task-skill-chip, .expert-chip) { animation: none; }
+}
+/* 首页标题后面那片模糊单独一层：前面的描边流光每次重画，不用带着它重算 */
+[data-node-id="1:270"]::before { will-change: transform; }
+
+/* 写作侧栏展开时在原地淡出来，正文直接让位（12-27） */
+@media (prefers-reduced-motion: no-preference) {
+  [data-node-id="1:82"] { animation: chip-appear .16s ease-out; }
 }

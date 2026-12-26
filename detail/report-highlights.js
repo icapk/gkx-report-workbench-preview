@@ -426,21 +426,13 @@
       flashTimer = 0;
       try { localStorage.setItem(key + ':on', on ? '1' : '0'); } catch {}
       updateTools();
-      // 像荧光笔一样划过去：打开时一笔一笔划上，关掉时划走再收（12-26）
-      const swipe = !reduced.matches && !document.hidden;
-      if (on || !swipe || !strokes.length) paint();
-      if (!swipe) return;
-      const full = 'inset(-3px -3px -3px -3px)', none = on ? 'inset(-3px 100% -3px -3px)' : 'inset(-3px -3px -3px 100%)';
-      const turn = strokes.map((stroke, i) => {
-        stroke.getAnimations().forEach(run => run.cancel());
-        return stroke.animate([{ clipPath: on ? none : full }, { clipPath: on ? full : none }],
-          { duration: on ? 260 : 180, delay: Math.min(i, 8) * (on ? 45 : 20), easing: 'cubic-bezier(.3,0,.2,1)', fill: 'both' }).finished;
-      });
+      // 高亮在原地淡入淡出
+      const fade = !reduced.matches && !document.hidden && strokes.length;
+      if (on || !fade) paint();
+      if (reduced.matches || document.hidden) return;
       const now = on;
-      Promise.all(turn).then(() => {
-        for (const stroke of strokes) stroke.getAnimations().forEach(run => run.cancel());
-        if (on === now) paint();
-      }, () => {});
+      ink.animate([{ opacity: on ? 0 : 1 }, { opacity: on ? 1 : 0 }], { duration: on ? 180 : 120, easing: 'ease-out' })
+        .finished.then(() => { if (!on && !now) paint(); }, () => {});
     });
     single.addEventListener('click', () => origin === null ? jump(0) : goBack());
     back.addEventListener('click', goBack);
