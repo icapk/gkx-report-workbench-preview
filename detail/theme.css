@@ -1,9 +1,9 @@
 /* 报告工作区的颜色。只在报告详情页里加载，外壳自己的颜色不受影响。
    黑    主按钮、当前项
    灰    其余文字、分隔线、底色，以及反方在原句上的划线和编号
-   黄    只在正文里，而且要淡：左侧细线是关键观点，整句浅黄底是正在看的那句
+   黄    质量审查和对抗论证正在看的原句
    绿 / 红    只表示结果：可以用、已完成 / 不建议、出错、删掉的字
-   橙    不用。只有机器人图片自己是橙的
+   橙    自动识别的关键结论和定位导航
    图谱用不到这份：workspace.js 切到图谱时会把它关掉 */
 :root {
   --rw-primary: #1d2129;
@@ -19,8 +19,16 @@
   --rw-hover: #f1f1f3;
   --rw-surface: #f7f7f8;
   --rw-surface-subtle: #fbfbfc;
+  --rw-desk: #f3f5f8;
+  --rw-index: #d9dee6;
+  --rw-heading: #171e2a;
   --rw-mark: #fff3c9;
-  --rw-key: #efc658;
+  --rw-key: #ff831b;
+  --rw-key-text: #984604;
+  --rw-key-fill: #ffe2ad;
+  --rw-key-current: #ffd48d;
+  --rw-key-soft: #fffaef;
+  --rw-key-line: #efd0a0;
   --rw-success: #0e7a43;
   --rw-success-soft: #e9f7ef;
   --rw-success-line: #bfe6cf;

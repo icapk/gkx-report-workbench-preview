@@ -374,7 +374,7 @@
     const list=points.length?points:all.slice(0,3);
     if(ctx.id==='sample-battery-reading'){
       const order=[/已经具备量产条件/,/专利申请反映研发布局/,/量产判断/,/可复核的里程碑/];
-      const rank=c=>c.manual?-2:c.score>=90?-1:(i=>i<0?9:i)(order.findIndex(p=>p.test(c.text)));
+      const rank=c=>c.score>=90?-1:(i=>i<0?9:i)(order.findIndex(p=>p.test(c.text)));
       return list.slice().sort((a,b)=>rank(a)-rank(b));
     }
     return list;
