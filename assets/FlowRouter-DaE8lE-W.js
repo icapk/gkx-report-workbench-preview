@@ -10,11 +10,11 @@ import {createPreviewParts} from "./report-template-preview.js?v=25d656f6d3ab";
 import {createTemplatePanel} from "./report-template-panel.js?v=f122968b0e6c";
 import {createTemplateComposer} from "./report-template-composer.js?v=84c559e494ce";
 import {createUseReportTemplates} from "./report-template-controller.js?v=d7c3a53a6b5d";
-import {createComposerAddMenu} from "./composer-add-menu.js?v=51f504217359";
+import {createComposerAddMenu} from "./composer-add-menu.js?v=a503cec192e7";
 import {createResearchControls, composerAttachmentMeta, researchTokens, removeResearchToken, knowledgeSelection, togglePickerReference} from "./research-controls.js?v=d4a07741a16f";
 import {researchFrom, researchAttachments, resolveSelectedLibraries} from "./research-review.js?v=2d7d02850e33";
 import {renderVersionPicker} from "../preview-versions.js?v=2f23ec3ca66f";
-import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=ff7b6c5e1001";
+import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=b958629df1f1";
 import {createOutlineReview} from "./outline-review.js?v=0008881f672a";
 import {createMetricLibrary} from "./metric-library.js?v=13bac62ead99";
 import {createKnowledgeLibrary} from "./knowledge-library.js?v=1f18212d7c12";
@@ -2079,34 +2079,17 @@ const skillDetailCopy = {
   }
 };
 
-function SkillSelectionIcon() {
-  return h.jsx("svg", {
-    width:16, height:16, viewBox:"0 0 16 16", className:"text-current", fill:"none", stroke:"currentColor",
-    strokeWidth:1.6, strokeLinecap:"round", strokeLinejoin:"round", "aria-hidden":true,
-    children:h.jsx("path",{d:"M8 3v10M3 8h10"})
-  });
-}
-
-function SkillToggleButton({name, applied, canDelete = false, onChange, onUse}) {
+// 技能不再区分「添加 / 已添加」，卡片与详情页都直接提供「立即使用」
+function SkillUseButton({name, onUse}) {
   return h.jsxs("div", {
     className: "skill-task-step-group",
     children: [
-      applied && canDelete && h.jsxs("button", {
-        type: "button", className: "skill-task-delete",
-        "aria-label": "删除已添加技能「"+name+"」", title: "从我添加的技能中删除",
-        onClick: () => onChange(name, false),
-        children: [
-          h.jsx("svg", {width:14, height:14, viewBox:"0 0 16 16", fill:"none", stroke:"currentColor", strokeWidth:1.5, strokeLinecap:"round", strokeLinejoin:"round", "aria-hidden":true,
-            children:h.jsx("path", {d:"M3 4.5h10M6 2.5h4M4.5 6v6.5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V6M7 7.5v3m2-3v3"})}),
-          "删除"
-        ]
-      }),
       h.jsxs("button", {
-        type: "button", className: applied ? "skill-task-use" : "skill-task-button skill-task-add",
-        "aria-label": (applied ? "立即使用" : "添加技能")+"「"+name+"」",
-        title: applied ? "携带已选技能前往对话使用" : "添加到当前报告对话",
-        onClick: () => applied ? onUse(name) : onChange(name, true),
-        children: applied ? "立即使用" : [h.jsx(SkillSelectionIcon, {}), "添加技能"]
+        type: "button", className: "skill-task-button skill-task-use",
+        "aria-label": "立即使用「"+name+"」",
+        title: "携带该技能前往对话使用",
+        onClick: () => onUse(name),
+        children: "立即使用"
       })
     ]
   });
@@ -2123,20 +2106,7 @@ function SkillArtwork({skill, detail = false}) {
   });
 }
 
-function SkillAddedMessage({visible}) {
-  return h.jsx("div", {className:"skill-added-message", role:"status", "aria-atomic":true,
-    children: visible && h.jsxs("span", {className:"skill-added-message-content", children:[
-      h.jsxs("svg", {width:20, height:20, viewBox:"0 0 20 20", "aria-hidden":true, children:[
-        h.jsx("circle", {cx:10, cy:10, r:8.5, fill:"currentColor"}),
-        h.jsx("path", {d:"m6.5 10 2.25 2.25 4.75-4.75", fill:"none", stroke:"#fff", strokeWidth:1.5,
-          strokeLinecap:"round", strokeLinejoin:"round"})
-      ]}),
-      "已添加"
-    ]})
-  });
-}
-
-function SkillDetailsDialog({skill, detail, applied, showAddedMessage, onToggle, onApply, onExample, onClose}) {
+function SkillDetailsDialog({skill, detail, onApply, onExample, onClose}) {
   const dialogRef = y.useRef(null);
   const titleRef = y.useRef(null);
   const backdropPress = y.useRef(false);
@@ -2180,9 +2150,6 @@ function SkillDetailsDialog({skill, detail, applied, showAddedMessage, onToggle,
             h.jsx("h2", {ref: titleRef, id: id + "-title", className: "skill-detail-title", tabIndex: -1, children: skill.name}),
             h.jsx("span", {className:"skill-card-category", children:skill.category})
           ]}),
-          h.jsx("div", {className: "skill-detail-meta", children:
-            h.jsx("time", {dateTime: skill.updated, children: "更新于 " + skill.updated})
-          })
         ]}),
         h.jsx("button", {type:"button", className:"skill-detail-dismiss", "aria-label":"关闭", onClick:onClose,
           children:h.jsx($w, {size:20, strokeWidth:1.8, "aria-hidden":true})})
@@ -2208,20 +2175,14 @@ function SkillDetailsDialog({skill, detail, applied, showAddedMessage, onToggle,
         ]})
       ]}),
       h.jsxs("footer", {className: "skill-detail-footer", children: [
-        h.jsx("button", {type:"button",className:"skill-detail-close",onClick:onClose,children:"关闭"}),
-        applied
-          ? h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>{onClose();onApply();},children:"立即使用"})
-          : h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>onToggle(skill.name, true),children:"添加技能"})
-      ]}),
-      h.jsx(SkillAddedMessage, {visible:showAddedMessage})
+        h.jsx("button", {type:"button",className:"skill-detail-primary",onClick:()=>{onClose();onApply();},children:"立即使用"})
+      ]})
     ]
   });
 }
 
-const businessSkillCategories = ["全部", ...window.WorkbenchSkills.businessCategories, "我添加的"];
-const methodologySkillCategories = [
-  "全部", "环境扫描与预测", "行业与竞争结构", "增长与组合", "综合诊断", "科技评估", "组织与执行", "企业转型与运营", "我添加的"
-];
+// 技能广场只展示本次建设的技能（catalog 中标记 gallery:true），分类条保留全部业务分类
+const businessSkillCategories = ["全部", ...window.WorkbenchSkills.businessCategories];
 function getSkillDetail(skill) {
   if (skill.detail) return skill.detail;
   if (skillDetailCopy[skill.id]) return skillDetailCopy[skill.id];
@@ -2239,48 +2200,23 @@ function getSkillDetail(skill) {
   };
 }
 
-function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, onReturn }) {
-  const [tab, setTab] = y.useState("业务");
+function SkillGallery({ taskSkills, onApplySkill, onUseExample }) {
   const [category, setCategory] = y.useState("全部");
   const search = y.useRef(null);
   const categoryStrip = y.useRef(null);
   const [selectedSkill, setSelectedSkill] = y.useState(null);
   const [query, setQuery] = y.useState("");
-  const [showAddedMessage, setShowAddedMessage] = y.useState(false);
-  const messageTimer = y.useRef(null);
-  y.useEffect(() => () => clearTimeout(messageTimer.current), []);
   const term = query.trim().toLocaleLowerCase();
-  const activeCategories = tab === "方法论" ? methodologySkillCategories : businessSkillCategories;
-  const isMyAdded = category === "我添加的";
+  // 技能广场只展示业务技能，分类条沿用业务分类
   const filteredSkills = M1.filter(skill => {
-    const skillTab = skill.tab || "业务";
-    if (isMyAdded) {
-      if (!taskSkills.includes(skill.name)) return false;
-    } else {
-      if (skillTab !== tab) return false;
-      if (category !== "全部" && category !== skill.category) return false;
-    }
+    if (!skill.gallery) return false;
+    if (category !== "全部" && category !== skill.category) return false;
     const detail = getSkillDetail(skill);
     const terms = [skill.name, skill.category, skill.description, skill.creator, ...(skill.tags || []),
       ...detail.scenarios.flat()];
     return !term || terms.join(" ").toLocaleLowerCase().includes(term);
   });
   const visibleSkills = filteredSkills;
-
-  function changeSkill(name, include) {
-    onChangeSkill(name, include);
-    if (!include || taskSkills.includes(name)) return;
-    clearTimeout(messageTimer.current);
-    setShowAddedMessage(true);
-    messageTimer.current = setTimeout(() => setShowAddedMessage(false), 3000);
-  }
-
-  function switchTab(nextTab) {
-    if (nextTab === tab) return;
-    setTab(nextTab);
-    setCategory("全部");
-    if (categoryStrip.current) categoryStrip.current.scrollLeft = 0;
-  }
 
   function resetFilters() {
     setQuery("");
@@ -2318,8 +2254,8 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, o
           ] })
         ] }),
         h.jsx(Zs, {children: h.jsx(rl, {children: description})}),
-        h.jsx("div", { className: "skill-card-footer", children: h.jsx(SkillToggleButton, {
-          name, applied, canDelete: isMyAdded, onChange: changeSkill, onUse: onApplySkill
+        h.jsx("div", { className: "skill-card-footer", children: h.jsx(SkillUseButton, {
+          name, onUse: onApplySkill
         }) })
       ]
     }, name);
@@ -2332,8 +2268,6 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, o
           h.jsx("h2", {"data-node-id":"7:67", children:
             h.jsx("button", {type:"button", "data-node-id":"7:64", title:"重置技能筛选", onClick:resetFilters, children:"技能广场"})
           }),
-          taskSkills.length > 0 && h.jsx("span", {className:"skill-selection-count", role:"status", children:"已选 "+taskSkills.length+" 个"}),
-          taskSkills.length > 0 && h.jsx("button",{type:"button",className:"skill-back-to-composer",onClick:onReturn,children:"返回报告创作 →"})
         ]}),
         h.jsxs("div", {className:"skill-gallery-filters library-filter-controls",role:"group","aria-label":"技能筛选",children:[
           h.jsxs("label", {className:"skill-gallery-search", children:[
@@ -2342,34 +2276,24 @@ function SkillGallery({ taskSkills, onChangeSkill, onApplySkill, onUseExample, o
                 h.jsx("circle",{cx:8.5,cy:8.5,r:6}),h.jsx("path",{d:"m13 13 4.5 4.5"})]}),
             h.jsx("input", {ref:search,type:"search",className:"lib-field","aria-label":"搜索技能、领域或场景",
               placeholder:"搜索技能、领域或场景",value:query,onChange:event=>setQuery(event.target.value)})
-          ]}),
-          h.jsx("div", {className:"activity-sort", role:"tablist", "aria-label":"技能广场切换",
-            children:["业务", "方法论"].map(choice => h.jsx("button", {
-              type:"button", role:"tab", "aria-selected":choice === tab, "aria-pressed":choice === tab,
-              onClick:() => switchTab(choice), children:choice
-            }, choice))
-          })
+          ]})
         ]})
       ]}),
-      h.jsx(SkillCategoryStrip, {strip:categoryStrip,children:activeCategories.map(item=>
-        h.jsx("button", {type:"button","aria-pressed":item===category,onClick:()=>setCategory(item),
-          children:item === "我添加的" && taskSkills.length > 0 ? item + " (" + taskSkills.length + ")" : item},item))})
+      h.jsx(SkillCategoryStrip, {strip:categoryStrip,children:businessSkillCategories.map(item=>
+        h.jsx("button", {type:"button","aria-pressed":item===category,onClick:()=>setCategory(item),children:item},item))})
     ]}),
     visibleSkills.length
       ? h.jsx("section", {className:"skill-grid", "aria-label":"技能列表", children:visibleSkills.map(renderCard)})
       : h.jsxs("div", {className:"skill-search-empty", children:[
-          h.jsx("p", {role:"status", children:isMyAdded ? "暂未添加技能，可在「业务」或「方法论」中添加" : "没有找到匹配的技能"}),
-          h.jsx("button", {type:"button",onClick:resetFilters,children:isMyAdded ? "查看全部" : "清空筛选"})
+          h.jsx("p", {role:"status", children:"没有找到匹配的技能"}),
+          h.jsx("button", {type:"button",onClick:resetFilters,children:"清空筛选"})
         ]}),
-    selectedSkill ? h.jsx(SkillDetailsDialog, {
+    selectedSkill && h.jsx(SkillDetailsDialog, {
       skill: selectedSkill, detail: getSkillDetail(selectedSkill),
-      applied: taskSkills.includes(selectedSkill.name),
-      showAddedMessage,
-      onToggle: changeSkill,
       onApply: () => onApplySkill(selectedSkill.name),
       onExample: example => { onUseExample(selectedSkill.id,example); setSelectedSkill(null); },
       onClose: () => setSelectedSkill(null)
-    }) : h.jsx(SkillAddedMessage, {visible:showAddedMessage})
+    })
   ] });
 }
 
@@ -2605,6 +2529,10 @@ function summonExpert(id,index) {
     editPrompt("");
   }
   const next=summon(draft,id,index,topic,writerCaret.current);
+  const name=expertById(id)?.name;
+  if(next!==draft && name) window.WorkbenchMotion?.toComposer(
+    document.querySelector(".expert-details[open] .expert-main h2") || document.querySelector('.expert-card[data-expert="'+id+'"] .expert-card-name'),
+    () => [...document.querySelectorAll(".composer-pick-tools .expert-chip")].find(chip => chip.textContent.includes(name)));
   showExpert(null);
   if(next===draft) focusExpertInput(true);
   else changeExpertDraft(next,true);
@@ -2732,7 +2660,14 @@ y.useEffect(()=>{
     try {sessionStorage.removeItem(composerSkillDraftKey);} catch {}
   }
 },[r,libraryPage,composerFolderId,taskContextId,taskSkills,v,expertDraft,C,modelSelection.id,modelSelection.mode,research]);
+// 技能名从卡片（或详情弹窗）飞进输入框，落下变成标签
+function flySkill(name) {
+  window.WorkbenchMotion?.toComposer(
+    document.querySelector(".skill-detail-dialog[open] .skill-detail-title") || document.getElementById("skill-"+name),
+    () => [...document.querySelectorAll(".task-skill-chip")].find(chip => chip.dataset.chipName === name));
+}
 function applyComposerSkill(name) {
+  flySkill(name);
   if (!taskSkills.includes(name)) setTaskSkill(name,true);
   showComposer();
 }
@@ -2745,6 +2680,7 @@ function setTaskSkill(name, include) {
 function useSkillExample(id, text) {
   const skill = M1.find(item => item.id === id);
   if (!skill || !getSkillDetail(skill).examples.includes(text)) return;
+  if (!taskSkills.includes(skill.name)) { flySkill(skill.name); setTaskSkill(skill.name,true); }
   if (expertDraft.blocks.length) {
     if (!composedText.includes(text)) setExpertDraft({...expertDraft,blocks:[...expertDraft.blocks,parseParagraph(text)]});
   } else b(previous => previous.includes(text) ? previous : previous.trim() ? previous.trimEnd()+"\n\n"+text : text);
@@ -2826,11 +2762,15 @@ async function submitResearch(folderId, chosenModel) {
     const templateFields=reportTemplates.reportFields();
     const expertFields=dispatchExpert({draft:expertDraft,text:v,skills:taskSkills,templateSpec:templateFields.templateSpec,
       template:reportTemplates.template,catalog:M1});
+    // 首页先淡出，星星和那句话由 workbench-motion.js 送到会话页
+    const leaving = window.WorkbenchMotion?.send(composedText.trim());
+    if (leaving) await leaving.out;
     const started = t({prompt:composedText.trim(), attachments:researchAttachments(selection), research:selection,
       folderId, project:A, model:chosenModel.name, modelId:chosenModel.id, modelName:chosenModel.model || chosenModel.name,
       sourceTaskId:taskContextId, ...taskSkillFields(taskSkills),template:"不使用模板",templateSpec:null,template_id:null,template_version:null,...templateFields,...expertFields});
-    if (started === false) re("本机任务草稿保存失败，请检查可用空间后重试。");
+    if (started === false) { leaving?.cancel(); re("本机任务草稿保存失败，请检查可用空间后重试。"); }
   } catch {
+    window.WorkbenchMotion?.cancel();
     re("读取知识库资料失败，请重试。");
   } finally {
     researchSubmission.current = false;
@@ -2929,7 +2869,7 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
       onDetails:showExpert,onSummon:summonExpert,onTopic:term=>{expertTopic.current=term;}
     }),
     composerAddMenu:h.jsx(ComposerAddMenu,{
-      skills:M1,taskSkills,onSkillChange:setTaskSkill,onPlaza:()=>openLibrary("skills"),
+      skills:M1.filter(skill=>skill.gallery),taskSkills,onSkillChange:setTaskSkill,onPlaza:()=>openLibrary("skills"),
       templateEnabled:reportTemplates.draft.tplMode,onTemplateToggle:toggleTemplateMode,
       onUploadSource:chooseUploadSource,
       triggerRef:composerAddTrigger
@@ -2939,7 +2879,7 @@ ${libraryMarkdownOutline(se) || `## 一、研究背景与目标
       openRequest:pickerOpenRequest,onRequestHandled:nonce=>setPickerOpenRequest(current=>current?.nonce===nonce?null:current),
       onOpenKnowledge:enterPickerLibrary},uploadContext),
     libraryContent:libraryPage==="skills" ? h.jsx("div",{className:"skill-gallery skill-plaza flex flex-col items-start",
-      "data-node-id":"7:100",children:h.jsx(SkillGallery,{taskSkills,onReturn:showComposer,onChangeSkill:setTaskSkill,onApplySkill:applyComposerSkill,onUseExample:useSkillExample})})
+      "data-node-id":"7:100",children:h.jsx(SkillGallery,{taskSkills,onApplySkill:applyComposerSkill,onUseExample:useSkillExample})})
       : libraryPage==="templates" ? h.jsx(TemplateLibrary,{model:reportTemplates,
       onBack:onShowComposer,onApply:applyTemplate,onCancel:cancelTemplate,
       onUpload:file=>setTemplateScreen({kind:"upload",source:"library",file}),

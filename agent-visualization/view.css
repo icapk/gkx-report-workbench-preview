@@ -996,3 +996,37 @@ ol,ul{padding:0;list-style:none}
 .expert-force{align-self:flex-start;min-height:26px;padding:0 10px;border:1px solid var(--line);border-radius:6px;color:var(--t1)}
 .expert-force:hover{border-color:#b7c9f2;color:var(--pri)}
 .expert-force:focus-visible{outline:2px solid var(--t1);outline-offset:1px}
+
+/* ===== 衔接动效（12-26，脚本在 motion.js、view.js） ===== */
+.motion-layer{position:absolute;inset:0;z-index:11;width:100%;height:100%;pointer-events:none}
+.motion-ghost{position:absolute;z-index:10;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#fff;pointer-events:none}
+.motion-ghost *{animation:none!important;transition:none!important}
+
+/* 从首页过来：气泡还在路上，先藏着；卡片从右边滑进来；下面那句话等气泡落下再出来 */
+.task[data-arriving] .u-turn .bubble{visibility:hidden}
+.task[data-arriving] :is(.now,.u-meta){opacity:0}
+.task[data-arriving="card"] .side{opacity:0;transform:translateX(22px);transition:none}
+:is(.now,.u-meta){transition:opacity 240ms var(--ease)}
+
+/* 拟定大纲：一章一章出现；确认按钮一直固定在看得见的最下面 */
+.side-scroll:has(#olx:not([hidden])){-webkit-mask-image:none;mask-image:none}
+.olz .olx-foot{position:sticky;bottom:0;z-index:2;margin:8px -14px -12px;padding:8px 14px 12px;border-top:1px solid var(--line);border-radius:0 0 11px 11px;background:#fff}
+.olz .olx-foot .olx-errline{margin:0 0 4px;text-align:left}
+.olz .olx-foot-r1{margin:0 0 6px}
+.olz .olc-ch[data-wait],.olz[data-gen] :is(#olxAdd,#olxConclBox){visibility:hidden}
+.olz[data-gen] .olx-scroll{pointer-events:none}
+.side:has(.olz[data-gen]) .tobottom{display:none}
+.olz .olc-ch.born{animation:olborn 220ms var(--ease)}
+.olz .olc-ch.born .olc-no{animation:olno 900ms ease-out}
+@keyframes olborn{from{opacity:0;transform:translateY(5px)}}
+@keyframes olno{0%,30%{background:#D6E4FF;color:var(--pri)}}
+.olx-chips{transition:opacity 200ms var(--ease)}
+.olx-chips[data-wait]{visibility:hidden;opacity:0}
+
+/* 成稿那一刻：光到之前，卡片还说着初稿；到了才改口、亮一下，勾从左到右画出来 */
+.card .cx:has(>.held)>.qflow-meta:not(.held){display:none}
+.side .card.handed{animation:cardlit 1.1s var(--ease)}
+@keyframes cardlit{0%,18%{border-color:#4080FF;box-shadow:0 0 0 3px rgba(22,93,255,.14)}}
+.card.handed .qflow-verdict::before{animation:tickin 320ms 80ms cubic-bezier(.3,0,.2,1) both}
+@keyframes tickin{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media (prefers-reduced-motion:reduce){.olx-chips,:is(.now,.u-meta){transition:none}}

@@ -25,6 +25,7 @@
     function archive(on=true){
       if(on) returnToQuality=panels.q.contains(document.activeElement)?document.activeElement:null;
       panels.q.hidden=on;qualityArchive.hidden=!on;
+      window.ReviewMotion?.tab(on?qualityArchive:panels.q,on?1:-1);
       const opener=returnToQuality?.isConnected?returnToQuality:panels.q.querySelector('[data-au="detail"]');
       (on?byId('audit-return'):opener)?.focus({preventScroll:true});
     }
@@ -61,6 +62,13 @@
         'aria-expanded="'+open+'" data-tip="'+(open?'收起':'展开')+'详情" aria-label="'+(open?'收起':'展开')+'详情，'+esc(title)+'"');
       return '<div class="review-row">'+jump+(quick?btn('fix:'+i,'修正','au-quick'):'')+toggle+'</div>';
     }
+    // 重画前后认得出是同一条，动效才接得上
+    const article=(x,classes='')=>'<article class="review-entry'+classes+'" data-key="'+esc([x.p,x.type,x.before].join('|'))+'">';
+    // 处理完一条，接着打开它后面那一条；列表停在原处
+    function openNext(k,from){
+      const rows=(k==='q'?qList:dItems)(views[k]);
+      views[k].open=(rows.find(([n])=>n>=from)||rows.at(-1))?.[0]??null;
+    }
     function openOf(v,items){
       if(v.open===null||v.open>=0&&!items.some(([i])=>i===v.open))v.open=items[0]?.[0]??null;
     }
@@ -94,13 +102,13 @@
       const tag=x.invalid?badge('位置变更','mid'):ignored?badge('已忽略'):manual?badge('需核实','mid'):'';
       const canQuick=!open&&!locked&&!ignored&&!manual&&x.method!=='rewrite';
       const head=cardHead(x,i,v,tag,{quick:canQuick,change:open||tag?'':diff(x)});
-      if(!open)return '<article class="review-entry au-compact">'+head+'</article>';
+      if(!open)return article(x,' au-compact')+head+'</article>';
       const actions=ignored?btn('restore:'+i,'恢复处理','au-outline',disabled(locked)):
         textLink('ignore:'+i,'忽略',disabled(locked))+
         btn((manual?'manual:':'fix:')+i,manual?'人工修正':'修正','au-outline',disabled(locked));
       // 旧记录的说明会重复标题中已标出的数量差异。
       const reason=x.other?x.reason.replace(/^两处的[^。]+数量不同。/,''):x.reason;
-      return '<article class="review-entry">'+head+
+      return article(x)+head+
         (x.other?comparison(x):'<blockquote>'+diff(x)+'</blockquote>')+
         '<p>'+esc(reason)+'</p>'+
         '<div class="au-actions">'+actions+'</div></article>';
@@ -181,11 +189,11 @@
     function dCard(i,x,v,locked,single=false){
       const open=single||v.open===i,tag=badge(bands[x.risk]?.[0]||'待核验',x.risk||'');
       const head=cardHead(x,i,v,tag,{single});
-      if(!open)return '<article class="review-entry au-compact">'+head+'</article>';
+      if(!open)return article(x,' au-compact')+head+'</article>';
       const lock=disabled(locked||x.invalid);
       const actions=x.state==='pending'?textLink('ignore:'+i,'忽略',lock)+
         btn('fix:'+i,'采纳改写','au-outline',x.after?lock:'disabled data-tip="暂无可采纳的改写建议"'):'';
-      return '<article class="review-entry">'+head+argumentQuote(x)+
+      return article(x)+head+argumentQuote(x)+
         (x.sources?.length?'<details class="au-source-detail"><summary>关联材料 '+x.sources.length+' 份</summary>'+x.sources.map(esc).join('<br>')+'</details>':'')+
         (x.state!=='pending'?note(states[x.state]):'')+
         '<p>'+esc(x.reason)+'</p>'+
@@ -226,8 +234,9 @@
           busy?(k==='q'?'核对基础质量与业务规则':'核对证据、论证逻辑与结论'):'已保留正文和修改记录')+'</div>')+
         footer(busy?'':textLink('cancel',(k==='q'?!db.q.skipped:db.d)?'返回审查结果':'返回'),busy?btn('stop','停止审查','au-outline'):btn('run','重新尝试','au-outline'));
     }
-    function refresh(k,keep=false){
+    function refresh(k,keep=false,how='',settle=null){
       const panel=panels[k],scroll=keep?panel.querySelector('.au-body')?.scrollTop:0;
+      const play=window.ReviewMotion?.list(panel,how);
       const active=document.activeElement;
       const inside=panel.contains(active);
       const action=inside&&active.dataset.au;
@@ -235,6 +244,8 @@
       panel.innerHTML=runs[k]?status(k):k==='q'?quality():debate();
       const body=panel.querySelector('.au-body');
       if(scroll&&body)body.scrollTop=scroll;
+      settle?.();
+      play?.();
       if(!inside||panel.hidden)return;
       // Don't leave Enter on another correction when the previous row disappears.
       let next;
@@ -248,6 +259,7 @@
       if(body?.contains(next)&&next.matches(':focus-visible'))next.scrollIntoView({block:'nearest'});
     }
     function stop(k,message='已停止审查'){
+      window.ReviewMotion?.stopScan();
       clearTimeout(runs[k]?.timer);runs[k]={message,target:runs[k]?.target};refresh(k);
       if(k==='d')window.ReportDebateLayout.setActivity('');
     }
@@ -257,7 +269,9 @@
       const job={busy:true,target};
       runs[k]=job;refresh(k);
       if(k==='d')window.ReportDebateLayout.setActivity('审查中');
+      if(!target)window.ReviewMotion?.scan(k,950);
       job.timer=setTimeout(()=>{
+        window.ReviewMotion?.stopScan();
         if(doc!==data.stamp())return stop(k,'正文已修改，请重新审查');
         try {
           if(k==='q')data.scanQuality();
@@ -271,15 +285,15 @@
             const index=db.d.items.findIndex(x=>x.p===job.focus.p&&x.at===job.focus.at);
             if(index>=0)return focusOpinion(index);
           }
-          refresh(k);
+          refresh(k,false,'result');
         } catch(error) { console.error(error);stop(k,'审查未完成'); }
       },target?300:950);
     }
-    function afterEdit(k,keep=false){
+    function afterEdit(k,from=0){
       const v=views[k];
-      v.open=null;
       if(k==='d'&&!dItems(v).length){v.filter='';v.status=db.d.items.some(x=>x.state==='pending')?'pending':'all';}
-      refresh(k,keep);refresh(k==='q'?'d':'q',true);
+      openNext(k,from);
+      refresh(k,true,'fix');refresh(k==='q'?'d':'q',true);
     }
     function undoEdit(kind,items){
       if(runs.q?.busy||runs.d?.busy)return '请等待本次审查完成。';
@@ -303,10 +317,13 @@
         clearTimeout(runs.d.timer);
       }
       runs.d=null;
+      const stroke=[...document.querySelectorAll('.rw-kp-stroke')].find(el=>el.point===target.el);
+      const from=stroke?.getBoundingClientRect();
       if(matching>=0){
         window.ReportDebateLayout.setActivity('');
         focusOpinion(matching);
       }else run('d',target);
+      window.ReviewMotion?.spark(from,()=>(panels.d.querySelector('.review-jump[aria-current]')||panels.d.querySelector('.au-body > article .review-jump'))?.closest('.review-row')||panels.d.querySelector('.au-progress strong'));
     }
     function focusOpinion(index){
       const v=views.d;
@@ -320,7 +337,7 @@
       const [op,param]=action.split(':'),i=Number(param),v=views[k],q=k==='q';
       const list=db[k]?.items;
       const x=list?.[i],active=list?.[v.open];
-      const apply=changes=>{if(data.commit(k,changes))afterEdit(k)};
+      const apply=changes=>{if(data.commit(k,changes))afterEdit(k,i||0)};
       switch(op) {
         case 'run':return run(k,runs[k]?.target??null);
         case 'stop':return stop(k);
@@ -336,13 +353,14 @@
           else if(v.tab==='list'&&v.filter&&v.status==='ignored'&&!qList(v).length)v.status='pending';
           break;
         case 'expand':
-          v.open=v.open===i?-1:i;refresh(k,true);
-          if(v.open>=0){
+          v.open=v.open===i?-1:i;
+          refresh(k,true,'open',()=>{
+            if(v.open<0)return;
             const article=panels[k].querySelector('[data-au="expand:'+i+'"]')?.closest('article');
             const body=panels[k].querySelector('.au-body');
             if(article&&article.getBoundingClientRect().bottom>body.getBoundingClientRect().bottom)
               body.scrollTop+=article.getBoundingClientRect().top-body.getBoundingClientRect().top;
-          }
+          });
           return;
         case 'opinion':case 'other':case 'here':case 'locate':{
           const row=op==='other'||op==='here'?active:x;
@@ -360,6 +378,7 @@
           if(!q&&v.status==='all')v.status='pending';
           if(op==='restore'&&!(q?qList(v):dItems(v)).length)v.status='pending';
           if(!q&&!dItems(v).length){v.filter='';v.status='all';}
+          openNext(k,i+1);
           break;
         case 'fix':return apply([{item:x,to:x.after}]);
         case 'manual':
@@ -369,7 +388,8 @@
           if(q)return apply(qBatch(qList(v)).map(item=>({item,to:item.after})));
           return dialogs.batchPreview(dItems(v).map(([,item])=>item).filter(item=>item.state==='pending'&&!item.invalid&&item.after),apply);
       }
-      refresh(k);
+      const how={ignore:'ignore',restore:'ignore',tab:'filter',all:'filter',filter:'filter',cancel:'filter'}[op];
+      refresh(k,how==='ignore',how);
     }
     function mount(host){
       bridge=host;data=window.ReviewDocument.connect(options,host);db=data.db;
@@ -384,7 +404,7 @@
           if(jump)handle(k,jump.dataset.au);
         });
         panel.addEventListener('change',e=>{
-          if(e.target.matches('select')){views[k].status=e.target.value;views[k].open=null;refresh(k);}
+          if(e.target.matches('select')){views[k].status=e.target.value;views[k].open=null;refresh(k,false,'filter');}
         });
         refresh(k);
       }

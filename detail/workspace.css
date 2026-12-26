@@ -124,6 +124,16 @@ body :is(button, summary, a):focus-visible { outline: 2px solid var(--rw-primary
 .rw-save-status[data-state="saving"]::before { background: var(--rw-muted); }
 .rw-save-status[data-state="error"] { color: var(--rw-error); }
 .rw-save-status[data-state="error"]::before { background: var(--rw-error); }
+.rw-save-status { position: relative; }
+.rw-save-status.is-fresh::before { animation: rw-saved-dot 1.5s ease; }
+.rw-save-status.is-fresh::after {
+  content: ""; position: absolute; left: -3px; top: 50%; width: 12px; height: 12px; margin-top: -6px; background: #1fa463; animation: rw-saved-tick 1.5s ease both;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.6 3.4 3.4L13 4.6'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.6 3.4 3.4L13 4.6'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+@keyframes rw-saved-dot { 0% { transform: none; } 8%, 88% { transform: scale(0); } 100% { transform: none; } }
+@keyframes rw-saved-tick { 0%, 6% { clip-path: inset(0 100% 0 0); opacity: 1; } 24% { clip-path: inset(0); } 80% { clip-path: inset(0); opacity: 1; } 90%, 100% { clip-path: inset(0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rw-save-status.is-fresh::before { animation: none; } .rw-save-status.is-fresh::after { display: none; } }
 
 /* 文件名常驻，回到顶部的箭头不挤动标题或右侧入口。 */
 #rw-material-version { white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--rw-muted); }

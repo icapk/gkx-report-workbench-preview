@@ -209,6 +209,9 @@ export function createGeneration(React) {
   };
 }
 
+// 新页面画好再淡进来（12-26）。会话页画好第一帧会自己说；报告页等加载完。
+const ready = event => event.currentTarget.setAttribute('data-ready', '');
+
 export function createAgentVisualizationPane(React, ReactDOM) {
   const el = React.createElement;
   return function AgentVisualizationPane({launch}) {
@@ -216,7 +219,7 @@ export function createAgentVisualizationPane(React, ReactDOM) {
     React.useLayoutEffect(() => setSlot(document.getElementById('home-workflow-slot')), []);
     if (!slot) return null;
 
-    const url = new URL('../agent-visualization/index.html?v=bca95df885d9', import.meta.url);
+    const url = new URL('../agent-visualization/index.html?v=6d8b9ca3db20', import.meta.url);
     if (launch) {
       url.searchParams.set('session', launch.sessionId);
       url.searchParams.set('run', launch.runId);
@@ -225,6 +228,7 @@ export function createAgentVisualizationPane(React, ReactDOM) {
       className: 'workbench-agent-visualization',
       title: 'Agent 可视化与报告创作',
       src: url.href,
+      onLoad: ready,
     }), slot);
   };
 }
@@ -238,7 +242,7 @@ export function createSessionPane(React, ReactDOM) {
     const report = (kind==='report' || kind==='graph') && launch && window.sessionReports.getReport(launch.sessionId);
     return ReactDOM.createPortal(el('section', {className:'workbench-session-pane', 'data-pane':kind, 'aria-label':title},
       report
-        ? el('iframe', {className:'workbench-report-frame', title, src:window.sessionReports.embeddedUrl(launch.sessionId,kind)})
+        ? el('iframe', {className:'workbench-report-frame', title, onLoad:ready, src:window.sessionReports.embeddedUrl(launch.sessionId,kind)})
         : el('div', {className:'workbench-session-empty'}, '当前浏览器中未找到这份报告，请从左侧选择会话。')), slot);
   };
 }

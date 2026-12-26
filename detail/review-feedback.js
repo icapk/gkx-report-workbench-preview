@@ -6,6 +6,9 @@
   function updateSaveStatus(state, text, tip){
     const el=document.getElementById('rw-save-status');
     if(!el)return;
+    // 存好了：绿点变成小勾，停一下再变回来（12-26）
+    el.classList.remove('is-fresh');
+    if(state==='saved'&&el.dataset.state==='saving'){void el.offsetWidth;el.classList.add('is-fresh')}
     el.dataset.state=state;
     el.textContent=text;
     if(tip)el.dataset.tip=tip;

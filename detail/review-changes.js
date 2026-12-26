@@ -159,6 +159,7 @@
       if(message)return error(message);
       log=data.changeLog();
       render();
+      window.ReviewMotion?.pop(preview.querySelector('.change-status'));
       const focus=main.hidden?get('[data-au=reset]'):items.length===1?get('[data-au=reverse]'):get('[aria-current]');
       focus?.focus({preventScroll:true});
     }

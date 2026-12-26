@@ -149,6 +149,12 @@
     pointLanding = { top, index, moving };
     highlightSection();
   }
+  // 改在眼前看不到的地方：目录里那一节亮一下
+  window.addEventListener('report-text-changed', ({ detail }) => {
+    const link = tocLinks[pointSection(detail)];
+    if (!link || toc.hidden) return;
+    window.ReviewMotion.flash((link.parentElement.hidden ? tocLinks.find(b => b.dataset.chapter === link.dataset.chapter) : link).parentElement);
+  });
   window.addEventListener('report-point-locate', ({ detail }) => followDestination(detail.top, detail.point));
   reader.addEventListener('scrollend', () => {
     if (!pointLanding) return;
@@ -225,6 +231,7 @@
   });
   function selectLink(link) {
     if (activeLink === link) return;
+    const settle = activeLink && window.ReviewMotion?.rows(tocItems, '.toc-row');
     activeLink?.removeAttribute('aria-current');
     link?.setAttribute('aria-current','location');
     activeLink = link;
@@ -235,6 +242,7 @@
       else if (tocLinks[i + 1]?.dataset.depth > '0') b.setAttribute('aria-expanded', String(here));
     }
     revealActiveLink();
+    settle?.();
   }
   function revealActiveLink() {
     if (!activeLink || activeLink.hidden || toc.hidden) return;
@@ -501,7 +509,7 @@
     // Measure before hiding a panel. A hidden scroll container reports zero.
     const leave=()=>{if(prev==='debate'&&next!=='debate')window.CounterReview?.suspend?.()};
     const apply=()=>{leave();if(next)mode=next;else if(mode==='tools')mode=returnTab;};
-    if(visible!==show)keepReading(()=>{
+    const motion=window.ReviewMotion, change=()=>keepReading(()=>{
       apply();
       inspector.hidden=!show;
       workspace.classList.toggle('inspecting',show);
@@ -509,7 +517,12 @@
       setToc(tocExpanded && !floatingToc());
       repaint();
     });
-    else {apply();repaint()}
+    if(visible!==show)motion&&reason!=='auto'?motion.panes(change,show?null:inspector):change();
+    else {
+      apply();repaint();
+      const order=Object.keys(panels);
+      if(prev&&prev!==mode)motion?.tab(panels[mode],Math.sign(order.indexOf(mode)-order.indexOf(prev)));
+    }
     if(prev==='tools'&&next!=='tools')window.CounterReport?.clearFocus?.();
     if(prev==='quality'&&next!=='quality')window.CounterReport?.clearFocus?.();
     if(focus)(next?(mode==='tools'&&!backBtn.hidden?backBtn:panels[mode]):reviewEntry).focus({preventScroll:true});
@@ -538,8 +551,11 @@
     if(!detail?.range)return;
     // Match the clicked paragraph, even if the previous heading is still visible above it.
     const box=detail.range.getBoundingClientRect(), frame=reader.getBoundingClientRect();
-    reader.scrollTop+=box.top-frame.top-Math.max(24,(frame.height-box.height)/3);
-    followDestination(reader.scrollTop,detail.block);
+    // 和观点跳转一样平滑滚过去；原句已经在眼前，就不动
+    const y=box.top-frame.top, near=y>=32&&y+box.height<=frame.height*.74;
+    const top=near?reader.scrollTop:Math.max(0,Math.min(reader.scrollHeight-reader.clientHeight,reader.scrollTop+y-Math.max(24,(frame.height-box.height)/3)));
+    followDestination(top,detail.block);
+    if(!near)reader.scrollTo({top,behavior:window.ReviewMotion&&!window.ReviewMotion.calm()?'smooth':'instant'});
   });
   // 离开正文时暂存右栏，只在返回正文时恢复。材料之间互切不改变记录。
   let parked='';
@@ -570,7 +586,8 @@
       const open=toc.hidden;
       if(open&&narrowDebate.matches&&!inspector.hidden)setInspector(null);
       if (!floatingToc()) tocExpanded = open;
-      keepReading(()=>setToc(open));
+      const change=()=>keepReading(()=>setToc(open));
+      window.ReviewMotion?window.ReviewMotion.panes(change,open?null:toc):change();
     },
     onOpenQuality: () => openReview('quality'),
     onOpenDebate: () => openReview('debate')
