@@ -1,7 +1,55 @@
 // 正文适配层。质量审查、对抗审查与正文工具共用段落索引、选区和保存路径。
 (() => {
   'use strict';
-  function connect({editor,sessionId,revision,cycle,report,draftKey},bridge) {
+  // 仅供固态电池审阅示例使用。把历史对照锚定到现有段落，不改写正文或重置已有草稿。
+  function addExampleChanges(db,rows,blocks,version){
+    const start=new Date();
+    start.setDate(start.getDate()-1);
+    start.setHours(14,0,0,0);
+    const rounds=new Set();
+    function add(kind,round,minutes,needle,before,after,title,type,reason,undone=false){
+      const current=undone?before:after;
+      const scope=needle||current;
+      const row=rows.find(r=>r.text.includes(scope));
+      if(!row)return;
+      const {p,chapter,text}=row;
+      const at=text.indexOf(current,text.indexOf(scope));
+      if(at<0||at+current.length>text.indexOf(scope)+scope.length)return;
+      // 用户已经在这段文字上做过修改时，以原记录为准。
+      if([...db.records,...db.edits].some(x=>x.p===p&&x.at<at+current.length&&at<x.at+(x.applied??x.before).length))return;
+      const time=start.getTime()+minutes*60000;
+      const record={example:true,id:++db.seq,p,at,chapter,paragraph:blocks[p].textContent,version,round,
+        title,type,reason,before,after,time,state:'pending'};
+      if(undone)Object.assign(record,{undone:true,replacement:after,updatedAt:time+5*60000});
+      else record.applied=after;
+      if(kind==='q'){
+        record.kind='basic';
+        record.context=[text.slice(0,at).split(/[。\n]/).pop(),text.slice(at+current.length).split(/(?<=。)|\n/)[0]];
+        db.records.push(record);
+      }else db.edits.push(record);
+      const key=kind+round;
+      if(!rounds.has(key)){
+        const prior=kind==='q'?(db.qualityHistory??=[]):db.history;
+        prior.push({example:true,version,round,when:time-120000,items:[]});
+        rounds.add(key);
+      }
+    }
+    add('q',1,6,'产品的客户验证进度','验验证','验证','文字重复','文字规范','“验证”中多写了一个“验”字。');
+    add('d',1,19,null,
+      '建议管理层先批准边界明确的小批验证计划，约定应用场景、验收标准与退出条件。',
+      '建议管理层在应用场景、验收标准与退出条件明确后，再批准小批验证计划。',
+      '验证计划的批准条件不明确','结论严谨性','将验收标准和退出条件列为审批前提，便于管理层决定是否启动验证。',true);
+    add('q',2,84,'实验室参数接近，批量供货','，，','，','标点符号错误','格式规范','两个分句之间重复使用了逗号。');
+    add('q',2,91,'稳定运行时间和合格品产出','运行时问','运行时间','错别字','文字规范','这里指设备持续运行的时长，应使用“运行时间”。');
+    add('d',2,104,null,
+      '框架协议和意向订单可以计入已实现收入。','框架协议和意向订单另行列示，避免把潜在订单计作已实现收入。',
+      '意向订单与实际收入混淆','论证逻辑','签约意向不能证明产品已经交付。应将潜在订单与实际交付分开统计。');
+    add('d',2,112,null,
+      '通过中试验证后，就可以扩大生产。','是否扩大生产，还要看连续多批的良率、单位成本与可靠性。',
+      '扩产判断缺少依据','证据支撑','中试结果只反映样品在特定条件下的表现。判断能否扩产，还需核对连续生产的质量和成本记录。');
+  }
+
+  function connect({editor,sessionId,revision,cycle,report,draftKey,auditExample},bridge) {
     const rules=window.ReviewEngine;
     const delivered=cycle.get();
     const auditKey=version=>'rw-audit:v1:'+JSON.stringify([sessionId,revision,version]);
@@ -131,7 +179,8 @@
       if(!targets.length)return false;
       syncRecords();
       const prior=db.d;
-      const items=targets.map(point=>rules.assess(point,db.edits));
+      const edits=auditExample?db.edits.filter(x=>!x.example):db.edits;
+      const items=targets.map(point=>rules.assess(point,edits));
       if(prior){
         const {live,doc,...record}=prior;
         db.history.unshift({...record,source:prior.source||doc});
@@ -157,15 +206,16 @@
         for(const kind of ['q','d']){
           const prior=kind==='q'?source.qualityHistory:source.history;
           const byRound=new Map();
+          const roundKey=x=>x.example?'example-'+x.round:x.round;
           for(const task of [source[kind],...(prior||[])]){
             if(!task?.round)continue;
             const round={kind,task,archived,version:task.version||version};
             rounds.push(round);
-            byRound.set(task.round,round);
+            byRound.set(roundKey(task),round);
           }
           const log=kind==='q'?source.records:source.edits;
           for(const item of log||[]){
-            const round=byRound.get(item.round);
+            const round=byRound.get(roundKey(item));
             entries.push({kind,item,round,version:item.version||round?.version||version,archived,
               moved:!archived&&!matchesChange(item,blocks)});
           }
@@ -238,7 +288,7 @@
       const time=Date.now(),version=currentVersion();
       for(const [p,tmp] of staged)blocks[p].replaceChildren(...tmp.childNodes);
       for(const {item,to} of ordered) {
-        const x=historical&&!isQ&&db.d?.round===item.round?db.d.items[item.index]:null;
+        const x=historical&&!isQ&&!item.example&&db.d?.round===item.round?db.d.items[item.index]:null;
         shift(item,undo?item.applied:item.before,to,x);
         if(historical)item.updatedAt=time;
         if(redo){
@@ -280,6 +330,11 @@
     // another check or infer a perfect score from an empty issue list.
     if(!db.q && cycle.get().phase==='skipped'){
       db.q={skipped:true,items:[],included:false,used:[],doc:stamp(),round:0,dirty:false};
+    }
+    if(auditExample&&!db.exampleAdded&&!delivered.previous?.length){
+      addExampleChanges(db,rows(),nodes(),currentVersion());
+      db.exampleAdded=true;
+      save();
     }
     if(!db.q)scanQuality(false);
     return {db,save,scanQuality,scanDebate,points,valid,locate,stamp,rows,commit,changeLog,

@@ -80,8 +80,9 @@
   get('workspace-toolbar').hidden=false;
   document.title=report.title+' · 报告详情';
   // 同一份示例报告可单独演示材料状态，草稿、版本和生成内容都与日常预览隔离。
-  const preview = sessionId === 'sample-battery-reading' && new URLSearchParams(host.location.search).get('materials');
-  const auditExample = sessionId==='sample-battery-reading' && new URLSearchParams(host.location.search).get('review')==='example';
+  const previewParams=new URLSearchParams(host.location.search);
+  const preview = sessionId === 'sample-battery-reading' && previewParams.get('materials');
+  const auditExample = sessionId==='sample-battery-reading' && previewParams.get('review')==='example';
   const namespace = report.reviewPreview ? ':review-preview' : auditExample ? ':audit-example' : ['empty', 'edited'].includes(preview) ? ':materials-' + preview : '';
   const revision = String(report.revision || report.date || 'initial') + namespace;
   const draftKey='gkx-writing-detail:draft:v1:'+JSON.stringify([sessionId,revision]);
@@ -580,7 +581,7 @@
     exampleParagraph.textContent = exampleParagraph.textContent.replace('单一场景', '两个典型场景');
     editor.dispatchEvent(new Event('input', { bubbles: true }));
   }
-  window.ReportAudit.init({editor,report,cycle,sessionId,revision,draftKey});
+  window.ReportAudit.init({editor,report,cycle,sessionId,revision,draftKey,auditExample});
   window.CounterReport?.mount({editor, reader, api, sessionId, revision, report, cycle, draftKey, entries,
     showReviewDetail(_panel,title){detailTitle=title;setInspector('tools','user',true)}
   });
@@ -589,6 +590,7 @@
   // 打开报告时，质量审查默认开着；窗口窄就先收起，正文优先
   repaint();
   if(!narrowReview.matches)setInspector('quality','auto');
+  if(auditExample&&previewParams.get('history')==='1')window.CounterReview.edits();
   narrowReview.addEventListener('change',()=>{
     if(!narrowReview.matches){if(!reviewDismissed&&inspector.hidden&&!editor.hidden)setInspector('quality','auto')}
     else if(!inspector.hidden&&mode==='quality')setInspector(null,'auto');
