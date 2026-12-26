@@ -1,4 +1,5 @@
 .writing-recommendation {
+  position: relative;
   box-sizing: border-box;
   min-width: 0;
   padding: 10px 12px;
@@ -13,7 +14,7 @@
 .wr-header, .wr-actions { display: flex; align-items: center; gap: 6px; }
 .wr-header strong { font-size: 14px; font-weight: 600; color: #1d2129; }
 .wr-header svg { flex: none; color: #4e5969; }
-.wr-time { margin-inline-start: auto; color: #86909c; font-size: 12px; font-variant-numeric: tabular-nums; }
+.wr-line { position: absolute; inset: auto 0 -1px; height: 2px; background: #1d2129; transform-origin: 0 50%; }
 .wr-copy { margin: 5px 0 8px; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; color: #4e5969; }
 .wr-actions { justify-content: flex-end; gap: 6px; }
 .wr-actions button {
@@ -52,6 +53,7 @@
   touch-action: manipulation;
 }
 #graphSuggestion:has(.writing-recommendation:not([hidden])) { margin-top: 12px; }
+#graphSuggestion .wr-line { inset: auto 12px 0; }
 #graphSuggestion .writing-recommendation {
   background: #ffffff;
   border: 1px solid #e5e6eb;

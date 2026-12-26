@@ -258,11 +258,16 @@
           const line=document.createElement('span');
           Object.assign(line.style,{left:rect.left-sheet.left+'px',top:rect.top-sheet.top+'px',
             width:rect.width+'px',height:rect.height+'px'});
+          line.style.setProperty('--i',Math.min(ink.childElementCount,8));
           ink.append(line);
         }
       }
       paint();
-      reviewResize=new ResizeObserver(paint);
+      // 要滚过去才看得到的，等滚到了再划；之后因为换行重画，就不再划一遍
+      const at=range.getBoundingClientRect(),view=reader.getBoundingClientRect();
+      if(at.bottom<view.top+4||at.top>view.bottom-4)ink.style.setProperty('--wait','320ms');
+      let ready=false;
+      reviewResize=new ResizeObserver(()=>{if(ready){ink.classList.add('is-still');paint();}ready=true;});
       reviewResize.observe(editor);
       reviewTimer=setTimeout(clearHighlight,3600);
       return true;
@@ -303,11 +308,12 @@
     reader.addEventListener('scroll', () => { if (overlay) clearHighlight(); }, {passive:true});
     window.addEventListener('resize', () => { if (overlay) clearHighlight(); });
     window.addEventListener('pagehide', clearHighlight);
-    function changed(block) {
+    function changed(block, ranges) {
       editor.dispatchEvent(new Event('input', {bubbles: true}));
       const box=block.getBoundingClientRect(), viewport=reader.getBoundingClientRect();
       if(box.top < viewport.top || box.bottom > viewport.bottom) reader.scrollTop+=box.top-viewport.top-52;
-      if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
+      if(ranges&&window.ReviewMotion)window.ReviewMotion.changed(ranges());
+      else if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
         block.animate?.([{background: '#d9f2e3'}, {background: getComputedStyle(block).backgroundColor}], {duration: 1100});
     }
     let undo;
@@ -366,7 +372,15 @@
         return fail('选区已变化，已保留原文。');
       }
       getSelection()?.removeAllRanges();
-      changed(snapshots[0].block);
+      // 只标真正变了的那几个字
+      const moved=new Map();
+      const marks=window.ReviewMotion&&edits.reverse().map(({block,selection,original,value})=>{
+        const start=selection.start+(moved.get(block)||0),[head,tail]=window.ReviewMotion.span(original,value);
+        moved.set(block,(moved.get(block)||0)+value.length-original.length);
+        const from=start+head,to=start+tail;
+        return {block,start:to>from?from:Math.max(0,from-1),end:to>from?to:from+1};
+      });
+      changed(snapshots[0].block,marks&&(()=>marks.map(({block,...span})=>rangeFor(block,span))));
       for(const snap of snapshots)snap.after=snap.block.innerHTML;
       offerUndo(snapshots);
       return {ok:true};

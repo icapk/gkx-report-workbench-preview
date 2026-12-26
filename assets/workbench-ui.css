@@ -180,6 +180,7 @@ body dialog :is(input:not([type]), input[type="text"], textarea, select, .lib-fi
   line-height: 22px;
   scroll-margin-block: 12px;
 }
+body dialog input:is(.lib-field, .ra-field)[type="search"]:not(:disabled) { background-color: white; }
 body dialog :is(input:not([type]), input[type="text"], textarea, select, .lib-field, .ra-field):not(:disabled):hover { border-color: #c9cdd4; }
 body dialog :is(input:not([type]), input[type="text"], textarea, select, .lib-field, .ra-field):not(:disabled):focus {
   border-color: var(--wb-blue);
@@ -280,18 +281,21 @@ body :is(.metric-search-field, .kb-search-field, .skill-gallery-search, .rtl-sea
   box-sizing: border-box;
   border: 1px solid var(--wb-line);
   border-radius: 4px;
-  background-color: var(--wb-hover);
+  background-color: white;
   color: var(--wb-ink);
   font-size: 14px;
   box-shadow: none;
 }
 body :is(.lib-panel, .skill-gallery, .rt-sheet, .wm-toolbar) input[type="search"]:is(:hover,:focus) { border-color: #c9cdd4; }
 body :is(.lib-panel, .skill-gallery, .rt-sheet, .wm-toolbar) input[type="search"]:focus {
-  background-color: white;
   border-color: var(--wb-blue);
   box-shadow: 0 0 0 2px rgb(22 93 255 / 10%);
   outline: none;
 }
+/* The template panel draws its frame on the wrapper; the inner input must not cover it. */
+body .rt-search { background-color: white; }
+body .rt-search input[type="search"] { min-height: 0; background-color: transparent; }
+body .rt-search input[type="search"]:focus { background-color: transparent; box-shadow: none; }
 body :is(.metric-search-field, .kb-search-field, .skill-gallery-search) input[type="search"]::-webkit-search-cancel-button {
   cursor: pointer;
   -webkit-appearance: searchfield-cancel-button;

@@ -75,15 +75,36 @@
           <path d="M9 18c0-2.8-4-4-4-9a7 7 0 1 1 14 0c0 5-4 6.2-4 9ZM9 21h6M12 18v-6m-2-2 2 2 2-2"/>
         </svg>
         <strong>推荐补充信息</strong>
-        <span class="wr-time" role="timer"></span>
       </div>
       <p class="wr-copy" aria-live="polite"></p>
       <div class="wr-actions">
         <span class="wr-error" role="status"></span>
         <button type="button" class="wr-skip">跳过</button>
         <button type="button" class="wr-add">加入队列</button>
-      </div>`;
-    const clock = root.querySelector('.wr-time');
+      </div>
+      <i class="wr-line" aria-hidden="true"></i>`;
+    // 倒计时不再跳数字：和输入框之间那条线慢慢烧短，烧完就跳过（12-26）
+    const line = root.querySelector('.wr-line');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let moving = null;
+    function slide(open) {
+      moving?.cancel();
+      moving = null;
+      if (still.matches || document.hidden || !root.animate) { root.hidden = !open; return; }
+      root.hidden = false;
+      const frames = [{height:'0px',paddingBlock:'0px',opacity:0}, {height:root.offsetHeight + 'px',opacity:1}];
+      root.style.overflow = 'hidden';
+      const run = moving = root.animate(open ? frames : frames.reverse(), {duration:open ? 240 : 180, easing:'cubic-bezier(.2,0,0,1)'});
+      run.onfinish = () => {
+        moving = null;
+        root.style.overflow = '';
+        if (!open) root.hidden = true;
+      };
+    }
+    function burn(remaining) {
+      line.getAnimations().forEach(run => run.cancel());
+      line.animate([{transform:'scaleX(1)'}, {transform:'scaleX(0)'}], {duration:lifetime, fill:'both'}).currentTime = lifetime - remaining;
+    }
     const copy = root.querySelector('.wr-copy');
     const error = root.querySelector('.wr-error');
     const accept = root.querySelector('.wr-add');
@@ -104,8 +125,9 @@
     }
     function hide() {
       clearTimeout(timer);
-      root.hidden = true;
+      if (visibleId === null) { if (!moving) root.hidden = true; return; }
       visibleId = null;
+      slide(false);
     }
     function finish(state) {
       save({id:record.id,expiresAt:record.expiresAt,state});
@@ -120,11 +142,10 @@
         visibleId = record.id;
         copy.textContent = '在「' + record.chapter + '」中，' + record.preference;
         error.textContent = '';
-        root.hidden = false;
+        slide(true);
+        burn(remaining);
       }
-      const seconds = Math.ceil(remaining / 1000);
-      clock.textContent = seconds + ' 秒后跳过';
-      timer = setTimeout(tick, remaining - (seconds - 1) * 1000);
+      timer = setTimeout(tick, remaining + 20);
     }
     function pending() {
       const latest = read() || record;

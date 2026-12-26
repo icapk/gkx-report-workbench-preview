@@ -111,6 +111,11 @@ button.co-chapter-head:hover {background:var(--fill1,#f7f8fa);}
 [data-review-phase="passed"] .qflow-verdict::before,
 :is([data-review-phase="failed"],[data-review-phase="incomplete"]) .qflow-verdict::before { width:6px; height:6px; border:0; background:#188653; }
 :is([data-review-phase="failed"],[data-review-phase="incomplete"]) .qflow-verdict::before { background:#cb741b; }
+[data-review-phase="passed"] .qflow-verdict::before {      /* 通过：打勾 */
+  width:13px; height:13px; border-radius:0;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.6 3.4 3.4L13 4.6'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.6 3.4 3.4L13 4.6'/%3E%3C/svg%3E") center/contain no-repeat;
+}
 .qflow-bar {
   grid-column:1/-1; grid-row:2; display:flex; align-items:center; gap:24px;
   border-top:1px solid #e7ebf2; background:#fff; padding:12px 16px 14px;
@@ -145,11 +150,22 @@ button.co-chapter-head:hover {background:var(--fill1,#f7f8fa);}
    task and its single contextual action need to sit below it. */
 .qflow-hud { text-align:center; color:#1d2129; pointer-events:none; }
 .qr-stage > .qflow-hud { position:absolute; bottom:22px; inset-inline:8px; }
-#task[data-quality-active] #now { bottom:22px; }
+#task[data-quality-active] #now { bottom:20px; }
 .qflow-hud h2 {
-  margin:0 0 5px; font-size:18px; line-height:28px; color:#101f3b;
-  font-weight:600; letter-spacing:.02em; text-shadow:0 1px 6px #fff;
+  width:fit-content; max-width:100%; margin:0 auto 2px; font-size:24px; line-height:32px; color:#0e1a3a;
+  font-weight:600; text-shadow:0 1px 6px #fff;
 }
+/* 写作、审查、成稿三段，这句话一样大、在同一个位置，只换内容（12-26） */
+#task .qflow-hud { min-height:86px; }
+.qflow-hud h2.in {
+  background:linear-gradient(100deg,#0e1a3a 0%,#0e1a3a 38%,#00b2ff 47%,#165dff 54%,#0e1a3a 64%,#0e1a3a 100%) 0 0/300% 100%;
+  -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:none; animation:sweep 900ms cubic-bezier(.22,1,.36,1) both;
+}
+.qflow-hud h2.next { animation:qflow-next 200ms ease-out; }
+@keyframes qflow-next { from { opacity:.25; } }
+.qflow-actions { transition:opacity .24s ease-out, transform .24s ease-out; }
+[data-finale] .qflow-actions { visibility:hidden; opacity:0; transform:translateY(4px); }
+@container panel (max-width:620px) { .qflow-hud h2 { font-size:20px; line-height:28px; } }
 .qflow-actions { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:3px; font-size:13px; line-height:20px; }
 .qflow-actions > span { display:inline-flex; align-items:center; gap:12px; color:#606f86; font-variant-numeric:tabular-nums; }
 .qflow-actions > span::after { content:""; height:12px; width:1px; background:#d2d9e4; }
@@ -193,13 +209,13 @@ button.co-chapter-head:hover {background:var(--fill1,#f7f8fa);}
 .qflow-confirm .qflow-submit:hover { background:#353c47; }
 body :is(.qflow-bar,.qflow-hud,.qflow-confirm) button:focus-visible { outline:2px solid #1d2129; outline-offset:2px; }
 @media (max-height:760px) {
-  .qflow-hud h2 { margin-bottom:2px; font-size:16px; line-height:24px; }
-  .qr-stage > .qflow-hud, #task[data-quality-active] #now { bottom:10px; }
+  .qr-stage > .qflow-hud { bottom:10px; }
   .side .card[data-review-phase] { grid-template-rows:minmax(62px,auto) auto; }
   .side .card[data-review-phase] .cx { padding-block:9px; }
   .qflow-bar { padding-block:10px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .qflow-track i.current::after, .qflow-track.indeterminate::after { animation:none; }
-  .qflow-primary svg { transition:none; }
+  .qflow-primary svg, .qflow-actions { transition:none; }
+  .qflow-hud h2.in { background:none; color:#0e1a3a; animation:none; }
 }

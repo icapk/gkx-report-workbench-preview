@@ -286,6 +286,7 @@
         staged.set(p,tmp);
       }
       const time=Date.now(),version=currentVersion();
+      const spans=ordered.map(({item,to})=>window.ReviewMotion?.span(undo?item.applied:item.before,to)||[0,to.length]);
       for(const [p,tmp] of staged)blocks[p].replaceChildren(...tmp.childNodes);
       for(const {item,to} of ordered) {
         const x=historical&&!isQ&&!item.example&&db.d?.round===item.round?db.d.items[item.index]:null;
@@ -314,11 +315,16 @@
       for(const item of [...db.records,...db.edits]){
         if(!item.invalid&&staged.has(item.p))item.paragraph=blocks[item.p].textContent;
       }
+      const marks=ordered.map(({item},i)=>({p:item.p,at:item.at+spans[i][0],end:item.at+spans[i][1]}));
       writing=true;
       try {editor.dispatchEvent(new Event('input',{bubbles:true}));} finally {writing=false}
       if(alignDebate)db.d.live=stamp();
       if(alignQuality&&!db.q.skipped)scanQuality(false,true);
       else save();
+      const now=nodes();
+      // 删掉的字没有落点，标它两边各一个字
+      window.ReviewMotion?.changed(marks.map(({p,at,end})=>end>at?bridge.rangeFor(now[p],{start:at,end}):
+        bridge.rangeFor(now[p],{start:Math.max(0,at-1),end:Math.min(now[p].textContent.length,at+1)})));
       notify(undo?'已撤销 '+changes.length+' 处修改':'已更新正文 '+changes.length+' 处');
       return true;
     }
