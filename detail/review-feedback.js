@@ -59,7 +59,10 @@ document.addEventListener('DOMContentLoaded',() => {
     shield.style.clipPath='polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,'+
       l+'px '+t+'px,'+r+'px '+t+'px,'+r+'px '+b+'px,'+l+'px '+b+'px,'+l+'px '+t+'px)';
   }
+  // 工作台自动收起写作侧栏时，只会改变报告框的尺寸，外层窗口并不会触发 resize。
+  const frameSize=new ResizeObserver(layout);
   function restore(){
+    frameSize.disconnect();
     shield.remove();
     for (const node of blocked)node.inert=false;
     blocked.clear();
@@ -79,11 +82,13 @@ document.addEventListener('DOMContentLoaded',() => {
       }
     }
     layout();doc.body.append(shield);
+    frameSize.observe(frame);
     window.parent.addEventListener('resize',layout);
   }
   const watch=new MutationObserver(sync);
   watch.observe(document.body,{childList:true,attributes:true,attributeFilter:['open'],subtree:true});
   const portals=document.querySelector('.qa-portals');
   if(portals)watch.observe(portals,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  sync();
   window.addEventListener('pagehide',restore);
 },{once:true});
