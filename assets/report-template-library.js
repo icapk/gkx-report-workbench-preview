@@ -1,11 +1,11 @@
 import {cardInteractions,createTemplateUI,restoreTemplateFocus,showTemplateDialog,templateDate} from './report-template-ui.js?v=1229f3ebe44e';
 import {TEMPLATE_CATEGORIES} from './report-template-data.js?v=dfea1727ba97';
 import {sortTemplateLibrary} from './report-template-state.js?v=a5e2ca6f135b';
-import {chapterNumerals} from './report-template-preview.js?v=a2cac036b0df';
+import {chapterNumerals} from './report-template-preview.js?v=25d656f6d3ab';
 
 const tabs = {mine:'我的模板',official:'官方模板',favorites:'我的收藏'};
 const tabKeys = Object.keys(tabs);
-const stages = ['上传中','解析文档结构','生成大纲','配置 Skill','生成提示词'];
+const stages = ['上传中','解析文档结构','生成大纲','配置技能','生成提示词'];
 export function createTemplateLibrary(React, LibrarySelect) {
   const h=React.createElement;
   const {CategoryTag,Divider,UploadPrompt,Star} = createTemplateUI(React);

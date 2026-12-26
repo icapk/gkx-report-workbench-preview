@@ -55,7 +55,7 @@
   const uploads=new Map();
   const size=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';
   // needs: what the sentence is still missing, so the reader knows which files to look for.
-  function upload({parent,ctx,sources=[],needs=[],again,onReturn}){
+  function upload({parent,ctx,sources=[],needs=[],again,referenceOnly=false,onReturn}){
     const mine=uploads.get(ctx.id)||[];uploads.set(ctx.id,mine);
     const kept=sources.filter(r=>r.kind!=='local'),used=sources.filter(r=>r.kind==='local');
     for(const row of used)if(!mine.some(x=>x.id===row.id))mine.push({...row});
@@ -65,13 +65,13 @@
     feature.className='ev-upload';
     feature.setAttribute('aria-label','补充材料');
     feature.innerHTML='<div class="cr-frame"><header class="cr-header"><div class="cr-head-title">'+
-      control('cancel',icon('back'),'cr-tool','aria-label="返回" title="返回，不保存这次的改动"')+'<h2>补充材料</h2></div><small>只用来检验这句话，不会写进报告</small></header>'+
+      control('cancel',icon('back'),'cr-tool','aria-label="返回" title="返回，不保存这次的改动"')+'<h2>补充材料</h2></div><small>'+(referenceOnly?'仅用于对照原文，不会写进报告':'只用来检验这句话，不会写进报告')+'</small></header>'+
       '<div class="ev-list" tabindex="0">'+
         (needs.length?'<section class="ev-needs"><strong>这句话还差这 '+needs.length+' 样</strong><ol>'+needs.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol></section>':'')+
         '<div class="ev-uploads"></div></div>'+
       '<input type="file" class="ev-file" multiple hidden accept="'+window.CounterLibrary.localFormats+'" aria-label="选择本地文件">'+
       '<footer class="cr-footer"><small role="status" aria-atomic="true"></small><div>'+control('cancel','取消','cr-secondary')+
-        control('accept',again?'重新检验':'开始检验','cr-primary')+'</div></footer></div>';
+        control('accept',referenceOnly?'确认':again?'重新检验':'开始检验','cr-primary')+'</div></footer></div>';
     const $=selector=>feature.querySelector(selector);
     const fileInput=$('.ev-file'),box=$('.ev-uploads'),accept=$('[data-ev="accept"]');
     const dirty=()=>used.length!==chosen.size||used.some(r=>!chosen.has(r.id));
@@ -86,8 +86,8 @@
           return '<li class="'+(on?'added':'')+'">'+icon('file')+'<div><strong title="'+esc(x.title)+'">'+esc(x.title)+'</strong><small>'+[x.size?size(x.size):'',on?'已加入':'之前传过，这次没用'].filter(Boolean).join(' · ')+'</small></div>'+
             (on?control('drop','移除','','data-i="'+i+'" aria-label="移除'+esc(x.title)+'"'):control('pick','加入','','data-i="'+i+'" aria-label="加入'+esc(x.title)+'"'))+'</li>';
         }).join('')+'</ul>':'<p class="ev-local-note">文件只在这台电脑上读取，不会上传到别处。</p>');
-      accept.disabled=reading||!dirty()||!again&&!chosen.size;
-      $('footer small').textContent=reading?'正在读取文件…':!chosen.size?(dirty()?'已移除全部文件':'加入文件后就能'+(again?'重新':'开始')+'检验'):dirty()?'已加入 '+chosen.size+' 个文件，反方会对照着检验':'文件没有变化';
+      accept.disabled=reading||!dirty()||!referenceOnly&&!again&&!chosen.size;
+      $('footer small').textContent=reading?'正在读取文件…':referenceOnly?'已选择 '+chosen.size+' 个文件':!chosen.size?(dirty()?'已移除全部文件':'加入文件后就能'+(again?'重新':'开始')+'检验'):dirty()?'已加入 '+chosen.size+' 个文件，反方会对照着检验':'文件没有变化';
     }
     async function addFiles(files){
       if(reading||!files.length)return;

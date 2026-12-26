@@ -1,12 +1,12 @@
 import {createTemplateUI,showTemplateDialog} from './report-template-ui.js?v=1229f3ebe44e';
 import {templateService, validateTemplateFile} from './report-template-service.js?v=0ed49cb1246b';
-import {createTemplateEditor} from './report-template-editor.js?v=80c70d574508';
+import {createTemplateEditor} from './report-template-editor.js?v=1683497a7b70';
 
 const phases = [
   ['上传文件', 40],
   ['解析文档结构', 55, '识别标题层级、段落与表格'],
   ['生成大纲', 75, '提炼标题、一级 / 二级标题与结语'],
-  ['配置 Skill', 90, '为正文各级标题和结语匹配最合适的 Skill'],
+  ['配置技能', 90, '为各级标题和结语匹配技能'],
   ['生成提示词', 100, '用【】标出使用时需要补充的信息']
 ];
 const multiFileNotice = '一次导入一个模板，已选取第一个文件';
@@ -85,7 +85,7 @@ export function createTemplateUpload(React) {
     const choose = ()=>picker.current?.click();
     const extension = file?.name.split('.').pop().toLowerCase();
     return h(Dialog,{variant:'upload',title:'上传模板',busy,onClose,
-      description:h('p',{className:'rtu-sub'},'AI 根据文件生成大纲、提示词并配置 Skill，确认后加入「我的模板」'),
+      description:h('p',{className:'rtu-sub'},'AI 根据文件生成大纲、提示词并配置技能，确认后加入「我的模板」'),
       footer:h(React.Fragment,null,
         h('button',{type:'button',className:'lib-btn',disabled:busy,onClick:onClose},'取消'),
         h('button',{type:'button',className:'lib-btn lib-primary',disabled:busy||!file||!cleanName||!!nameError,onClick:submit},'导入'))},
@@ -167,7 +167,7 @@ export function createTemplateUpload(React) {
     return h(React.Fragment,null,h(Dialog,{variant:'progress',title:failed?'解析失败':completed?'解析完成':'正在解析模板',
       description:wizard,onClose,busy,footer:h(React.Fragment,null,
         !failed && !completed && h('button',{type:'button',className:'rtu-cancel-job',onClick:()=>setConfirm(true)},'取消导入'),
-        h('small',{className:'rtu-note'},completed?'即将进入确认，你可以修改名称、提示词、大纲与 Skill':'关闭窗口不会中断解析，完成后可在“待你确认”中处理'),
+        h('small',{className:'rtu-note'},completed?'即将进入确认，你可以修改名称、提示词、大纲与技能':'关闭窗口不会中断解析，完成后可在“待你确认”中处理'),
         h('button',{type:'button',className:'lib-btn',disabled:busy,onClick:onClose},'转到后台处理'))},
       h('div',{className:'rtu-progress-layout'},
         h('ol',{className:'rtu-stages','aria-label':'解析阶段'},phases.map(([label,end,desc],i)=>{

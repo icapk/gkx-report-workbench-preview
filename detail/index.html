@@ -7,15 +7,15 @@
   <link rel="icon" href="../assets/portal-brand.png">
   <!-- 报告和「返回图谱」共用这一个页面。带 data-page="report" 的样式只给报告用；图谱用 layout.css 和 view.css，由 workspace.js 切换。 -->
   <link id="graph-layout-style" rel="stylesheet" href="layout.css?v=72567945717d" media="not all">
-  <link data-page="report" rel="stylesheet" href="theme.css?v=4c04a00b895e">
+  <link data-page="report" rel="stylesheet" href="theme.css?v=014dbcf7003b">
   <link rel="stylesheet" href="report-actions.css?v=91f16c53f6e0">
   <link rel="stylesheet" href="vendor/arco-review.css?v=947698fe9208">
   <link id="writing-graph-style" rel="stylesheet" href="../agent-visualization/view.css?v=6fc24bc29568" media="not all">
   <link rel="stylesheet" href="quality-network.css?v=1786f12e4e85">
   <link rel="stylesheet" href="quality-review.css?v=d69d0972d7ab">
   <link data-page="report" rel="stylesheet" href="report-workbench.css?v=05b0ddf783f3">
-  <link data-page="report" rel="stylesheet" href="workspace.css?v=3ff644621c50">
-  <link data-page="report" rel="stylesheet" href="panel.css?v=41ca84ef3982">
+  <link data-page="report" rel="stylesheet" href="workspace.css?v=1cbd41fd5e9f">
+  <link data-page="report" rel="stylesheet" href="panel.css?v=d3073fb0bb56">
   <script defer src="quality-cycle.js?v=aa95625a907a"></script>
   <script defer src="quality-review-data.js?v=fef53924ddaa"></script>
   <script defer src="quality-archive.js?v=989fe0bd5118"></script>
@@ -23,27 +23,34 @@
   <script defer src="quality-supplement.js?v=f2af1ab7cf04"></script>
   <script defer src="vendor/arco-review.js?v=1cf6bb92272a"></script>
   <script defer src="quality-review.js?v=0a8c5810a7d0"></script>
-  <script defer src="report-actions.js?v=87d21116e15b"></script>
+  <script defer src="report-actions.js?v=68de980d813d"></script>
   <script defer src="report-perspectives.js?v=cea5ba59a41b"></script>
   <script defer src="report-view-export.js?v=ca1a9ab6a0ae"></script>
   <script defer src="../counter/diff.js?v=19c6829e2f66"></script>
   <script defer src="../counter/claims.js?v=0539331bb680"></script>
-  <script defer src="report-highlights.js?v=a19157dac656"></script>
+  <script defer src="report-highlights.js?v=ac5e9627991f"></script>
   <link data-page="report" rel="stylesheet" href="report-materials.css?v=db1b2cd1f504">
   <script defer src="report-materials.js?v=a3c40db12dee"></script>
-  <script defer src="report-workbench.js?v=dd447bfc2b57"></script>
-  <script defer src="reading-hint.js?v=d06ffe22db43"></script>
+  <script defer src="report-editing.js?v=e22df017fc81"></script>
+  <script defer src="report-workbench.js?v=572c8e8f02c0"></script>
+  <script defer src="reading-hint.js?v=efb1e4fec02c"></script>
   <script defer src="../assets/report-hover-icon.js?v=b9dbbd402b52"></script>
   <script defer src="../agent-visualization/network.js?v=75e868b2c022"></script>
   <script defer src="../counter/library.js?v=8e621812922f"></script>
-  <script defer src="../counter/evidence.js?v=a1aadc8e4f61"></script>
+  <script defer src="../counter/evidence.js?v=472d8bec20dc"></script>
   <script defer src="../counter/reading-icons.js?v=69fa4eca6529"></script>
   <script defer src="../counter/reading-cases.js?v=c8efcd29c816"></script>
-  <script defer src="../counter/reading.js?v=a674354de5a6"></script>
-  <script defer src="review-tools.js?v=71b99f1e9415"></script>
-  <script defer src="counter-bridge.js?v=cc6cc7a0ed5e"></script>
-  <script defer src="review-feedback.js?v=0d44b97dfae2"></script>
-  <script defer src="workspace.js?v=ce0789923a0e"></script>
+  <script defer src="review-engine.js?v=890769418ec0"></script>
+  <script defer src="review-document.js?v=0f8971043f6f"></script>
+  <script defer src="review-dialogs.js?v=4590a8152bcc"></script>
+  <script defer src="report-audit.js?v=65e17c3f8979"></script>
+  <link data-page="report" rel="stylesheet" href="report-audit.css?v=46402db601e0">
+  <script defer src="review-tools.js?v=8ceacee49f0d"></script>
+  <script defer src="counter-bridge.js?v=75cca87d2425"></script>
+  <script defer src="review-feedback.js?v=6726c31753c2"></script>
+  <script defer src="workspace.js?v=7386907a65ea"></script>
+  <link rel="stylesheet" href="../assets/workbench-ui.css?v=3d0ef6c77c9f">
+  <script defer src="../assets/workbench-ui.js?v=87fc563fef12"></script>
 </head>
 <body>
   <main class="workspace" data-highlights="on">
@@ -135,16 +142,17 @@
             </div>
           </div>
           <span class="rw-bar-sep" aria-hidden="true"></span>
-          <div class="rw-action-group" role="group" aria-label="报告审查">
-            <button id="open-quality-review" type="button" class="rw-btn rw-panel-btn" aria-controls="report-inspector" aria-expanded="false">
-              <span class="ins-icon" aria-hidden="true"></span><span class="rw-panel-label">质量审查</span>
-            </button>
-            <button id="open-debate" type="button" class="rw-btn rw-panel-btn" aria-controls="report-inspector" aria-expanded="false">
-              <span class="ins-icon" aria-hidden="true"></span><span class="rw-panel-label">对抗论证</span>
-            </button>
-          </div>
+          <button type="button" id="rw-open-review" class="rw-btn rw-panel-btn" aria-controls="report-inspector" aria-expanded="false" aria-description="质量审查与对抗审查">
+            <span class="ins-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5.5 3.5h13A2.5 2.5 0 0 1 21 6v9a2.5 2.5 0 0 1-2.5 2.5H9l-5.25 3.25a.5.5 0 0 1-.75-.43V6a2.5 2.5 0 0 1 2.5-2.5Z"/>
+                <path d="m8 10.5 2.75 2.75L16 8"/>
+              </svg>
+            </span>
+            <span class="rw-panel-label">报告审阅</span>
+          </button>
           <div class="rw-dropdown">
-            <button type="button" id="rw-export-trigger" data-tip="导出文件，或存至知识库" class="rw-btn rw-dropdown-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="rw-export-menu">
+            <button type="button" id="rw-export-trigger" data-tip="导出文件" class="rw-btn rw-dropdown-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="rw-export-menu">
               <i data-icon="download"></i>导出
               <svg class="rw-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
@@ -153,8 +161,6 @@
               <div class="mat-export"><span>决策简报</span><button type="button" role="menuitem" data-export-action="brief-docx" aria-label="决策简报 Word">Word</button><button type="button" role="menuitem" data-export-action="brief-pdf" aria-label="决策简报 PDF">PDF</button></div>
               <div class="rw-menu-sep" role="separator"></div>
               <button type="button" class="rw-menu-item" role="menuitem" data-export-action="html">HTML 网页<small>.html</small></button>
-              <div class="rw-menu-sep"></div>
-              <button type="button" class="rw-menu-item" role="menuitem" data-export-action="knowledge">保存至知识库</button>
             </div>
           </div>
         </div>
@@ -192,18 +198,32 @@
     </section>
     <aside id="report-inspector" aria-label="报告审阅" hidden>
       <header class="ins-header">
+        <div class="rw-action-group" role="group" aria-label="审阅方式">
+          <button id="open-quality-review" type="button" class="rw-btn rw-panel-btn" aria-controls="quality-area" aria-expanded="false">
+            <span class="rw-panel-label">质量审查</span>
+          </button>
+          <button id="open-debate" type="button" class="rw-btn rw-panel-btn" aria-controls="debate-panel" aria-expanded="false">
+            <span class="rw-panel-label">对抗审查</span>
+          </button>
+        </div>
         <div id="ins-detail-head">
           <button type="button" class="ins-tool" id="ins-back" aria-label="返回" hidden></button>
           <strong id="ins-detail-title" role="status"></strong>
           <small id="ins-detail-note"></small>
         </div>
         <div class="ins-actions">
-          <button type="button" class="ins-tool" id="ins-history" aria-label="检验记录" data-tip="检验记录"></button>
+          <button type="button" class="ins-tool" id="ins-history">规则配置</button>
           <button type="button" class="ins-tool" id="ins-close" aria-label="收起右栏" title="收起右栏"></button>
         </div>
       </header>
-      <section id="review-panel" aria-labelledby="ins-detail-title" tabindex="-1" hidden><div id="quality-review-slot"></div></section>
-      <section id="debate-panel" aria-labelledby="ins-detail-title" tabindex="-1" hidden></section>
+      <section id="quality-area" aria-labelledby="open-quality-review" tabindex="-1" hidden>
+        <div id="audit-quality" class="au-panel"></div>
+        <div id="audit-archive" hidden>
+          <button type="button" id="audit-return">‹ 返回质量审查</button>
+          <section id="review-panel" aria-label="交付审查记录"><div id="quality-review-slot"></div></section>
+        </div>
+      </section>
+      <section id="debate-panel" class="au-panel" aria-labelledby="open-debate" tabindex="-1" hidden></section>
       <section id="review-tools-panel" aria-labelledby="ins-detail-title" tabindex="-1" hidden></section>
     </aside>
     <section id="unavailable" class="detail-unavailable" hidden><h1>暂时无法打开这份报告</h1><p id="unavailable-message">请返回工作台，从所属会话打开已生成的报告。</p><button type="button" id="return-home">返回工作台</button></section>

@@ -90,24 +90,6 @@
       }
       return {text:block.textContent.slice(start, end), start, end};
     }
-    // What did the reader point at? Half a sentence becomes the whole sentence. Among several selected
-    // sentences only those that draw a conclusion are checked.
-    function aim(block, picked) {
-      if (!picked) return null;
-      const {paragraph, start, end} = picked.selection;
-      const touched = sentencesIn(block).filter(row =>
-        /\p{L}|\p{N}/u.test(block.textContent.slice(Math.max(row.start, start), Math.min(row.end, end))));
-      if (!touched.length) return {...picked, ...window.ReportClaims.read(''), text:picked.text, count:1};
-      const hits = touched.filter(row => row.kind === 'claim'), used = hits.length ? hits : touched;
-      const main = hits[0] || touched.find(row => row.kind === 'fact') || touched[0];
-      const passage = passageOf(block, used);
-      const kept = touched.filter(row => row.start >= passage.start && row.end <= passage.end).length;
-      const bare = text => text.replace(/[^\p{L}\p{N}]/gu, '');
-      return {...picked, text:passage.text, selection:{paragraph, start:passage.start, end:passage.end}, fragment:false,
-        kind:main.kind, what:main.what, why:main.why, count:kept,
-        autoExpanded:touched.length > kept && hits.length ? {of:touched.length, kept} :
-          bare(picked.text).length < bare(passage.text).length ? {from:picked.text, scope:'sentence'} : undefined};
-    }
     // The sources a paragraph cites, for a sentence that only reports a fact.
     function cited(selection) {
       const block = paragraphs()[selection?.paragraph];
@@ -119,70 +101,37 @@
           {title:'[' + id + '] ' + (entry.title || entry.name || '引用材料'), source:entry.location || entry.source, excerpt:entry.excerpt || entry.text || entry.summary};
       }).filter(Boolean);
     }
-    // Used by the demo links: the same reading as selecting these words by hand.
-    function at(words) {
-      const block = paragraphs().find(p => p.textContent.includes(words));
-      if (!block) return null;
-      const start = block.textContent.indexOf(words);
-      return aim(block, selectedTarget(block, rangeFor(block, {start, end:start + words.length})));
-    }
-    // The closest passage that draws a conclusion: this paragraph first, then outwards.
-    function nearby(selection) {
-      const all = paragraphs(), here = all[selection?.paragraph];
-      if (!here) return null;
-      const far = row => row.start >= selection.end ? row.start - selection.end : selection.start - row.end + .5;
-      const own = sentencesIn(here).filter(row => row.kind === 'claim').sort((a, b) => far(a) - far(b))[0];
-      if (own) return {text:own.text, title:sectionTitle(here), selection:{paragraph:selection.paragraph, start:own.start, end:own.end}};
-      for (let step = 1; step < all.length; step++) for (const index of [selection.paragraph + step, selection.paragraph - step]) {
-        const found = all[index] && candidateFor(all[index], index, sectionTitle(all[index]));
-        if (found) return {text:found.text, title:found.title, selection:found.selection};
-      }
-      return null;
-    }
-    // The toolbar asks before the reader clicks, so the button can already look quiet.
-    window.CounterReport.claimAt = (block, range) => aim(block, selectedTarget(block, range));
-
-    window.CounterReport.openFor = (block, action = 'counter') => {
-      const selection = window.getSelection();
-      const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
-      if (range && !range.collapsed && !block.contains(range.commonAncestorContainer))
-        return notify('一次只能检验一段里的话，请在同一段里划选。');
-      const position = selectedTarget(block, range);
-      if (!position) return notify('请选中一段有内容的正文。');
-      if (action === 'counter') return review.open(aim(block, position));
-      window.getSelection()?.removeAllRanges();
-      tools.open(action, position);
-    };
-
-    window.CounterReport.rewriteTarget = (block,range) => {
-      let targetRange = range;
-      if (block && (!targetRange || targetRange.collapsed)) {
-        targetRange = document.createRange();
-        targetRange.selectNodeContents(block);
-      }
-      const item=selectedTarget(block,targetRange);
-      if(!item || !targetRange || targetRange.collapsed || !block.contains(targetRange.commonAncestorContainer)){
-        notify('请在同一段落内选择要改写的文字。','info');return null;
-      }
-      if([...block.querySelectorAll(reserved)].some(el=>targetRange.intersectsNode(el))){
-        notify('请避开引用和链接，只选择需要改写的正文。','warning');return null;
-      }
-      return {kind:'replace', origin:'rewrite', original:item.text, selection:item.selection, stamp:stamp()};
+    // 同时选中多段时逐段保存锚点，引用和链接始终留在原处。
+    window.CounterReport.rewriteTarget = range => {
+      if(!range||range.collapsed||!editor.contains(range.commonAncestorContainer))return null;
+      const parts=[];
+      paragraphs().forEach((block, paragraph)=>{
+        if(!range.intersectsNode(block))return;
+        const inside=document.createRange();
+        inside.selectNodeContents(block);
+        if(block.contains(range.startContainer))inside.setStart(range.startContainer,range.startOffset);
+        if(block.contains(range.endContainer))inside.setEnd(range.endContainer,range.endOffset);
+        const chunk=inside.cloneRange();
+        const push=()=>{
+          if(chunk.collapsed)return;
+          const {text,selection}=target(block,paragraph,chunk);
+          if(text)parts.push({original:text,selection});
+        };
+        for(const marker of block.querySelectorAll(reserved)){
+          if(!inside.intersectsNode(marker)||marker.parentElement.closest(reserved))continue;
+          if(marker.contains(inside.startContainer)){chunk.setStartAfter(marker);continue;}
+          chunk.setEndBefore(marker);
+          push();
+          if(marker.contains(inside.endContainer)){chunk.collapse(false);return;}
+          chunk.setStartAfter(marker);
+        }
+        chunk.setEnd(inside.endContainer,inside.endOffset);
+        push();
+      });
+      if(!parts.length){notify('请选择引用和链接以外的正文。','info');return null;}
+      return {parts,stamp:stamp()};
     };
     window.CounterReport.commitRewrite = apply;
-
-    let captured;
-    function currentTarget() {
-      if (editor.hidden) return null;
-      if (captured) return captured;
-      const sel = window.getSelection();
-      if (!sel?.rangeCount) return null;
-      const range = sel.getRangeAt(0);
-      const node = range.commonAncestorContainer;
-      const block = (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement)?.closest('#editor > p');
-      if (!block || range.collapsed) return null;
-      return aim(block, selectedTarget(block, range));
-    }
 
     // Generic report scaffolding is not a claim, even when it appears under 核心结论.
     const promptLine = /^(?:本章(?:回答|要求|目标|任务|说明)|研究(?:主题|目标|范围|对象|问题|方法|维度|背景|目的)|报告(?:主题|类型|名称|标题|说明)|写作(?:补充)?(?:要求|说明|指令)|目标(?:读者|受众)|本节分析重点|本次委托|仍需明确|统计口径|数据来源|参考资料|作者|日期|委托目标|时间范围|地域范围|关键词|所属项目)\s*[：:]/;
@@ -282,20 +231,6 @@
       overlay?.remove();
       overlay = null;
     }
-    // The same position first, then one exact match elsewhere: paragraphs move when text is added above.
-    function find(selection, original) {
-      if (!original) return null;
-      const block = blocksAt(selection);
-      if (block && block.textContent.slice(selection.start, selection.end) === original) return {...selection};
-      const hits = [];
-      paragraphs().forEach((p, i) => {
-        const at = p.textContent.indexOf(original);
-        if (at < 0) return;
-        hits.push({paragraph: i, start: at, end: at + original.length});
-        if (p.textContent.indexOf(original, at + 1) >= 0) hits.push(null);
-      });
-      return hits.length === 1 ? hits[0] : null;
-    }
     function locate(selection, original, scroll = true) {
       clearHighlight();
       if (editor.hidden || !original) return false;
@@ -340,57 +275,65 @@
         block.animate?.([{background: '#d9f2e3'}, {background: getComputedStyle(block).backgroundColor}], {duration: 1100});
     }
     let undo;
-    function offerUndo(block, previous, runId, origin) {
+    function offerUndo(snapshots) {
       undo?.remove();
-      if (origin === 'undo') return;
-      const after = block.innerHTML;
-      const bar = document.createElement('div');
-      bar.setAttribute('role', 'status');
-      bar.className = 'rw-undo-toast rw-counter-undo';
-      const label = origin==='rewrite'?'已替换选中文字':'已替换原文';
-      bar.innerHTML=window.ReadingIcons.CircleCheck+'<span>'+label+'</span><button type="button">撤销</button><button type="button" aria-label="关闭撤销提示">'+window.ReadingIcons.X+'</button>';
-      bar.querySelector('button').onclick = () => {
-        if (editor.hidden) return notify('请回到 Word 全文后撤销。');
-        if (!block.isConnected || block.innerHTML !== after) {
-          bar.remove();
-          return notify('这段话后来又改过，已保留现在的内容。');
-        }
-        block.replaceChildren(...previous.childNodes);
-        changed(block);
-        bar.remove();
-        window.dispatchEvent(new CustomEvent('counter-undo', {detail: {id: runId, origin}}));
-        notify('已恢复原文');
+      const bar=document.createElement('div');
+      bar.setAttribute('role','status');
+      bar.className='rw-undo-toast rw-counter-undo';
+      bar.innerHTML=window.ReadingIcons.CircleCheck+'<span>已替换选中文字</span><button type="button">撤销</button><button type="button" aria-label="关闭撤销提示">'+window.ReadingIcons.X+'</button>';
+      bar.valid=()=>snapshots.every(({block,after})=>block.isConnected&&block.innerHTML===after);
+      bar.querySelector('button').onclick=()=>{
+        if(editor.hidden)return notify('请回到报告正文后撤销。');
+        if(!bar.valid()){bar.remove();return notify('原文已再次编辑，已保留现在的内容。');}
+        for(const {block,previous} of snapshots)block.replaceChildren(...previous.childNodes);
+        bar.remove();changed(snapshots[0].block);notify('已恢复原文');
       };
-      bar.lastElementChild.onclick = () => bar.remove();
-      document.body.append(bar);
-      undo = bar;
-      undo.valid = () => block.isConnected && block.innerHTML === after;
-      undo.latest = true;
+      bar.lastElementChild.onclick=()=>bar.remove();
+      document.body.append(bar);undo=bar;undo.latest=true;
     }
-    function apply(request) {
-      if (request.kind !== 'replace') return fail('这个建议需要在大纲阶段处理。');
-      if (editor.hidden) return fail('请回到 Word 的「全文」视角后再采纳。');
-      if (editor.querySelector('.rw-rewrite-card')) return fail('请先完成或取消正在进行的改写。');
-      if (request.stamp !== stamp() || !draftMatches()) return fail('原文或版本已经变化，请重新选择。');
-      const {selection, original} = request;
-      const block = blocksAt(selection);
-      if (!block || !original || block.textContent.slice(selection.start, selection.end) !== original) {
-        return fail('未找到审查时的原文，请重新选择。');
+    // 只写入发生变化的文字。保留未改动文字的粗体、字号等格式。
+    function replacePart(block,{start,end},original,value){
+      let prefix=0,suffix=0;
+      const length=Math.min(value.length,original.length);
+      while(prefix<length&&value[prefix]===original[prefix])prefix++;
+      while(suffix<length-prefix&&value.at(-1-suffix)===original.at(-1-suffix))suffix++;
+      const from=start+prefix,to=end-suffix;
+      const r=rangeFor(block,{start:from===to?Math.max(start,from-1):from,end:from===to&&from===start?from+1:to});
+      if(from===to)r.collapse(from===start);
+      else r.deleteContents();
+      const added=value.slice(prefix,value.length-suffix);
+      if(added)r.insertNode(document.createTextNode(added));
+    }
+    function apply({stamp:before,parts,values}) {
+      if(editor.hidden||before!==stamp()||!draftMatches())return fail('原文或版本已经变化，请重新选择。');
+      if(!parts?.length||values?.length!==parts.length)return fail('请保留原有段落。');
+      const snapshots=[], touched=new Set(), edits=[];
+      for(const [i,{original,selection}] of parts.entries()){
+        const value=values[i]?.trim();
+        if(!value)return fail('改写内容不能为空。');
+        if(value===original)continue;
+        const block=blocksAt(selection);
+        const range=block&&rangeFor(block,selection);
+        if(!range||range.toString()!==original||[...block.querySelectorAll(reserved)].some(el=>range.intersectsNode(el)))
+          return fail('原文位置已变化，请重新选择。');
+        if(!touched.has(block)){
+          touched.add(block);snapshots.push({block,previous:block.cloneNode(true)});
+        }
+        edits.push({block,selection,original,value});
       }
-      const next = String(request.value || '').trim();
-      if (!next || next === original) return fail('请检查修订内容。');
-      const range = rangeFor(block, selection);
-      if (!range || range.toString() !== original) return fail('原文位置已变化，请重新选择。');
-      if ([...block.querySelectorAll(reserved)].some(el => range.intersectsNode(el))) {
-        return fail('选区包含引文或链接，请仅选择要修订的文字。');
+      if(!edits.length)return fail('改写内容与原文相同。');
+      // 从后向前替换以免前一处的长度变化影响后面的锚点，保存、撤销均只发生一次。
+      try {
+        for(const edit of edits.reverse())replacePart(edit.block,edit.selection,edit.original,edit.value);
+      } catch {
+        for(const {block,previous} of snapshots)block.replaceChildren(...previous.childNodes);
+        return fail('选区已变化，已保留原文。');
       }
-      const previous = block.cloneNode(true);
-      range.deleteContents();
-      range.insertNode(document.createTextNode(next));
-      window.getSelection()?.removeAllRanges();
-      changed(block);
-      offerUndo(block, previous, request.runId, request.origin);
-      return {ok: true, message: '已替换原文，可在报告页撤销。'};
+      getSelection()?.removeAllRanges();
+      changed(snapshots[0].block);
+      for(const snap of snapshots)snap.after=snap.block.innerHTML;
+      offerUndo(snapshots);
+      return {ok:true};
     }
     function blocksAt(position) {
       if (!position || !Number.isInteger(position.paragraph) || !Number.isInteger(position.start) ||
@@ -398,10 +341,7 @@
       const block = paragraphs()[position.paragraph];
       return block && position.end <= block.textContent.length ? block : null;
     }
-    const shared = {editor, reader, locate, notify, discuss(target) {
-      const block = blocksAt(target.selection);
-      review.open(block ? {...target, ...aim(block, target)} : target);
-    }};
+    const shared = {editor, reader, locate, notify};
     const tools = window.ReportReviewTools.init({...shared, entries, stamp, getContext,
       host:byId('review-tools-panel'), show:title=>showReviewDetail('tools',title)});
     window.CounterReport.clearFocus = clearHighlight;
@@ -437,17 +377,7 @@
       }
       tools.openSource(id);
     };
-    review.mount({getContext,apply,find,locate,clearHighlight,currentTarget,nearby,at,cited});
-    // Capture the text before pressing the shared toolbar button moves focus.
-    const trigger=byId('open-debate');
-    trigger.addEventListener('pointerdown',()=>{
-      captured=null;
-      const active=window.getSelection();
-      if(active&&!active.isCollapsed)captured=currentTarget();
-    });
-    trigger.addEventListener('click',()=>{captured=null});
-    document.addEventListener('pointercancel',()=>{captured=null});
-    document.addEventListener('pointerdown',e=>{if(!trigger.contains(e.target))captured=null},true);
+    review.mount({rangeFor,reserved,sectionTitle,locate,clearHighlight,cited});
     document.addEventListener('keydown', e => {
       if (!undo?.isConnected || !undo.latest || editor.hidden || e.shiftKey || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
       if (e.target.closest?.('input,textarea')) return;

@@ -51,7 +51,12 @@
     C.ASK.pick = 0;
     ownReq().value = C.ASK.opts[0];
   }
+  const initialRequirements = C.REQS.map(r => r.value);
   if (saved) {
+    C.REQS.forEach(r => {
+      const value = saved.requirements?.[r.id];
+      if (typeof value === 'string' && value.trim()) r.value = value;
+    });
     C.ASK.pick = saved.pick;
     C.REQS[C.REQS.length - 1].value = saved.answer;
   }
@@ -1488,7 +1493,13 @@
       '<p class="qhead">' + C.ASK.q + '</p><div class="qopts">' + C.ASK.opts.slice(0, -1).map(function (o, i) { return '<button type="button" class="qopt"><kbd>' + (i + 1) + '</kbd><span>' + o + '</span></button>'; }).join('') +
       '<label class="qopt-own"><span class="ico" data-i="pencil" data-s="16"></span><textarea id="qOwn" rows="1" placeholder="' + C.ASK.opts[C.ASK.opts.length - 1] + '" aria-label="自定义回答"></textarea></label>' +      /* 第 4 行照现有产品（cf-dock-custom）：铅笔图标 + 输入框，不是选项 */
       '</div><div class="qfoot"><button type="button" class="btn" id="qNext">继续</button></div>';
-    $('dockConfirm').innerHTML = '<p class="qhead">确认研究需求</p><p class="qsub">确认后开始研究，哪一项不对可以直接改</p>' + C.REQS.map(function (r) { return '<p class="cf-row"><span class="k">' + r.name + '</span><span class="v">' + esc(r.value) + '</span>' + (r.ask ? '<span class="tag">刚补充</span>' : '') + '</p>'; }).join('') + '<div class="qfoot"><button type="button" class="btn on" id="cfOk">确认并提交</button></div>';
+    $('dockConfirm').innerHTML = '<p class="qhead">确认研究需求</p><p class="qsub">点击任一项可修改，提交后开始研究。</p>' +
+      '<div class="cf-req-list">' + C.REQS.map(function (r, i) {
+        return '<button type="button" class="cf-row" aria-label="修改'+esc(r.name)+'" data-field="'+i+'"><span class="k">'+esc(r.name)+'</span>'+
+          '<span class="v" id="cf-value-'+i+'">'+esc(r.value)+'</span>'+(r.ask?'<span class="tag">刚补充</span>':'')+
+          '<span class="ico" data-i="pencil" data-s="14" aria-hidden="true"></span></button>';
+      }).join('') + '</div><div class="qfoot"><button type="button" class="btn on" id="cfOk">确认并提交</button></div>';
+    bindRequirementFields();
     OLX.mountChips($('foot'));
     hydrate($('foot'));
     $('cfOk').addEventListener('click', function () { if (S && S.pre) { OLX.gate('confirm'); jumpTo('confirm', 1); } });
@@ -1496,6 +1507,68 @@
   }
   /* 澄清卡片第 4 行“填写其他答案”，照现有产品：填了字「继续」可点；回车或点「继续」提交（Shift + 回车换行）；
      自己填的答案进确认卡片的那一项。前 3 个选项按钮的处理不动 */
+  function bindRequirementFields() {
+    const list = $('dockConfirm').querySelector('.cf-req-list');
+    const rows = [...list.querySelectorAll('.cf-row')];
+    rows.forEach((row, i) => {
+      row.setAttribute('aria-describedby', 'cf-value-' + i);
+      row.addEventListener('click', () => {
+        if (!S?.pre || S.ev.id !== 'confirm' || row.disabled) return;
+        const req = C.REQS[i];
+        const form = document.createElement('form');
+        form.className = 'cf-req-edit';
+        form.innerHTML = '<label>' + esc(req.name) + '<textarea rows="2" aria-describedby="cf-req-error"></textarea></label>' +
+          '<small id="cf-req-error" role="alert" hidden></small><div><button type="button">取消</button><button type="submit">保存</button></div>';
+        const field = form.querySelector('textarea'), error = form.querySelector('small');
+        field.value = req.value;
+        row.hidden = true;
+        rows.forEach(other => other.disabled = true);
+        $('cfOk').disabled = true;
+        row.after(form);
+        const finish = () => {
+          form.remove();
+          row.hidden = false;
+          rows.forEach(other => other.disabled = false);
+          $('cfOk').disabled = false;
+          row.focus({preventScroll:true});
+          row.scrollIntoView({block:'nearest'});
+        };
+        form.querySelector('[type=button]').onclick = finish;
+        field.oninput = () => { error.hidden = true; field.removeAttribute('aria-invalid'); };
+        field.onkeydown = e => {
+          if (e.isComposing || e.keyCode === 229) return;
+          if (e.key === 'Escape') { e.preventDefault(); finish(); }
+          if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+        };
+        form.onsubmit = e => {
+          e.preventDefault();
+          const value = field.value.trim();
+          if (!value) {
+            error.textContent = '请填写' + req.name + '。';
+            error.hidden = false;
+            field.setAttribute('aria-invalid', 'true');
+            field.focus();
+            return;
+          }
+          if (value !== req.value) {
+            if (req.ask) {
+              C.ASK.pick = C.ASK.opts.length - 1;
+              $('qOwn').value = value;
+              ownSet(value);
+              reconsiderExpert(value, false);
+            } else req.value = value;
+            row.querySelector('.v').textContent = value;
+            dirty = true;
+            if (linked) persistVisualization(true);
+          }
+          finish();
+        };
+        field.focus();
+        field.select();
+        form.scrollIntoView({block:'nearest'});
+      });
+    });
+  }
   var OWN0 = null;
   function ownText() { var el = $('qOwn'); return el ? (el.value || '').trim() : ''; }
   function ownReq() { var r = null; C.REQS.forEach(function (x) { if (x.ask) r = x; }); return r; }
@@ -1539,6 +1612,11 @@
   function ownReset() {
     if (OWN0 != null) { ownSet(OWN0); OWN0 = null; }
     if (PICK0 != null) C.ASK.pick = PICK0;
+    $('dockConfirm').querySelector('.cf-req-edit [type=button]')?.click();
+    C.REQS.forEach((r,i) => {
+      r.value = initialRequirements[i];
+      $('cf-value-' + i).textContent = r.value;
+    });
     ownClear();
   }
   function bindOwn() {
@@ -3285,6 +3363,7 @@
     if (!force && saveStage === lastStage && wall - lastSaveTime < .65) return true;
     lastSaveTime = wall;
     var snapshot = { time: T, timeline: packTimeline(), pendingMessages:messageQueue.items, queueVersion, outline: OLX.snapshot(), pick: C.ASK.pick, answer: ownReq().value,
+      requirements: Object.fromEntries(C.REQS.map(r => [r.id,r.value])),
       executionDurationMs: Math.round(Math.max(0, T - C.PRE_T) * 1000) };
     if (expert) {
       const override = PE.recog.querySelector('.expert-force');

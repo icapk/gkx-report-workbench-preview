@@ -33,8 +33,8 @@ export function createTemplateEditor(React) {
   function SkillBadge({skill, onPick, onRemove}) {
     const content = h(React.Fragment,null,icon(skill),skill.name);
     return h("span",{className:"rte-skill-badge"},
-      onPick ? button(content,onPick,"rte-skill-name",{title:"更换 Skill"}) : h("span",{className:"rte-skill-name"},content),
-      button("×",onRemove,"rte-skill-remove",{"aria-label":onPick?"移除 Skill":"清除配置"}));
+      onPick ? button(content,onPick,"rte-skill-name",{title:"更换技能"}) : h("span",{className:"rte-skill-name"},content),
+      button("×",onRemove,"rte-skill-remove",{"aria-label":onPick?"移除技能":"清除配置"}));
   }
 
   function SkillPicker({node, skills, onChoose, onClose}) {
@@ -42,6 +42,7 @@ export function createTemplateEditor(React) {
     const [category, setCategory] = React.useState("全部");
     const [sort,setSort] = React.useState("usage");
     const [query,setQuery] = React.useState("");
+    const searchRef = React.useRef(null);
     const availableCategories = new Set(skills.map(skill => skill.category));
     const businessCategories = window.WorkbenchSkills.businessCategories.filter(name => availableCategories.has(name));
     const categories = ["全部", ...new Set([...businessCategories, ...availableCategories])];
@@ -51,33 +52,37 @@ export function createTemplateEditor(React) {
       sort==="usage" ? b.usage-a.usage : b.updated.localeCompare(a.updated));
     const current = skills.find(s=>s.id===selected);
     const label = node.name.trim() || "未命名标题";
-    return h(Dialog,{variant:"picker",title:"配置 Skill",onClose,
-      sub:h("p",null,"为「"+label+"」选择 1 个 Skill，选择其他 Skill 会自动替换当前配置"),
+    return h(Dialog,{variant:"picker",title:"配置技能",onClose,
+      sub:h("p",null,"为「"+label+"」选择一项技能，确认后替换原配置。"),
       footer:h(React.Fragment,null,button("取消",onClose),button("确认",()=>onChoose(selected),"lib-btn lib-primary"))},
       h("div",{className:"rte-current"},"当前配置：",current ?
         h(SkillBadge,{skill:current,onRemove:()=>setSelected(null)}) : h("span",null,"未配置")),
-      h("h3",null,"Skill 广场"),
-      h("div",{className:"rte-categories",role:"group","aria-label":"Skill 分类"},categories.map(name=>
+      h("h3",null,"技能广场"),
+      h("div",{className:"rte-categories",role:"group","aria-label":"技能分类"},categories.map(name=>
         button(name,()=>setCategory(name),"rte-category",{key:name,"aria-pressed":category===name}))),
       h("div",{className:"rte-search-row"},h("label",{className:"rte-search"},
         h("span",{"aria-hidden":true,className:"rte-search-glyph"}),
-        h("input",{value:query,placeholder:"搜索 Skill","aria-label":"搜索 Skill",type:"search",onChange:e=>setQuery(e.target.value)})),
-        h("select",{className:"lib-field","aria-label":"Skill 排序",value:sort,onChange:e=>setSort(e.target.value)},
+        h("input",{ref:searchRef,value:query,placeholder:"搜索技能","aria-label":"搜索技能",type:"search",onChange:e=>setQuery(e.target.value)})),
+        h("select",{className:"lib-field","aria-label":"技能排序",value:sort,onChange:e=>setSort(e.target.value)},
           h("option",{value:"usage"},"使用最多"),h("option",{value:"updated"},"最近更新"))),
-      h("div",{className:"rte-skill-grid",role:"radiogroup","aria-label":"Skill 广场"},
+      h("div",{className:"rte-skill-grid",role:"radiogroup","aria-label":"技能广场"},
         results.map((skill,index)=>h("button",{className:"rte-skill-card",type:"button",key:skill.id,role:"radio",
           "aria-label":skill.name,"aria-checked":skill.id===selected,tabIndex:(results.some(s=>s.id===selected)?skill.id===selected:index===0)?0:-1,
           onKeyDown:e=>{
             if (!["ArrowUp","ArrowLeft","ArrowRight","ArrowDown","Home","End"].includes(e.key)) return;
             e.preventDefault();
-            const direction=e.key==="ArrowUp"||e.key==="ArrowLeft"?-1:1;
-            const next=e.key==="Home"?0:e.key==="End"?results.length-1:(index+direction+results.length)%results.length;
+            const grid=e.currentTarget.parentElement;
+            const cols=getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+            const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-cols,ArrowDown:cols};
+            const next=e.key==="Home"?0:e.key==="End"?results.length-1:
+              Math.max(0, Math.min(results.length-1, index+delta[e.key]));
             setSelected(results[next].id);
             e.currentTarget.parentElement.children[next].focus();
           },onClick:()=>setSelected(selected===skill.id?null:skill.id)},
           h("span",{className:"rte-card-heading"},h("i",null,icon(skill)),skill.name,h("i",{className:"rte-radio"})),
           h("span",{className:"rte-tag"},skill.category),h("span",{className:"rte-skill-desc"},skill.description))),
-        results.length===0 && h("div",{className:"rte-no-result"},"没有匹配的 Skill")));
+        results.length===0 && h("div",{className:"rte-no-result lib-empty"},"没有匹配的技能",
+          button("清空筛选",()=>{setQuery("");setCategory("全部");searchRef.current?.focus();},"wb-clear-query"))));
   }
 
   function OutlineEditor({outline, skills, onChange, onPick, onDelete, errors}) {
@@ -146,7 +151,7 @@ export function createTemplateEditor(React) {
             h("path",{d:"M3 5h14M7 5V3h6v2M5 5l1 12h8l1-12M8 8v6m4-6v6",strokeWidth:1.5,strokeLinecap:"round",strokeLinejoin:"round"})),
           ()=>onDelete(node,parent),"rte-node-action",{"aria-label":"删除"+(node.name.trim()||label),title:"删除"}),
           kind!=="title" && (selected?h(SkillBadge,{skill:selected,onPick:()=>onPick(node),onRemove:()=>update(node.id,{skill:null})}):
-            button("＋ 配置 Skill",()=>onPick(node),"rte-config",{"aria-label":"配置 Skill"}))),
+            button("＋ 配置技能",()=>onPick(node),"rte-config",{"aria-label":"配置技能"}))),
         isChapter && node.children.length>0 && h("div",{className:"rte-subs"},node.children.map((sub,i)=>row(sub,"sub",i,node.id))));
     }
     function section(label,body) {
@@ -231,13 +236,13 @@ export function createTemplateEditor(React) {
     const childCount=allNodes.length-2-outline.chapters.length;
     const decision=question?.kind==="discard"?
       ["放弃本次导入？","解析结果不会保存，该模板将从“我的模板”中移除。","放弃导入"]:
-      question?.kind==="leave"?["放弃未保存的修改？","关闭后，本次对名称、提示词、大纲或 Skill 的修改将不会保存。","放弃修改"]:
+      question?.kind==="leave"?["放弃未保存的修改？","关闭后，本次对名称、提示词、大纲或技能的修改将不会保存。","放弃修改"]:
       question?.node?["删除「"+(question.node.name.trim()||"未命名标题")+"」？",question.node.children?.length?"其下 "+question.node.children.length+" 个二级标题也会一并删除。":"","删除"]:null;
     return h(React.Fragment,null,
       h(Dialog,{variant:"editor",title:review?"确认解析结果":"编辑模板",onClose:close,busy,
         sub:review?h("ol",{className:"rte-steps","aria-label":"模板导入进度"},["上传文件","AI 解析","确认结果"].map((label,i)=>
           h("li",{key:label,"aria-current":i===2?"step":undefined},h("i",null,i===2?"3":"✓"),label))):
-          h("p",null,"修改名称、提示词、大纲与 Skill，保存后立即生效"),
+          h("p",null,"修改名称、提示词、大纲与技能，保存后立即生效"),
         footer:h(React.Fragment,null,review&&button("放弃导入",()=>setQuestion({kind:"discard"}),"rte-discard",{disabled:busy}),
           button(review?"稍后确认":"取消",close,"lib-btn",{disabled:busy}),
           canApplyOnSave&&button("仅保存",()=>save(false),"lib-btn",{disabled:busy}),
@@ -252,8 +257,8 @@ export function createTemplateEditor(React) {
             button("＋ 插入待填项",addSlot,"rte-insert")),
           h("textarea",{id:uid+"prompt",ref:promptRef,className:"lib-field",value:prompt,onChange:e=>field("prompt",e.target.value),"aria-invalid":errors && !prompt.trim()}),
           errors && !prompt.trim() && h("p",{className:"rte-error"},"请填写提示词"),
-          h("div",{className:"rte-field-label"},"模板内容",h("b",null,"*"),h("small",null,"一级标题、二级标题、结语各可配置 1 个 Skill")),
-          h("div",{className:"rte-stats"},h("span",null,outline.chapters.length+" 个一级标题｜"+childCount+" 个二级标题｜已配置 "+skillNodes(outline).filter(n=>n.skill).length+" 个 Skill"),
+          h("div",{className:"rte-field-label"},"模板内容",h("b",null,"*"),h("small",null,"一级标题、二级标题、结语各可配置 1 个技能")),
+          h("div",{className:"rte-stats"},h("span",null,outline.chapters.length+" 个一级标题｜"+childCount+" 个二级标题｜已配置 "+skillNodes(outline).filter(n=>n.skill).length+" 个技能"),
             h("span",null,"⠿ 拖动调整同级顺序")),
           h(OutlineEditor,{outline,skills,errors,onChange:o=>field("outline",o),onPick:setConfig,onDelete:(node,parent)=>setQuestion({kind:"delete",node,parent})}),
           problem && problem!=="已有同名模板，请修改名称" && h("p",{className:"rte-error",role:"alert"},problem))),

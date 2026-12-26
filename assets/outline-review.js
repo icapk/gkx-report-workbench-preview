@@ -26,6 +26,20 @@ export function createOutlineReview(React) {
   function tool(label, image, handler, disabled = false) {
     return h('button',{type:'button',className:'outline-icon',title:label,'aria-label':label,onClick:handler,disabled},icon(image));
   }
+  function DeleteConfirmation({kind, name, cancel, confirm}) {
+    const ref = React.useRef(null);
+    React.useLayoutEffect(()=>{
+      const dialog = ref.current;
+      dialog.showModal();
+      return ()=>dialog.close();
+    },[]);
+    return h('dialog',{ref,className:'outline-dialog',role:'alertdialog','aria-label':'删除'+kind,
+      'aria-describedby':'outline-delete-description',onCancel:cancel},
+      h('h3',null,'确认删除'+kind+'？'),
+      h('p',{id:'outline-delete-description'},name?'“'+name+'”删除后无法恢复。':'删除后无法恢复。'),
+      h('div',null,h('button',{className:'outline-btn outline-cancel',type:'button',onClick:cancel},'取消'),
+        h('button',{className:'outline-btn outline-review-confirm',type:'button',onClick:confirm},'删除'+kind)));
+  }
   function Advanced({value, onChange}) {
     const style = {...defaults, ...value};
     function field(label, key, input) {
@@ -92,6 +106,8 @@ export function createOutlineReview(React) {
     function childDetails(row){return (row.children||[]).map((_,i)=>row.childDetails?.[i]||{});}
     function deleteNode(node) {
       const {type,i,j}=node, row=rows[i];
+      pendingFocus.current=type==='child'&&row.children.length>1?'child-'+i+'-'+Math.min(j,row.children.length-2):
+        'chapter-'+(type==='chapter'?Math.min(i,rows.length-2):i);
       if(type==='chapter'){setRows(rows.filter((_,n)=>n!==i));}
       if(type==='child') update(i,{children:row.children.filter((_,n)=>n!==j),childDetails:childDetails(row).filter((_,n)=>n!==j)});
       if(type==='placeholder') update(i,{placeholders:row.placeholders.filter((_,n)=>n!==j)});
@@ -239,10 +255,8 @@ export function createOutlineReview(React) {
               h('button',{type:'button',className:'outline-btn outline-btn-outline outline-cancel',onClick:onCancel},'取消任务'),
               h('button',{type:'button',className:'outline-btn outline-review-confirm',onClick:confirm},'基于大纲生成文档'))),
           (notice||error)&&h('p',{className:'outline-alert',role:'alert'},notice||error))),
-      remove && h('div',{className:'outline-dialog-backdrop',onKeyDown:e=>{if(e.key==='Escape')setRemove(null);}},
-        h('div',{className:'outline-dialog',role:'alertdialog','aria-modal':true,'aria-label':'删除'+removing},
-          h('h3',null,'确认删除'+removing+'？'),h('p',null,'删除后无法恢复。'),
-          h('div',null,h('button',{className:'outline-btn outline-cancel',type:'button',autoFocus:true,onClick:()=>setRemove(null)},'取消'),
-            h('button',{className:'outline-btn outline-review-confirm',type:'button',onClick:()=>deleteNode(remove)},'确认')))));
+      remove && h(DeleteConfirmation,{kind:removing,cancel:()=>setRemove(null),confirm:()=>deleteNode(remove),
+        name:remove.type==='chapter'?rows[remove.i].title:remove.type==='child'?rows[remove.i].children[remove.j]:
+          rows[remove.i].placeholders[remove.j].title}));
   };
 }

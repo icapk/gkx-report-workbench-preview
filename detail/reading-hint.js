@@ -1,4 +1,4 @@
-/* First visit only: one hint that selecting a sentence opens the review tools.
+/* First visit only: distinguish reviewing a highlighted point from editing a selection.
    It disappears after the first selection or "知道了", and is remembered in this browser. */
 (() => {
   'use strict';
@@ -15,6 +15,7 @@
       try { localStorage.setItem(KEY, '1'); } catch {}
       hint?.remove(); hint = null;
       observer?.disconnect();
+      editor.removeEventListener('report-review-point', done);
       document.removeEventListener('selectionchange', onSelect);
       window.removeEventListener('resize', place);
     }
@@ -41,7 +42,9 @@
       hint.className = 'rw-first-hint';
       hint.setAttribute('role', 'note');
       const text = document.createElement('span');
-      text.textContent = '正文可以直接改；划选一句话，能改写、检验或查依据';
+      text.textContent = editor.closest('[data-highlights="on"]') && editor.querySelector('p.rw-key-point')
+        ? '点击高亮观点可审查，选中文字可改写或排版'
+        : '正文可直接编辑，选中文字可改写或排版';
       const ok = document.createElement('button');
       ok.type = 'button';
       ok.textContent = '知道了';
@@ -49,6 +52,7 @@
       hint.append(text, ok);
       paper.append(hint);
       place();
+      editor.addEventListener('report-review-point', done, {once: true});
       document.addEventListener('selectionchange', onSelect);
       window.addEventListener('resize', place);
       observer = new ResizeObserver(place);

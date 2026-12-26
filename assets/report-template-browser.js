@@ -1,10 +1,10 @@
 import {cardInteractions,createTemplateUI} from './report-template-ui.js?v=1229f3ebe44e';
 import {skillNodes} from './report-template-data.js?v=dfea1727ba97';
-import {createPreviewParts} from './report-template-preview.js?v=a2cac036b0df';
+import {createPreviewParts} from './report-template-preview.js?v=25d656f6d3ab';
 import {TEMPLATE_CATEGORIES, WORD_ENDING} from './report-template-data.js?v=dfea1727ba97';
 import {favoriteTemplates, sortPanelMine} from './report-template-state.js?v=a5e2ca6f135b';
 
-const stages = ['上传中','解析文档结构','生成大纲','配置 Skill','生成提示词'];
+const stages = ['上传中','解析文档结构','生成大纲','配置技能','生成提示词'];
 const numbers = '零一二三四五六七八九';
 function ordinal(n) {
   if (n<10) return numbers[n];
@@ -161,7 +161,7 @@ export function createTemplateBrowser(React) {
     let excerpt = prompt.endsWith(WORD_ENDING) ? prompt.slice(0,-WORD_ENDING.length) : prompt;
     if (review) {
       const nodes=skillNodes(outline);
-      excerpt='解析完成：'+outline.chapters.length+' 个章节｜'+nodes.filter(n=>n.skill).length+' 个 Skill，确认后即可使用';
+      excerpt='解析完成：'+outline.chapters.length+' 个章节｜'+nodes.filter(n=>n.skill).length+' 个技能，确认后即可使用';
     } else if (status==='processing') excerpt=phase(item)+' '+(item.pct || 0)+'%';
     else if (status==='failed') excerpt='未能识别文档结构';
     const use = event=>selected?onCancel():onApply(item,event.currentTarget.closest('.rt-row').querySelector('.rt-outline'));

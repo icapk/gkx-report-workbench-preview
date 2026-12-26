@@ -152,6 +152,8 @@
           ink.append(mark);
         }
         const mark = strokes[i];
+        mark.point = line.p;
+        mark.classList.toggle('is-hot',line.p===hoverPoint);
         mark.style.left = Math.round(line.x - area.left) - 1 + 'px';
         mark.style.top = Math.round(line.y - area.top) + 'px';
         mark.style.width = Math.round(line.end - line.x) + 2 + 'px';
@@ -353,7 +355,72 @@
       jump((below < 0 ? points.length : below) + (delta > 0 ? 0 : -1));
     }
 
+    // 只命中笔迹实际覆盖的文字。阅读层不在可编辑正文中插入按钮或链接。
+    let hoverPoint=null, press=null, clickTimer;
+    function hit(event) {
+      if(!on||editor.hidden||event.target.closest('a,button,[data-source],[contenteditable="false"]'))return;
+      const el=event.target.closest('p.rw-key-point');
+      for(const range of runs.get(el)||[]) {
+        for(const rect of range.getClientRects()){
+          if(event.clientX>=rect.left && event.clientX<=rect.right && event.clientY>=rect.top-1 && event.clientY<=rect.bottom+1)
+            return {el,range};
+        }
+      }
+    }
+    function hover(el=null) {
+      if(el===hoverPoint)return;
+      hoverPoint=el;
+      editor.classList.toggle('rw-kp-hover',!!el);
+      if(el)editor.dataset.tip='点击审查这条观点 · Alt + Enter';
+      else delete editor.dataset.tip;
+      for(const stroke of strokes)stroke.classList.toggle('is-hot',!!el&&stroke.point===el);
+    }
+    function reviewPoint({el,range}){
+      if(!on||editor.hidden||!el.isConnected||!el.contains(range.startContainer))return;
+      const prefix=document.createRange();
+      prefix.selectNodeContents(el);
+      prefix.setEnd(range.startContainer,range.startOffset);
+      current=el;
+      hover();updateTools();paint();
+      editor.dispatchEvent(new CustomEvent('report-review-point',{detail:{el,offset:prefix.toString().length}}));
+    }
+    editor.addEventListener('pointermove',e=>{
+      if(e.buttons){
+        if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>5)press=null;
+        hover();
+      } else if(e.pointerType!=='touch')hover(hit(e)?.el);
+    });
+    editor.addEventListener('pointerleave',()=>hover());
+    editor.addEventListener('pointerdown',e=>{
+      clearTimeout(clickTimer);
+      const point=hit(e);
+      press=point&&{...point,x:e.clientX,y:e.clientY};
+    });
+    editor.addEventListener('pointercancel',()=>{press=null;hover();});
+    editor.addEventListener('click',e=>{
+      const point=press;
+      press=null;
+      if(!point||e.detail!==1||e.button!==0||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||
+         !getSelection()?.isCollapsed||point.el!==hit(e)?.el)return;
+      // 双击选词、拖选及输入仍交给正文编辑器。
+      clickTimer=setTimeout(()=>{
+        if(getSelection()?.isCollapsed && document.activeElement===editor)reviewPoint(point);
+      },200);
+    });
+    editor.addEventListener('keydown',e=>{
+      clearTimeout(clickTimer);
+      if(!on||e.isComposing||e.key!=='Enter'||!e.altKey)return;
+      const s=getSelection();
+      if(!s?.isCollapsed||!s.anchorNode)return;
+      for(const [el,ranges] of runs){
+        const range=ranges.find(r=>r.isPointInRange(s.anchorNode,s.anchorOffset));
+        if(range){e.preventDefault();reviewPoint({el,range});break;}
+      }
+    });
+    reader.addEventListener('scroll',()=>hover(),{passive:true});
+
     toggle.addEventListener('click', () => {
+      hover();
       on = !on;
       clearTimeout(flashTimer);
       flashTimer = 0;
@@ -375,6 +442,7 @@
       event.stopImmediatePropagation();
     }, true);
     window.addEventListener('report-view-change', () => {
+      hover();
       resetNavigation();
       current = visiblePoint();
       updateTools();
@@ -403,6 +471,9 @@
   window.ReportHighlights = {
     init,
     // 材料读取自动识别的原句，显示开关只控制阅读层。
+    ranges(p, report) {
+      return sentenceRanges(p, queryKeywords(report));
+    },
     excerpt(p, report) {
       return sentenceRanges(p, queryKeywords(report)).map(range => range.toString()).join('').trim();
     }

@@ -81,7 +81,8 @@
   document.title=report.title+' · 报告详情';
   // 同一份示例报告可单独演示材料状态，草稿、版本和生成内容都与日常预览隔离。
   const preview = sessionId === 'sample-battery-reading' && new URLSearchParams(host.location.search).get('materials');
-  const namespace = ['empty', 'edited'].includes(preview) ? ':materials-' + preview : '';
+  const auditExample = sessionId==='sample-battery-reading' && new URLSearchParams(host.location.search).get('review')==='example';
+  const namespace = auditExample ? ':audit-example' : ['empty', 'edited'].includes(preview) ? ':materials-' + preview : '';
   const revision = String(report.revision || report.date || 'initial') + namespace;
   const draftKey='gkx-writing-detail:draft:v1:'+JSON.stringify([sessionId,revision]);
   let headings = [], activeLink, activeFrame, clickedScrollTop = null;
@@ -101,14 +102,14 @@
 
   // 章节保持原来的定位行为。数量是独立按钮，只使用正文已识别出的观点。
   let activePoint = null;
-  const inkByPoint = new Map();
+  const shortcutByPoint = new Map();
   window.addEventListener('report-point-active', ({ detail }) => {
-    inkByPoint.get(activePoint)?.classList.remove('is-current');
+    shortcutByPoint.get(activePoint)?.classList.remove('is-current');
     activePoint = detail;
-    inkByPoint.get(activePoint)?.classList.add('is-current');
+    shortcutByPoint.get(activePoint)?.classList.add('is-current');
   });
   function syncChapterPoints() {
-    inkByPoint.clear();
+    shortcutByPoint.clear();
     tocItems.querySelectorAll('.toc-point').forEach(el => el.remove());
     if (activeContent !== editor) return;
     const chapters = tocLinks.filter(link => link.dataset.depth === '0');
@@ -127,17 +128,8 @@
       shortcut.setAttribute('aria-controls', 'reader');
       const label = points.length + ' 条观点';
       shortcut.textContent = label;
-      // 每段色带对应本章的一条观点，数量与正文同步。
-      const marks = document.createElement('span');
-      marks.className = 'toc-ink';
-      marks.setAttribute('aria-hidden', 'true');
-      for (const point of points) {
-        const tick = document.createElement('i');
-        tick.classList.toggle('is-current', point === activePoint);
-        inkByPoint.set(point, tick);
-        marks.append(tick);
-      }
-      shortcut.append(marks);
+      for (const point of points) shortcutByPoint.set(point, shortcut);
+      shortcut.classList.toggle('is-current', points.includes(activePoint));
       shortcut.dataset.tip = points.length > 1 ? '定位本章第一条观点' : '定位本章观点';
       shortcut.setAttribute('aria-label', chapter.textContent + '，' + label + '，' + shortcut.dataset.tip);
       shortcut.addEventListener('click', () => {
@@ -180,7 +172,10 @@
       const slide = slides[i];
       const level = slide ? 2 : Number(heading.tagName.slice(1));
       if (slide) drawThumb(b, slide, i + 1);
-      else b.title = b.textContent = heading.textContent.trim();
+      else {
+        b.className = 'toc-link';
+        b.title = b.textContent = heading.textContent.trim();
+      }
       while (parents.length && parents.at(-1) >= level) parents.pop();
       b.dataset.depth = String(parents.length);
       if (!parents.length) chapter++;
@@ -207,7 +202,6 @@
       row.append(link);
       return row;
     }));
-    tocLinks.findLast(link => link.dataset.depth === '0')?.parentElement.classList.add('toc-final');
     syncChapterPoints();
     highlightSection();
   }
@@ -391,7 +385,15 @@
     // 以前存的修改没记版本：和送审的内容一样，说明已经并进新版本；不一样就还是现在这一版的修改
     const madeOn = localStorage.getItem(draftVersionKey) ?? (delivered.task>1 && draft!==null && safe(draft)===safe(cycle.submittedSource()) ? 'merged' : delivered.version);
     // 仅在第一次打开「正文已修改」示例时建立旧稿，已有草稿始终优先。
-    if (preview === 'edited' && draft === null) {
+    if (auditExample && draft===null) {
+      // 在同一份示例报告里演示人工核实与自动更正。测试文字不进入日常草稿或汇报材料。
+      const body=[...editor.querySelectorAll(':scope > p')];
+      const add=(match,text)=>body.find(p=>p.textContent.includes(match))?.append(document.createTextNode(text));
+      add('评估一个项目','首批试点拟覆盖6个场景。。');
+      add('本报告按电解质','需核对样品的转运时问。');
+      add('回看近五年','试用方案应结合行业发发展情况进一步进一步细化。');
+      add('从材料到电芯','首批试点拟覆盖8个场景，仍需核实供应商“全国领先”的说法。');
+    } else if (preview === 'edited' && draft === null) {
       const p = editor.querySelector('p');
       const lead = '完成中试验证的固态电池适合先做小批试用。';
       if (p?.textContent.startsWith(lead)) {
@@ -410,7 +412,7 @@
   });
   document.addEventListener('pointerdown', event => {
     if (floatingToc() && !toc.hidden && !toc.contains(event.target) && !tocToggle.contains(event.target)
-      && !event.target.closest('.rw-panel-btn,#report-inspector,[data-op=counter]')) setToc(false);
+      && !event.target.closest('.rw-panel-btn,#report-inspector')) setToc(false);
   });
   // Keep pasted material local and preserve the current document's formatting.
   editor.addEventListener('paste', event => {
@@ -439,35 +441,16 @@
     item.append(b); sources.append(item);
   });
   sources.addEventListener('click',showSource);
-  // ---------- 右栏：质量审查、对抗论证、查看依据共用一个位置，一次开一个。三个面板都不拆，切换不会丢进度 ----------
+  // ---------- 右栏：质量审查、对抗审查、查看依据共用一个位置，一次开一个。三个面板都不拆，切换不会丢进度 ----------
   const inspector=get('report-inspector'), ui=window.ReadingIcons;
-  const panels={quality:get('review-panel'),debate:get('debate-panel'),tools:get('review-tools-panel')};
-  const names={quality:'质量审查',debate:'对抗论证'};
+  const panels={quality:get('quality-area'),debate:get('debate-panel'),tools:get('review-tools-panel')};
+  const names={quality:'质量审查',debate:'对抗审查'};
   const openers={quality:get('open-quality-review'),debate:get('open-debate')};
-  // 右栏展开时沿用同一组按钮，保留快捷操作、活动提示和键盘焦点。
-  const reviewActions=openers.quality.parentElement;
-  const toolbarActions=reviewActions.parentElement;
-  const exportMenu=reviewActions.nextElementSibling;
-  const panelHeading=get('ins-detail-head');
-  const panelHeader=panelHeading.parentElement;
-  function placeReviewActions(docked, detail){
-    const host=docked ? panelHeader : toolbarActions;
-    if (reviewActions.parentElement!==host) {
-      const focused=reviewActions.contains(document.activeElement) && document.activeElement;
-      host.insertBefore(reviewActions, docked ? panelHeading : exportMenu);
-      if (focused) focused.focus({preventScroll:true});
-    }
-    // 审阅入口只属于报告正文，无论它在顶栏还是右栏。
-    reviewActions.hidden=editor.hidden;
-    panelHeading.hidden=docked && !detail;
-  }
+  const reviewEntry=get('rw-open-review'), panelHeading=get('ins-detail-head');
   const backBtn=get('ins-back'), historyBtn=get('ins-history'), closeBtn=get('ins-close');
-  openers.quality.querySelector('.ins-icon').innerHTML=ui.ListChecks;
-  openers.debate.querySelector('.ins-icon').innerHTML=ui.MessagesSquare;
   backBtn.innerHTML=ui.ArrowLeft;
-  historyBtn.innerHTML=ui.History;
   closeBtn.innerHTML=ui.PanelRightClose;
-  let mode='debate', returnTab='debate', activity='', debateHead=null, detailTitle='';
+  let mode='quality', returnTab='quality', activity='', detailTitle='';
   let reviewDismissed=false;
   // Anchor to the current selection or a visible block. A raw scrollTop refers
   // to different text after the available line width changes. Do this in one
@@ -501,27 +484,35 @@
   }
   function repaint(){
     const visible=!inspector.hidden, tools=mode==='tools';
-    placeReviewActions(visible && !narrowReview.matches, tools || (mode==='debate' && debateHead));
-    const head=tools?{title:detailTitle,back:'返回'+names[returnTab]}:mode==='quality'?{title:names.quality}:debateHead||{title:names.debate};
+    reviewEntry.hidden=editor.hidden;
+    reviewEntry.setAttribute('aria-expanded',String(visible));
+    panelHeading.hidden=!tools;
+    const head=tools?{title:detailTitle,back:'返回'+names[returnTab]}:{title:names[mode]};
     get('ins-detail-title').textContent=head.title;
     get('ins-detail-note').textContent=head.note||'';
     backBtn.hidden=!head.back;
     if(head.back){backBtn.dataset.tip=head.back;backBtn.setAttribute('aria-label',head.back)}
-    historyBtn.hidden=mode!=='debate'||debateHead?.history===false;
+    historyBtn.hidden=tools;
+    historyBtn.textContent=mode==='quality'?'规则配置':'审查记录';
     for(const [key,panel] of Object.entries(panels))panel.hidden=!visible||mode!==key;
     for(const [key,button] of Object.entries(openers)){
       const on=visible&&mode===key;
-      const note=key==='debate'?activity||'让反方帮你挑一句话的毛病':'系统写完后自己查的整份结果';
+      const note=key==='debate'?activity||'核对观点依据、论证逻辑与适用条件':'查看正文问题和修复记录';
       button.setAttribute('aria-expanded',String(on));
-      button.dataset.tip=(on?'收起':'打开')+names[key]+' · '+note;
+      button.dataset.tip=names[key]+' · '+note;
       button.setAttribute('aria-description',button.dataset.tip);
     }
-    openers.debate.toggleAttribute('data-active',!!activity&&!(visible&&mode==='debate'));
+    const pending=!!activity&&!(visible&&mode==='debate');
+    openers.debate.toggleAttribute('data-active',pending);
+    reviewEntry.toggleAttribute('data-active',pending&&!visible);
+    reviewEntry.dataset.tip=visible?'收起报告审阅':pending?'对抗审查 · '+activity:'展开报告审阅 · 质量审查与对抗审查';
+    reviewEntry.setAttribute('aria-description',reviewEntry.dataset.tip);
   }
   function setInspector(next, reason='user', focus=false){
     if (next && editor.hidden) return;
     if (reason==='user') reviewDismissed=!next;
-    workbenchUI?.hideTools();
+    // 自适应收放审阅栏时，正文的选区浮层会自行重新定位。
+    if(reason!=='auto')workbenchUI?.hideTools();
     const visible=!inspector.hidden, show=!!next, prev=visible?mode:'';
     if(next==='tools'&&prev!=='tools'&&reason!=='auto')returnTab=prev||'debate';
     // Measure before hiding a panel. A hidden scroll container reports zero.
@@ -537,30 +528,30 @@
     });
     else {apply();repaint()}
     if(prev==='tools'&&next!=='tools')window.CounterReport?.clearFocus?.();
-    if(prev==='quality'&&next!=='quality')window.CSS?.highlights?.delete('qa-locate');
-    if(next==='debate'&&reason!=='direct'&&prev!=='debate')window.CounterReview?.resume?.();
-    if(focus)(next?(mode==='tools'&&!backBtn.hidden?backBtn:panels[mode]):openers[mode]).focus({preventScroll:true});
+    if(prev==='quality'&&next!=='quality'){
+      window.CSS?.highlights?.delete('qa-locate');
+      window.CounterReport?.clearFocus?.();
+    }
+    if(focus)(next?(mode==='tools'&&!backBtn.hidden?backBtn:panels[mode]):reviewEntry).focus({preventScroll:true});
   }
-  // 点一下打开，再点一下收起；开着另一个就直接换过来
-  function toggle(key){
-    if(!inspector.hidden&&mode===key)setInspector(null,'user',true);
-    else setInspector(key,'user',true);
+  // 栏内按钮只切换审阅方式，顶栏入口常驻并控制右栏开合。
+  function openReview(key){
+    if(inspector.hidden || mode!==key) setInspector(key,'user');
+    openers[key].focus({preventScroll:true});
   }
+  reviewEntry.addEventListener('click',()=>{
+    setInspector(inspector.hidden ? mode : null, 'user');
+  });
   window.ReportDebateLayout={
     setOpen(on){
       if(on)setInspector('debate','direct');
       else if(!inspector.hidden&&mode!=='quality')setInspector(null,'direct');
     },
-    setActivity(label){if(activity===label)return;activity=label;repaint()},
-    setHead(head){debateHead=head;repaint()}
+    setActivity(label){if(activity===label)return;activity=label;repaint()}
   };
-  backBtn.onclick=()=>{
-    if(mode==='tools')return setInspector(returnTab,'user',true);
-    window.CounterReview?.back();
-    if(backBtn.hidden)panels.debate.focus({preventScroll:true});
-  };
+  backBtn.onclick=()=>setInspector(returnTab,'user',true);
   closeBtn.onclick=()=>setInspector(null,'user',true);
-  historyBtn.onclick=()=>window.CounterReview?.history();
+  historyBtn.onclick=()=>mode==='quality'?window.CounterReview.rules():window.CounterReview.history();
   inspector.addEventListener('review-locate',()=>{if(narrowDebate.matches)setInspector(null)});
   // 离开正文时暂存右栏，只在返回正文时恢复。材料之间互切不改变记录。
   let parked='';
@@ -593,8 +584,8 @@
       if (!floatingToc()) tocExpanded = open;
       keepReading(()=>setToc(open));
     },
-    onOpenQuality: () => toggle('quality'),
-    onOpenDebate: () => toggle('debate')
+    onOpenQuality: () => openReview('quality'),
+    onOpenDebate: () => openReview('debate')
   });
   if (exampleParagraph && workbenchUI) {
     // 保存两份材料的原始快照，再通过正文编辑流程使其进入待更新状态。
@@ -602,6 +593,7 @@
     exampleParagraph.textContent = exampleParagraph.textContent.replace('单一场景', '两个典型场景');
     editor.dispatchEvent(new Event('input', { bubbles: true }));
   }
+  window.ReportAudit.init({editor,report,cycle,sessionId,revision,draftKey});
   window.CounterReport?.mount({editor, reader, api, sessionId, revision, report, cycle, draftKey, entries,
     showReviewDetail(_panel,title){detailTitle=title;setInspector('tools','user',true)}
   });

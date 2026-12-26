@@ -2,7 +2,7 @@
   'use strict';
   const libraryBase = new URL('vendor/', document.currentScript?.src || location.href);
   const libraries = new Map();
-  let editor, title, sources, changed, storagePrefix, original, dialog, body, footer, menu, selectionBar, selectedRange;
+  let editor, title, sources, changed, storagePrefix, original, dialog, body, footer, menu;
   let lastInvoker, messageBox, messageTimer, sessionId, revision, created;
   const node = (tag, cls, value) => {
     const el = document.createElement(tag);
@@ -119,7 +119,7 @@
     if (lastInvoker?.isConnected) lastInvoker.focus({preventScroll:true});
   }
   function modal(name, {wide = false, onCancel = dismiss} = {}) {
-    removeMenu(); hideSelection(); dialog?.remove();
+    removeMenu(); dialog?.remove();
     dialog = node('dialog', 'ra-dialog' + (wide ? ' ra-wide' : ''));
     dialog.setAttribute('aria-label', name);
     const header = node('header', 'ra-head');
@@ -136,6 +136,7 @@
   function keepReportFormatting(element) {
     const {fontFamily, fontSize, lineHeight, textAlign} = element.style;
     element.removeAttribute('style');
+    if (element.localName==='span' && /^(14|16|18|20)px$/.test(fontSize)) element.style.fontSize=fontSize;
     if (!element.matches('h1,h2,h3,p,td,th')) return;
     const families = fontFamily.split(',').map(name => name.trim().replace(/^["']|["']$/g, ''));
     if (families.length && families.every(name => /^[A-Za-z\u3400-\u9fff][A-Za-z0-9 \u3400-\u9fff-]{0,48}$/.test(name))) {
@@ -151,6 +152,13 @@
     const temp = document.createElement('template'); temp.innerHTML = html;
     const allowed=new Set('h1 h2 h3 h4 h5 h6 p br hr div span small strong b em i u s sub sup ul ol li blockquote table caption colgroup col thead tbody tfoot tr th td figure figcaption img a button pre code dl dt dd'.split(' '));
     temp.content.querySelectorAll('.rw-rewrite-card,script,style,iframe,object,embed,link,form,svg,math,template').forEach(el=>el.remove());
+    // 编辑器的原生排版命令产生 font、strike。存稿前仅转换允许的字号和删除线。
+    for(const tag of temp.content.querySelectorAll('font[size],strike')){
+      const size=tag.getAttribute('size');
+      const el=document.createElement(tag.localName==='strike'?'s':'span');
+      if(el.localName==='span' && /^[2-5]$/.test(size))el.style.fontSize=(10+Number(size)*2)+'px';
+      el.append(...tag.childNodes);tag.replaceWith(el);
+    }
     for (const el of [...temp.content.querySelectorAll('*')]) {
       if(!allowed.has(el.localName)){el.replaceWith(...el.childNodes);continue;}
       for (const attr of [...el.attributes]) {
@@ -386,6 +394,8 @@
         if(element.tagName==='BR') return [new D.TextRun({break:1})];
         const next={...styles}; if(/^(STRONG|B)$/.test(element.tagName)) next.bold=true; if(/^(EM|I)$/.test(element.tagName)) next.italics=true;
         if(element.tagName==='U') next.underline={};
+        if(element.tagName==='S') next.strike=true;
+        if(element.tagName==='SPAN' && element.style.fontSize)next.size=Math.round(parseFloat(element.style.fontSize)*1.5);
         if(element.tagName==='SUP' || element.matches('[data-source]')) {next.superScript=true;next.color='3862D8';}
         return [...element.childNodes].flatMap(c=>runs(c,next));
       }
@@ -488,48 +498,6 @@
   async function makePDF(html=editor.innerHTML, name=title, includeSources=true) {
     notify('正在生成 PDF…'); const pages=await capturePages(html, includeSources); download(pdfFromPages(pages),name+'.pdf'); notify('已生成 PDF 文档');
   }
-  function hideSelection() { selectionBar?.remove(); selectionBar=null; }
-  function showSelection() {
-    hideSelection(); if(dialog?.open || !editor.isContentEditable) return;
-    const selection=getSelection();
-    if(!selection?.rangeCount || selection.isCollapsed) return;
-    const range=selection.getRangeAt(0);
-    if(!editor.contains(range.startContainer)||!editor.contains(range.endContainer)||!selection.toString().trim()) return;
-    selectedRange=range.cloneRange();
-    const box=range.getBoundingClientRect(); selectionBar=node('div','ra-selection'); selectionBar.setAttribute('aria-label','选中文字操作');
-    selectionBar.addEventListener('mousedown',e=>e.preventDefault());
-    for(const [text,command] of [['加粗','bold'],['斜体','italic'],['下划线','underline']]){
-      const b=button(text,()=>{const s=getSelection();s.removeAllRanges();s.addRange(selectedRange);document.execCommand(command);hideSelection();},'ra-selection-btn');selectionBar.append(b);
-    }
-    selectionBar.append(button('AI改写',()=>rewrite(selectedRange.cloneRange()),'ra-selection-btn ra-rewrite-btn'));
-    document.body.append(selectionBar);
-    const width=selectionBar.offsetWidth; selectionBar.style.left=Math.max(8,Math.min(innerWidth-width-8,box.left))+'px';
-    selectionBar.style.top=(box.top>52?box.top-43:Math.min(innerHeight-50,box.bottom+5))+'px';
-  }
-  function rewrite(range) {
-    const before=range.toString(); modal('局部改写');
-    const excerpt=node('blockquote','ra-quote',before); const label=node('label','ra-label','改写指令');
-    const instruction=node('textarea','ra-field');instruction.id='ra-instruction';instruction.placeholder='请输入优化文本的指令';label.htmlFor=instruction.id;
-    body.append(excerpt,label,instruction);
-    const note=node('p','ra-hint','本地演示可精简表述，或输入“改为：新文本”指定替换内容。');body.append(note);
-    footer.append(button('取消',dismiss),button('生成改写',()=>{
-      const directive=instruction.value.trim(); if(!directive){instruction.focus();notify('请输入优化文本的指令');return;}
-      const explicit=directive.match(/^(?:替换[成为]|改[成为]|写成|替换为)[：:\s]*(.+)$/s);
-      const shorter=before.replace(/^(?:本报告|本节)(?:以|将)?/,'').replace(/(?:数据显示[，,]?|需要说明的是[，,]?|总体来看[，,]?|从走势看[，,]?)/g,'').trim();
-      let proposal=explicit?.[1] || shorter;
-      if(!explicit && proposal===before) {const first=before.indexOf('。'); if(first>7 && first<before.length-1) proposal=before.slice(0,first+1);}
-      modal('改写结果'); body.append(node('h3','ra-section-label','原文'),node('blockquote','ra-quote',before));
-      const result=node('textarea','ra-field ra-result'); result.value=proposal;const resultLabel=node('label','ra-label','改写结果（可编辑）');result.id='ra-result';resultLabel.htmlFor=result.id;body.append(resultLabel,result);
-      if(proposal===before) body.append(node('p','ra-hint','本地示例保留了原句，可在上方编辑后替换。'));
-      footer.append(button('取消',dismiss),button('替换原文',()=>{
-        if(!result.value.trim()){notify('改写结果不能为空');return;}
-        if(!editor.contains(range.commonAncestorContainer)||range.toString()!==before){notify('选中的内容已变化，请重新选择。');return;}
-        const resultText=result.value; dismiss(); const sel=getSelection(); sel.removeAllRanges();sel.addRange(range);
-        editor.focus({preventScroll:true}); document.execCommand('insertText',false,resultText); hideSelection();notify('已替换选中文本');
-      },'ra-primary'));
-    },'ra-primary'));
-    instruction.focus();
-  }
   function downloadMenu(anchor) {
     if(menu){removeMenu();return;}
     menu=node('div','ra-menu');menu.setAttribute('role','menu');
@@ -562,19 +530,13 @@
     storagePrefix='gkx-writing-detail:versions:v1:'+JSON.stringify([sessionId,revision])+':';original=editor.innerHTML;
     if(!read('baseline',null)){try{write('baseline',original);}catch{}}
     else original=read('baseline',original);
-    editor.addEventListener('input',e=>{hideSelection();changed?.(e);});
-    // The workbench supplies one toolbar for both reviewing and editing.
-    if (!window.ReportWorkbench) {
-      editor.addEventListener('mouseup',showSelection);
-      editor.addEventListener('keyup',e=>{if(e.shiftKey) showSelection();else if(e.key==='Escape') hideSelection();});
-    }
+    editor.addEventListener('input',e=>changed?.(e));
     document.addEventListener('pointerdown',e=>{
       if(menu&&!menu.contains(e.target)&&!lastInvoker?.contains(e.target))removeMenu();
-      if(selectionBar&&!selectionBar.contains(e.target)&&!editor.contains(e.target))hideSelection();
     });
-    document.addEventListener('keydown',e=>{if(e.key==='Escape'){removeMenu();hideSelection();}});
-    document.addEventListener('scroll',e=>{if(!selectionBar?.contains(e.target))hideSelection();if(menu)removeMenu();},true);
-    window.addEventListener('resize',()=>{removeMenu();hideSelection();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')removeMenu();});
+    document.addEventListener('scroll',()=>{if(menu)removeMenu();},true);
+    window.addEventListener('resize',removeMenu);
   }
   async function downloadQualitySnapshot(html, documentTitle) {
     try {
