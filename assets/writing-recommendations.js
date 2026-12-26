@@ -92,12 +92,9 @@
       moving = null;
       if (still.matches || document.hidden || !root.animate) { root.hidden = !open; return; }
       root.hidden = false;
-      const frames = [{height:'0px',paddingBlock:'0px',opacity:0}, {height:root.offsetHeight + 'px',opacity:1}];
-      root.style.overflow = 'hidden';
-      const run = moving = root.animate(open ? frames : frames.reverse(), {duration:open ? 240 : 180, easing:'cubic-bezier(.2,0,0,1)'});
+      const run = moving = root.animate(open ? [{opacity:0},{opacity:1}] : [{opacity:1},{opacity:0}], {duration:open ? 200 : 120, easing:'ease-out'});
       run.onfinish = () => {
         moving = null;
-        root.style.overflow = '';
         if (!open) root.hidden = true;
       };
     }

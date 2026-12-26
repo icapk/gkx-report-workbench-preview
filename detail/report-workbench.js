@@ -123,7 +123,7 @@
       const activeVer = list.at(-1)?.version || state.version;
       const renamed = versionLabel.textContent && versionLabel.textContent !== activeVer;
       versionLabel.textContent = activeVer;
-      if (renamed) window.ReviewMotion?.pop(versionLabel);
+      if (renamed) window.ReviewMotion?.appear(versionLabel, 260);
       document.getElementById('rw-version-trigger').setAttribute('aria-label','当前版本 '+activeVer+'，查看历史版本');
       versions.replaceChildren();
       versions.previousElementSibling.hidden = !list.length;

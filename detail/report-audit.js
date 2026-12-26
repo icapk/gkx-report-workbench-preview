@@ -25,7 +25,7 @@
     function archive(on=true){
       if(on) returnToQuality=panels.q.contains(document.activeElement)?document.activeElement:null;
       panels.q.hidden=on;qualityArchive.hidden=!on;
-      window.ReviewMotion?.tab(on?qualityArchive:panels.q,on?1:-1);
+      window.ReviewMotion?.appear(on?qualityArchive:panels.q);
       const opener=returnToQuality?.isConnected?returnToQuality:panels.q.querySelector('[data-au="detail"]');
       (on?byId('audit-return'):opener)?.focus({preventScroll:true});
     }
@@ -259,7 +259,6 @@
       if(body?.contains(next)&&next.matches(':focus-visible'))next.scrollIntoView({block:'nearest'});
     }
     function stop(k,message='已停止审查'){
-      window.ReviewMotion?.stopScan();
       clearTimeout(runs[k]?.timer);runs[k]={message,target:runs[k]?.target};refresh(k);
       if(k==='d')window.ReportDebateLayout.setActivity('');
     }
@@ -269,9 +268,7 @@
       const job={busy:true,target};
       runs[k]=job;refresh(k);
       if(k==='d')window.ReportDebateLayout.setActivity('审查中');
-      if(!target)window.ReviewMotion?.scan(k,950);
       job.timer=setTimeout(()=>{
-        window.ReviewMotion?.stopScan();
         if(doc!==data.stamp())return stop(k,'正文已修改，请重新审查');
         try {
           if(k==='q')data.scanQuality();
@@ -317,13 +314,11 @@
         clearTimeout(runs.d.timer);
       }
       runs.d=null;
-      const stroke=[...document.querySelectorAll('.rw-kp-stroke')].find(el=>el.point===target.el);
-      const from=stroke?.getBoundingClientRect();
       if(matching>=0){
         window.ReportDebateLayout.setActivity('');
         focusOpinion(matching);
+        window.ReviewMotion?.flash(panels.d.querySelector('[data-au="locate:'+matching+'"]')?.closest('.review-row'),'#fff3e0');
       }else run('d',target);
-      window.ReviewMotion?.spark(from,()=>(panels.d.querySelector('.review-jump[aria-current]')||panels.d.querySelector('.au-body > article .review-jump'))?.closest('.review-row')||panels.d.querySelector('.au-progress strong'));
     }
     function focusOpinion(index){
       const v=views.d;

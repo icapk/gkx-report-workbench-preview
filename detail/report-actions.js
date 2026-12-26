@@ -38,9 +38,9 @@
   const arcoMessageCss =
     '.arco-message-list{position:fixed;top:40px;left:0;right:0;z-index:10050;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 16px;pointer-events:none;box-sizing:border-box}' +
     'dialog .arco-message-list{top:16px}' +
-    '.arco-message{display:inline-flex;align-items:center;gap:8px;max-width:min(520px,calc(100vw - 32px));padding:10px 16px;border-radius:4px;background:#ffffff;border:1px solid #e5e6eb;box-shadow:0 4px 10px rgba(0,0,0,.1);color:#1d2129;font:400 14px/22px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;pointer-events:auto;box-sizing:border-box;opacity:0;transform:translateY(-10px);transition:opacity .2s cubic-bezier(.34,.69,.1,1),transform .2s cubic-bezier(.34,.69,.1,1)}' +
-    '.arco-message.is-visible{opacity:1;transform:translateY(0)}' +
-    '.arco-message.is-leaving{opacity:0;transform:translateY(-8px);transition:opacity .16s ease-in,transform .16s ease-in}' +
+    '.arco-message{display:inline-flex;align-items:center;gap:8px;max-width:min(520px,calc(100vw - 32px));padding:10px 16px;border-radius:4px;background:#ffffff;border:1px solid #e5e6eb;box-shadow:0 4px 10px rgba(0,0,0,.1);color:#1d2129;font:400 14px/22px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;pointer-events:auto;box-sizing:border-box;opacity:0;transition:opacity .16s ease-out}' +
+    '.arco-message.is-visible{opacity:1}' +
+    '.arco-message.is-leaving{opacity:0;transition-duration:.12s}' +
     '.arco-message-icon{flex:none;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center}' +
     '.arco-message-icon svg{width:18px;height:18px;display:block}' +
     '.arco-message-info .arco-message-icon{color:#1d2129}' +

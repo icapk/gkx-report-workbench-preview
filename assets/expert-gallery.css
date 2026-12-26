@@ -209,8 +209,7 @@
 }
 
 @media (prefers-reduced-motion:no-preference) {
-  .expert-card { transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
-  .expert-card:is(:hover,:has(:focus-visible)) { transform: translateY(-1px); }
+  .expert-card { transition: border-color 160ms ease, box-shadow 160ms ease; }
   .expert-summon { transition: background-color 150ms ease, color 150ms ease; }
 }
 

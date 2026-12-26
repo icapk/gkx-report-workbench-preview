@@ -67,17 +67,8 @@ export function createTemplateComposer(React, ComposerScrollRail, LibrarySelect)
       if (!currentTemplate) return;
       const token = editor.current?.querySelector(".report-template-token");
       if (!flightFrom || !token || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const target = token.getBoundingClientRect();
-      const icon = token.querySelector("svg").cloneNode(true);
-      icon.classList.add("report-template-flying-icon");
-      Object.assign(icon.style,{left:target.left+4+"px",top:target.top+5+"px"});
-      document.body.append(icon);
-      const animation = icon.animate([
-        {transform:"translate("+(flightFrom.left-target.left)+"px,"+(flightFrom.top-target.top)+"px) scale(1.4)",opacity:0.8},
-        {transform:"translate(0,0) scale(1)",opacity:1}
-      ],{duration:560,easing:"cubic-bezier(.16,1,.3,1)"});
-      animation.onfinish = () => icon.remove();
-      return () => {animation.cancel(); icon.remove();};
+      const appear = token.animate([{opacity:0},{opacity:1}],{duration:220,easing:"ease-out"});
+      return () => appear.cancel();
     }, [currentTemplate]);
 
     function keyDown(event) {

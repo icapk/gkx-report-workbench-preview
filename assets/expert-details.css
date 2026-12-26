@@ -244,7 +244,7 @@
   .expert-details[open] { animation: expert-appear .16s ease-out; }
   .expert-example-action { transition: opacity .15s; }
 }
-@keyframes expert-appear { from { opacity: 0; transform: translateY(6px); } }
+@keyframes expert-appear { from { opacity: 0; } }
 @media (max-width: 880px) {
   .expert-details[data-expanded=true] .expert-main { grid-area: 1 / 1; visibility: hidden; }
   .expert-outline { grid-area: 1 / 1; border-left: 0; }

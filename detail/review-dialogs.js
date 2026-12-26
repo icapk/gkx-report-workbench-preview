@@ -31,7 +31,6 @@
     // A detail view reuses the same native dialog. Keep the previous view's
     // rows, disclosure state and scroll offset until the user returns to it.
     const trail=[];
-    let level=0;
     const close=()=>{trail.length=0;dialog.close();};
     function back(){
       const view=trail.pop();
@@ -39,8 +38,7 @@
       dialog.replaceChildren(...view.nodes);
       dialog.onclick=view.click;
       view.body.scrollTop=view.scroll;
-      level=trail.length;
-      window.ReviewMotion?.push(dialog,-1);
+      window.ReviewMotion?.appear(view.body);
       view.trigger.focus({preventScroll:true});
     }
     dialog.addEventListener('keydown',e=>{
@@ -73,9 +71,7 @@
           act(op,Number(param));
         }
       };
-      const dir=dialog.open?Math.sign(trail.length-level):0;
-      level=trail.length;
-      if(dir)window.ReviewMotion?.push(dialog,dir);
+      if(dialog.open)window.ReviewMotion?.appear(dialog.querySelector('.au-modal-body'));
       if(!dialog.open)dialog.showModal();
       if(trail.length){
         const button=dialog.querySelector('footer [data-au="back"]');
@@ -118,7 +114,6 @@
       db.q.dirty=true;save();refresh('q');rules();
       const target=[...dialog.querySelectorAll('[data-au]')].find(b=>b.dataset.au===origin.dataset.au);
       dialog.querySelector('.au-modal-body').scrollTop=offset;
-      if(target?.matches('.au-switch'))window.ReviewMotion?.toggle(target);
       (target||dialog.querySelector('[data-au=add]')).focus({preventScroll:true});
     }
     function rules(){

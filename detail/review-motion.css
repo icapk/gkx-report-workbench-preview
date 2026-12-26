@@ -1,108 +1,38 @@
-/* 审阅界面的动效（2026-12-26，脚本在 review-motion.js）。黄是正在看的，绿是改好的，橙是观点。
-   系统设了减少动态效果时，下面这些都不生效，直接给结果。 */
-
-/* ---------- 正文上的标记 ---------- */
-/* 定位到的原句：从左到右划过去，需要滚动时等滚到再划 */
-.review-ink span { --edge: -3px; }
-.rm-changed { animation: none; }
+/* 审阅界面的反馈（2026-12-27，脚本在 review-motion.js）：只在原地淡入淡出，不移动。
+   黄是正在看的，绿是改好的，橙是观点。系统设了减少动态效果时，直接给结果。 */
 .review-ink.rm-changed span { background: var(--rw-success-soft); box-shadow: 0 0 0 1px var(--rw-success-soft), 0 2px 0 #1fa463; }
-
-/* 质量审查中：一道淡黄的光从上往下走 */
-.rm-scan { position: absolute; z-index: 2; overflow: hidden; pointer-events: none; mix-blend-mode: multiply; }
-.rm-scan i { display: block; height: 150px; border-bottom: 1.5px solid #f0c46a; background: linear-gradient(transparent, rgb(255 243 201 / 55%) 62%, rgb(255 236 185 / 90%)); }
-
-/* 从正文飞到右栏的一点橙光 */
-.rm-sparks { position: fixed; inset: 0; z-index: 70; overflow: hidden; pointer-events: none; }
-.rm-sparks i { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, #ff831b 32%, rgb(255 131 27 / 45%) 52%, transparent); }
-
-/* ---------- 审查列表 ---------- */
 .au-panel { position: relative; }
-.au-panel > .rm-ghosts { position: absolute; z-index: 1; flex: none; padding: 0; overflow: hidden; pointer-events: none; }
-.au-panel > .rm-ghosts > article { position: absolute; box-sizing: border-box; overflow: hidden; margin: 0; border-top-color: transparent; background: #fff; }
-.rm-tick { display: grid; place-items: center; flex: none; width: 28px; height: 28px; color: #0c935f; }
-
-/* 开关：重画以后也从原来那一边滑过来 */
-.au-modal .au-switch, .au-modal .au-switch::after, .au-modal .au-switch::before { transition: background-color .16s, transform .16s cubic-bezier(.23,1,.32,1), translate .16s cubic-bezier(.23,1,.32,1), left .16s cubic-bezier(.23,1,.32,1); }
-
-/* ---------- 两种审查方式：白色滑块在两个名称之间滑动 ---------- */
-.ins-header .rw-action-group { position: relative; isolation: isolate; }
-.ins-header .rw-action-group::before {
-  content: ""; position: absolute; z-index: -1; left: 3px; top: 3px; width: 86px; height: 30px;
-  border-radius: 6px; background: #fff; box-shadow: 0 1px 3px rgb(31 42 60 / 15%);
-}
-.ins-header .rw-action-group:has(#open-debate[aria-expanded="true"])::before { translate: 88px 0; }
-.ins-header .rw-action-group:not(:has([aria-expanded="true"]))::before { opacity: 0; }
-#report-inspector .ins-header .rw-panel-btn[aria-expanded="true"], #report-inspector .ins-header .rw-panel-btn[aria-expanded="true"]:hover { background: transparent; box-shadow: none; }
-@container inspector (max-width:335px) {
-  .ins-header .rw-action-group::before { width: 76px; }
-  .ins-header .rw-action-group:has(#open-debate[aria-expanded="true"])::before { translate: 78px 0; }
-}
-.rw-view-link::after { transform-origin: 0 50%; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .ins-header .rw-action-group::before { transition: translate .22s cubic-bezier(.23,1,.32,1), opacity .12s; }
-
-  .review-ink:not(.is-still) span { animation: rm-sweep .3s cubic-bezier(.3,0,.2,1) both; animation-delay: calc(var(--wait, 0ms) + var(--i, 0) * 70ms); }
-  .review-ink.rm-changed { animation: rm-out .5s ease-out 2.05s forwards; }
-  @keyframes rm-sweep { from { clip-path: inset(-3px 100% -5px -3px); } to { clip-path: inset(-3px -3px -5px -3px); } }
-  @keyframes rm-out { to { opacity: 0; } }
+  /* 定位到的原句、改好的字：淡出来，停一下，再淡掉 */
+  .review-ink { animation: rm-in .18s ease-out, review-ink-out .45s ease-out 3.15s forwards; }
+  .review-ink.rm-changed { animation: rm-in .18s ease-out, review-ink-out .5s ease-out 2.05s forwards; }
+  @keyframes rm-in { from { opacity: 0; } }
 
   /* 悬停、按下 */
   .review-row { transition: background-color .12s; }
-  .review-toggle svg { transition: transform .18s cubic-bezier(.23,1,.32,1); }
-  :is(.au-panel, .au-modal) button { transition: background-color .12s, border-color .12s, color .12s, scale .1s; }
-  :is(.au-panel, .au-modal) :is(.au-outline, .au-solid, .au-quick, .au-restart):active:enabled,
-  :is(.ins-tool, .rw-float-bar button, .mat-dialog-actions button, .mat-regenerate, .rw-proposal-bottom button):active:enabled { scale: .96; }
-  .ins-tool, .rw-selection-tools button { transition: background-color .12s, color .12s, scale .1s; }
-
-  /* 菜单：从按钮那边展开，收起更快；箭头跟着转 */
-  .rw-menu {
-    transform-origin: 100% 0;
-    transition: opacity .15s cubic-bezier(.23,1,.32,1), transform .15s cubic-bezier(.23,1,.32,1), display .15s allow-discrete;
-  }
-  .rw-menu-left { transform-origin: 0 0; }
-  .rw-menu[hidden] { opacity: 0; transform: translateY(-5px) scale(.97); transition-duration: .09s; pointer-events: none; }
-  @starting-style { .rw-menu:not([hidden]) { opacity: 0; transform: translateY(-5px) scale(.97); } }
-  .rw-dropdown-trigger .rw-caret { transition: rotate .16s cubic-bezier(.23,1,.32,1); }
+  :is(.review-toggle svg, .rw-dropdown-trigger .rw-caret) { transition: transform .12s ease-out, rotate .12s ease-out; }
   .rw-dropdown-trigger[aria-expanded="true"] .rw-caret { rotate: 180deg; }
+  :is(.au-panel, .au-modal) button { transition: background-color .12s, border-color .12s, color .12s; }
+  .ins-header .rw-panel-btn { transition: background-color .15s, box-shadow .15s, color .15s; }
 
-  /* 弹窗：从中间出来 */
-  dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview) {
-    opacity: 0; transform: translateY(8px) scale(.985);
-    transition: opacity .13s ease-out, transform .13s ease-out, overlay .13s allow-discrete, display .13s allow-discrete;
+  /* 菜单、弹窗、选中文字的工具条、改写卡片、撤销条 */
+  .rw-menu { transition: opacity .12s ease-out, display .12s allow-discrete; }
+  .rw-menu[hidden] { opacity: 0; transition-duration: .08s; pointer-events: none; }
+  @starting-style { .rw-menu:not([hidden]) { opacity: 0; } }
+  dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview),
+  dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview)::backdrop {
+    opacity: 0; transition: opacity .1s ease-out, overlay .1s allow-discrete, display .1s allow-discrete;
   }
-  dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview)[open] {
-    opacity: 1; transform: none; transition-duration: .22s; transition-timing-function: cubic-bezier(.23,1,.32,1);
+  dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview)[open],
+  dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview)[open]::backdrop { opacity: 1; transition-duration: .16s; }
+  @starting-style {
+    dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview)[open],
+    dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview)[open]::backdrop { opacity: 0; }
   }
-  @starting-style { dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview)[open] { opacity: 0; transform: translateY(8px) scale(.985); } }
-  dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview)::backdrop { opacity: 0; transition: opacity .13s ease-out, overlay .13s allow-discrete, display .13s allow-discrete; }
-  dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview)[open]::backdrop { opacity: 1; transition-duration: .2s; }
-  @starting-style { dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview)[open]::backdrop { opacity: 0; } }
-
-  /* 选中文字：工具条从选区那一侧浮出来；改写卡片从同一处长开 */
-  .rw-edit-bar { animation: rm-near .14s cubic-bezier(.23,1,.32,1) both; --near: -5px; }
-  .rw-edit-bar[data-above] { --near: 5px; }
-  .rw-rewrite-card { transform-origin: 50% 0; animation: rm-open .2s cubic-bezier(.23,1,.32,1) both; }
-  .rw-edit-bar[data-above] ~ .rw-rewrite-card { transform-origin: 50% 100%; }
-  .rw-proposal { animation: rm-next .2s cubic-bezier(.23,1,.32,1) both; }
-  .rw-type-menu { animation: rm-fade .14s ease-out both; }
-  /* 建议稿里新写的字，像落笔一样从左到右铺上 */
-  .rw-rewrite-diff ins { background: linear-gradient(var(--rw-success-soft), var(--rw-success-soft)) 0 0 / 100% 100% no-repeat; animation: rm-write .42s cubic-bezier(.3,0,.2,1) .1s both; }
-  @keyframes rm-near { from { opacity: 0; translate: 0 var(--near); } }
-  @keyframes rm-open { from { opacity: 0; scale: .96; } }
-  @keyframes rm-next { from { opacity: 0; translate: 10px 0; } }
-  @keyframes rm-fade { from { opacity: 0; } }
-  @keyframes rm-write { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
-
-  /* 撤销条、回到原处、目录里正在读的那一条 */
-  .rw-undo-toast { animation: rm-rise .2s cubic-bezier(.23,1,.32,1) both; }
-  @keyframes rm-rise { from { opacity: 0; translate: 0 10px; } }
-  #rw-kp-return:not([hidden]) { animation: rm-side .2s cubic-bezier(.23,1,.32,1) both; }
-  @keyframes rm-side { from { opacity: 0; translate: 8px 0; } }
-  .toc-link[aria-current="location"]::before { animation: rm-bar .2s cubic-bezier(.23,1,.32,1) both; }
-  @keyframes rm-bar { from { scale: 1 .2; opacity: 0; } }
+  :is(.rw-edit-bar, .rw-rewrite-card, .rw-proposal, .rw-type-menu, .rw-undo-toast, #rw-kp-return:not([hidden])) { animation: rm-in .14s ease-out; }
 
   /* 网页画好再淡进来，不先闪一下白 */
-  .mat-web { opacity: 0; transition: opacity .2s ease-out; }
+  .mat-web { opacity: 0; transition: opacity .16s ease-out; }
   .mat-web.is-ready { opacity: 1; }
 }

@@ -131,8 +131,8 @@ body :is(button, summary, a):focus-visible { outline: 2px solid var(--rw-primary
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.6 3.4 3.4L13 4.6'/%3E%3C/svg%3E") center/contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 8.6 3.4 3.4L13 4.6'/%3E%3C/svg%3E") center/contain no-repeat;
 }
-@keyframes rw-saved-dot { 0% { transform: none; } 8%, 88% { transform: scale(0); } 100% { transform: none; } }
-@keyframes rw-saved-tick { 0%, 6% { clip-path: inset(0 100% 0 0); opacity: 1; } 24% { clip-path: inset(0); } 80% { clip-path: inset(0); opacity: 1; } 90%, 100% { clip-path: inset(0); opacity: 0; } }
+@keyframes rw-saved-dot { 0%, 100% { opacity: 1; } 10%, 86% { opacity: 0; } }
+@keyframes rw-saved-tick { 0%, 100% { opacity: 0; } 14%, 80% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .rw-save-status.is-fresh::before { animation: none; } .rw-save-status.is-fresh::after { display: none; } }
 
 /* 文件名常驻，回到顶部的箭头不挤动标题或右侧入口。 */
@@ -533,7 +533,7 @@ body :is(button, summary, a):focus-visible { outline: 2px solid var(--rw-primary
 .rw-first-hint::after { content: ""; position: absolute; right: 28px; bottom: -6px; width: 10px; height: 10px; border: solid var(--rw-line); border-width: 0 1px 1px 0; border-radius: 0 0 2px; background: #fff; transform: rotate(45deg); }
 .rw-first-hint button { flex: none; height: 26px; padding: 0 10px; border: 0; border-radius: 5px; background: var(--rw-soft); color: var(--rw-ink); font-weight: 500; }
 .rw-first-hint button:hover { background: #e6e7ea; }
-@keyframes rw-hint-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes rw-hint-in { from { opacity: 0; } }
 
 /* 改前改后，右栏也用这一套 */
 .ar-diff { overflow: hidden; border: 1px solid var(--rw-line); border-radius: 8px; background: #fff; }

@@ -94,7 +94,7 @@
 .rtu-composer-drops [data-active=true] { border-color:var(--color-primary); background:#eaf1ff; }
 .rtu-composer-drops [data-disabled=true] { border-color:var(--color-border); color:var(--color-secondary); background:#f1f2f4; }
 @keyframes rtu-spin { to { transform:rotate(1turn); } }
-@keyframes rtu-row { from { opacity:0; transform:translateY(4px); } }
+@keyframes rtu-row { from { opacity:0; } }
 @media (max-width:1180px) {
   .rtu-progress-layout { grid-template-columns:1fr; }
 }

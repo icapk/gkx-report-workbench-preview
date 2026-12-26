@@ -80,8 +80,7 @@
     let dismissed = false;
     get('mat-notice-close').addEventListener('click', () => {
       dismissed = true;
-      if (window.ReviewMotion) window.ReviewMotion.shift(refreshNotice);
-      else refreshNotice();
+      refreshNotice();
     });
 
     function refreshNotice() {
@@ -330,7 +329,6 @@
     function show(id) {
       if (view === id && id === 'full' && !editor.hidden) return;
       generation++;
-      const last = view === 'full' ? home : links[view].link;
       if (view !== id) rememberPosition();
       const word = id === 'full', fmt = word ? 'word' : id;
       view = id;
@@ -349,7 +347,7 @@
       onTocRefresh(activeContent());
       window.dispatchEvent(new Event('report-view-change'));
       restorePosition(id);
-      window.ReviewMotion?.view(last, word ? home : links[id].link, activeContent());
+      window.ReviewMotion?.appear(activeContent());
     }
 
     async function exportFile(action) {

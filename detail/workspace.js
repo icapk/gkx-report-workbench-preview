@@ -1,8 +1,9 @@
 (() => {
   'use strict';
 
+  if(location.hash==='#ahead')return;      // 首页提前来取文件的，什么都不用做
   const params=new URLSearchParams(location.search);
-  const sessionId=params.get('session');
+  const sessionId=new URLSearchParams(location.hash.slice(1)).get('session')||params.get('session');
   const showGraph=params.get('view')==='graph';
   const workbench=new URL('../index.html',location.href);
   const host=window.parent;
@@ -231,7 +232,6 @@
   });
   function selectLink(link) {
     if (activeLink === link) return;
-    const settle = activeLink && window.ReviewMotion?.rows(tocItems, '.toc-row');
     activeLink?.removeAttribute('aria-current');
     link?.setAttribute('aria-current','location');
     activeLink = link;
@@ -242,7 +242,6 @@
       else if (tocLinks[i + 1]?.dataset.depth > '0') b.setAttribute('aria-expanded', String(here));
     }
     revealActiveLink();
-    settle?.();
   }
   function revealActiveLink() {
     if (!activeLink || activeLink.hidden || toc.hidden) return;
@@ -517,11 +516,10 @@
       setToc(tocExpanded && !floatingToc());
       repaint();
     });
-    if(visible!==show)motion&&reason!=='auto'?motion.panes(change,show?null:inspector):change();
+    if(visible!==show)motion&&reason!=='auto'?motion.panes(change):change();
     else {
       apply();repaint();
-      const order=Object.keys(panels);
-      if(prev&&prev!==mode)motion?.tab(panels[mode],Math.sign(order.indexOf(mode)-order.indexOf(prev)));
+      if(prev&&prev!==mode)motion?.appear(panels[mode]);
     }
     if(prev==='tools'&&next!=='tools')window.CounterReport?.clearFocus?.();
     if(prev==='quality'&&next!=='quality')window.CounterReport?.clearFocus?.();
@@ -551,11 +549,10 @@
     if(!detail?.range)return;
     // Match the clicked paragraph, even if the previous heading is still visible above it.
     const box=detail.range.getBoundingClientRect(), frame=reader.getBoundingClientRect();
-    // 和观点跳转一样平滑滚过去；原句已经在眼前，就不动
-    const y=box.top-frame.top, near=y>=32&&y+box.height<=frame.height*.74;
-    const top=near?reader.scrollTop:Math.max(0,Math.min(reader.scrollHeight-reader.clientHeight,reader.scrollTop+y-Math.max(24,(frame.height-box.height)/3)));
-    followDestination(top,detail.block);
-    if(!near)reader.scrollTo({top,behavior:window.ReviewMotion&&!window.ReviewMotion.calm()?'smooth':'instant'});
+    // 原句已经在眼前，就不动
+    const y=box.top-frame.top;
+    if(y<32||y+box.height>frame.height*.74)reader.scrollTop+=y-Math.max(24,(frame.height-box.height)/3);
+    followDestination(reader.scrollTop,detail.block);
   });
   // 离开正文时暂存右栏，只在返回正文时恢复。材料之间互切不改变记录。
   let parked='';
@@ -587,7 +584,7 @@
       if(open&&narrowDebate.matches&&!inspector.hidden)setInspector(null);
       if (!floatingToc()) tocExpanded = open;
       const change=()=>keepReading(()=>setToc(open));
-      window.ReviewMotion?window.ReviewMotion.panes(change,open?null:toc):change();
+      window.ReviewMotion?window.ReviewMotion.panes(change):change();
     },
     onOpenQuality: () => openReview('quality'),
     onOpenDebate: () => openReview('debate')
