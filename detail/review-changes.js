@@ -4,9 +4,10 @@
   const {esc,icon,btn,pairs,when,states}=window.ReviewDialogs;
   const ui=window.ReadingIcons;
   const types={all:'全部',q:'质量审查',d:'对抗审查'};
+  const symbols={q:ui.ListChecks,d:ui.MessagesSquare};
   const status=entry=>entry.opinion?states[entry.item.state]:(entry.item.undone?'已撤回':'已应用');
   const replacement=item=>item.applied??item.replacement??'';
-  const source=entry=>[entry.item.example?'示例':'',types[entry.kind],entry.version,entry.item.round?'第 '+entry.item.round+' 轮':''].filter(Boolean);
+  const source=entry=>[entry.version,entry.item.round?'第 '+entry.item.round+' 轮':'',entry.item.example?'示例':''].filter(Boolean);
   const date=time=>time?new Date(time).getFullYear()+'/'+when(time):'';
   const stamp=(item,short=false)=>item.time?'<time datetime="'+new Date(item.time).toISOString()+'">'+
     (short?when(item.time):date(item.time))+'</time>':'';
@@ -31,10 +32,14 @@
     const {item:x,kind}=entry;
     const flag=entry.opinion||x.undone?status(entry):entry.archived?'历史版本':entry.moved?'位置已变':'';
     return btn('change:'+i,
-      '<span><strong>'+esc(x.title)+'</strong>'+stamp(x,true)+'</span>'+
-      '<span><span>'+esc(types[kind]+' · '+x.chapter)+'</span>'+
-      (flag?'<small>'+flag+'</small>':'')+'</span>',
-      'change-row');
+      '<span class="change-symbol">'+symbols[kind]+'</span>'+
+      '<span class="change-lines">'+
+        '<span class="change-title"><strong>'+esc(x.title)+'</strong>'+stamp(x,true)+'</span>'+
+        '<span class="change-context"><span class="change-type">'+types[kind]+'</span>'+
+          '<span class="change-chapter">'+esc(x.chapter)+'</span>'+
+          (flag?'<small>'+(x.undone?ui.Undo2:'')+esc(flag)+'</small>':'')+
+        '</span>'+
+      '</span>','change-row','data-review-kind="'+kind+'"');
   }
   function detail(entry,data){
     const {item:x,kind,archived,moved,opinion,round}=entry;
@@ -47,13 +52,14 @@
     else if(opinion&&!current)actions='<small>此意见未写入正文。</small>';
     else {
       actions=btn('jump','定位正文'+ui.ArrowUpRight,'change-jump');
-      if(!opinion)actions+=btn('reverse',x.undone?'重新应用':'撤回修改','au-outline');
+      if(!opinion)actions+=btn('reverse',x.undone?ui.RefreshCw+'重新应用':ui.Undo2+'撤回修改','au-outline');
       else if(canRestore)actions+=btn('restore','恢复处理','au-outline');
     }
-    return '<div class="change-content">'+
+    return '<div class="change-content" data-review-kind="'+kind+'">'+
       '<div class="au-line"><h3>'+esc(x.title)+'</h3><span class="change-status'+(x.undone||opinion?' reverted':'')+'">'+status(entry)+'</span></div>'+
-      '<div class="change-meta">'+source(entry).map(esc).join(' · ')+' '+stamp(x)+'</div>'+
-      '<div class="change-place">'+ui.BookOpen+esc(x.chapter)+updated+'</div>'+
+      '<div class="change-meta"><span class="change-type">'+symbols[kind]+types[kind]+'</span>'+
+        '<span>'+source(entry).map(esc).join(' · ')+'</span>'+stamp(x)+'</div>'+
+      '<div class="change-place">'+ui.BookOpen+'<span>'+esc(x.chapter)+'</span>'+updated+'</div>'+
       compare(entry)+
       (x.reason?'<div class="change-reason"><h4>'+(opinion?'审查意见':'修改原因')+'</h4><p>'+esc(x.reason)+'</p></div>':'')+
       '</div><div class="change-actions">'+actions+'</div>';
@@ -71,8 +77,8 @@
   function mount(root,{data,undoEdit,close,error,clearError,download,submitted,focusOpinion,refresh}){
     let log=data.changeLog(),entries=log.entries,selected=0,kind='all',batch=[],round;
     const keys=Object.keys(types);
-    const filters=keys.map((key,i)=>btn('source:'+i,types[key]+'<span>'+entries.filter(e=>key==='all'||e.kind===key).length+'</span>',
-      'change-tab','aria-pressed="'+(key===kind)+'"')).join('');
+    const filters=keys.map((key,i)=>btn('source:'+i,(symbols[key]||'')+types[key]+'<span>'+entries.filter(e=>key==='all'||e.kind===key).length+'</span>',
+      'change-tab','data-review-kind="'+key+'" aria-pressed="'+(key===kind)+'"')).join('');
     root.innerHTML='<div class="change-bar"><div role="group" aria-label="修改来源">'+filters+'</div>'+
       '<label class="change-search">'+ui.Search+'<input type="search" aria-label="搜索修改记录" placeholder="搜索章节或修改内容"></label>'+
       '<label class="change-filter"><select aria-label="审查轮次"></select>'+icon('down',14)+'</label>'+
@@ -164,6 +170,18 @@
       if(kind==='d')focusOpinion(index);
       else refresh('q');
     }
+    // 在当前筛选结果中连续浏览，焦点与右侧展示的记录保持一致。
+    nav.addEventListener('keydown',event=>{
+      if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!['ArrowUp','ArrowDown','Home','End'].includes(event.key))return;
+      const rows=[...nav.querySelectorAll('.change-row')];
+      const index=rows.indexOf(event.target);
+      if(index===-1)return;
+      event.preventDefault();
+      const next=event.key==='Home'?0:event.key==='End'?rows.length-1:index+(event.key==='ArrowUp'?-1:1);
+      if(!rows[next]||next===index)return;
+      rows[next].focus({preventScroll:true});
+      rows[next].click();
+    });
     search.oninput=filter.onchange=picker.onchange=()=>render(true);
     updateRounds();
     render();
