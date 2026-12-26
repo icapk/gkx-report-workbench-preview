@@ -657,9 +657,14 @@ body .wm-settings .wm-fields input::placeholder { color: var(--wb-muted); }
 body .mat-scroll .mat-empty, body .composer textarea::placeholder { color: var(--wb-muted); }
 body .side-foot .qpanel { padding: 14px; border-radius: 8px; }
 body .side-foot :is(.qopt, .qopt-own) { border-radius: 4px; }
-body .side-foot .qopt[aria-pressed="true"] { background: #eaf2ff; color: #143b83; }
-body .side-foot .qopt[aria-pressed="true"] kbd { color: #fff; background: var(--wb-blue); }
-body .side-foot .qopt-own:focus-within { box-shadow: inset 0 0 0 1px var(--wb-blue); }
+/* Use the graph's black selected key and reserve it for the chosen answer. */
+body .side-foot .qopt[aria-pressed="false"]:hover { background: var(--wb-hover); }
+body .side-foot .qopt[aria-pressed="false"]:hover kbd { color: var(--wb-text); background: var(--wb-line); }
+body .side-foot .qopt[aria-pressed="true"] { color: var(--wb-ink); }
+body .side-foot .qpanel button:focus-visible { outline-color: var(--wb-ink); }
+body .side-foot .qpanel textarea { caret-color: var(--wb-ink); }
+body .side-foot .qpanel textarea::selection { background: var(--wb-line); color: var(--wb-ink); }
+body .side-foot .qopt-own:focus-within { box-shadow: inset 0 0 0 1px var(--wb-ink); }
 body .side-foot .qfoot .btn { border-radius: 4px; }
 body .side-foot .qfoot .btn:disabled { background: var(--wb-fill); color: #6b7686; cursor: not-allowed; }
 body #dockConfirm :is(.qsub, .cf-row .k) { color: var(--wb-muted); }
@@ -683,8 +688,8 @@ body #dockConfirm .cf-row {
 body #dockConfirm .cf-row[hidden] { display: none; }
 body #dockConfirm .cf-row .v { white-space: pre-line; }
 body #dockConfirm .cf-row .ico { flex: none; color: var(--wb-muted); }
-body #dockConfirm .cf-row:is(:hover, :focus-visible):enabled { background: #f0f5ff; outline-offset: -2px; }
-body #dockConfirm .cf-row:is(:hover, :focus-visible):enabled .ico { color: var(--wb-blue); }
+body #dockConfirm .cf-row:is(:hover, :focus-visible):enabled { background: var(--wb-fill); outline-offset: -2px; }
+body #dockConfirm .cf-row:is(:hover, :focus-visible):enabled .ico { color: var(--wb-ink); }
 body #dockConfirm .cf-row:disabled { cursor: default; }
 body #dockConfirm .cf-req-edit { padding: 6px 8px 8px; }
 body .cf-req-edit textarea {
@@ -695,13 +700,14 @@ body .cf-req-edit textarea {
   resize: vertical;
   margin: 6px 0;
   padding: 7px 10px;
-  border: 1px solid var(--wb-blue);
+  border: 1px solid #c9cdd4;
   border-radius: 4px;
   color: var(--wb-ink);
   background: #fff;
   font: inherit;
   outline: none;
 }
+body .cf-req-edit textarea:is(:hover, :focus) { border-color: var(--wb-ink); }
 body .cf-req-edit textarea[aria-invalid="true"] { border-color: var(--wb-red); }
 body .cf-req-edit small { color: var(--wb-red); }
 body .cf-req-edit > div { display: flex; gap: 8px; justify-content: flex-end; }
