@@ -6,7 +6,7 @@
   const types={all:'全部',q:'质量审查',d:'对抗审查'};
   const status=entry=>entry.opinion?states[entry.item.state]:(entry.item.undone?'已撤回':'已应用');
   const replacement=item=>item.applied??item.replacement??'';
-  const source=entry=>[types[entry.kind],entry.version,entry.item.round?'第 '+entry.item.round+' 轮':''].filter(Boolean);
+  const source=entry=>[entry.item.example?'示例':'',types[entry.kind],entry.version,entry.item.round?'第 '+entry.item.round+' 轮':''].filter(Boolean);
   const date=time=>time?new Date(time).getFullYear()+'/'+when(time):'';
   const stamp=(item,short=false)=>item.time?'<time datetime="'+new Date(item.time).toISOString()+'">'+
     (short?when(item.time):date(item.time))+'</time>':'';
@@ -90,7 +90,7 @@
       picker.innerHTML='<option value="">全部轮次</option>'+log.rounds.map((r,i)=>{
         if(kind!=='all'&&r.kind!==kind)return '';
         const version=r.archived?esc(r.version)+' · ':'';
-        return '<option value="'+i+'">'+version+types[r.kind].slice(0,2)+' · 第 '+r.task.round+' 轮</option>';
+        return '<option value="'+i+'">'+version+types[r.kind].slice(0,2)+(r.task.example?'示例':'')+' · 第 '+r.task.round+' 轮</option>';
       }).join('');
       picker.disabled=picker.options.length===1;
     }
@@ -118,7 +118,7 @@
       if(round){
         const {task}=round,accepted=log.entries.filter(x=>x.round===round).length;
         summary.innerHTML='<span>'+esc(round.version)+' · '+date(task.when)+' · '+accepted+' 处修改</span>'+
-          (round.kind==='d'?'<div>'+btn('submitted','送审原文')+btn('save',icon('save')+'下载本轮成果')+'</div>':'');
+          (round.kind==='d'&&!task.example?'<div>'+btn('submitted','送审原文')+btn('save',icon('save')+'下载本轮成果')+'</div>':'');
       }
       const visible=[];
       batch=[];
