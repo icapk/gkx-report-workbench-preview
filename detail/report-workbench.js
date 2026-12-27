@@ -89,7 +89,7 @@
     const versionLabel = document.getElementById('rw-version-label');
     const versions = document.getElementById('rw-review-versions');
     const snapshots = new Map();
-    const versionStorageKey = 'gkx-writing-detail:versions:v1:' + JSON.stringify([sessionId, revision]) + ':versions';
+    const versionPrefix = 'gkx-writing-detail:versions:v1:' + JSON.stringify([sessionId, revision]) + ':';
     const formatVersionTime = value => {
       const d = new Date(value);
       if (!Number.isFinite(d.getTime())) return '';
@@ -109,18 +109,20 @@
         const at = row.date || row.at || (baseTime - (cycleRows.length - 1 - idx) * 12 * 60000);
         snapshots.set(row.version, { ...row, date: at });
       });
+      let current;
       try {
-        const manual = JSON.parse(localStorage.getItem(versionStorageKey) || '[]');
+        current = JSON.parse(localStorage.getItem(versionPrefix + 'currentVersion'));
+        const manual = JSON.parse(localStorage.getItem(versionPrefix + 'versions') || '[]');
         if (Array.isArray(manual)) {
           for (const rec of manual) {
-            if (rec?.name && rec.name !== '原始版本' && rec.html) {
+            if (rec?.name && (rec.name !== '原始版本' || rec.name === current) && typeof rec.html === 'string') {
               snapshots.set(rec.name, { version: rec.name, html: rec.html, date: rec.date || Date.now() });
             }
           }
         }
       } catch {}
       const list = [...snapshots.values()];
-      const activeVer = list.at(-1)?.version || state.version;
+      const activeVer = snapshots.has(current) ? current : list.at(-1)?.version || state.version;
       const renamed = versionLabel.textContent && versionLabel.textContent !== activeVer;
       versionLabel.textContent = activeVer;
       if (renamed) window.ReviewMotion?.appear(versionLabel, 260);
@@ -143,6 +145,7 @@
       }
     }
     showRevisionList(cycle.get());
+    window.addEventListener('gkx-version-changed', () => showRevisionList(cycle.get()));
     function previewRevision(row) {
       if (!row) return;
       const dialog = document.createElement('dialog');
@@ -175,7 +178,6 @@
         return;
       }
       window.reportActions?.run(act, document.getElementById('rw-version-trigger'));
-      if (act === 'new-version') showRevisionList(cycle.get());
     });
     exportMenu?.addEventListener('click', async event => {
       const btn = event.target.closest('[data-export-action]');
