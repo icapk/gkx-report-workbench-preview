@@ -346,9 +346,8 @@ dialog.au-modal .change-bar input[type=search] {
 .change-title strong { color:var(--ink); font-size:14px; font-weight:500; }
 .change-title time,.change-context { font-size:12px; line-height:18px; color:var(--sub); }
 .change-title time { flex:none; font-variant-numeric:tabular-nums; }
-.change-type { color:var(--secondary); display:inline-flex; align-items:center; flex:none; gap:5px; }
-.change-type svg { width:15px; height:15px; }
-.change-type::after { content:""; width:1px; height:10px; background:#d6d9df; margin-left:4px; }
+.change-type { color:var(--secondary); display:inline-flex; align-items:center; flex:none; gap:9px; }
+.change-type::after { content:""; width:1px; height:10px; background:#d6d9df; }
 .change-context small { flex:none; margin-left:auto; }
 .au-changes .change-row:hover:enabled { background:#f7f8fa; }
 .au-changes .change-row[aria-current=true],.au-changes .change-row[aria-current=true]:hover:enabled { background:#f2f3f5; }
