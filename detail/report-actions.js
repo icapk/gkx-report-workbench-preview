@@ -2,7 +2,7 @@
   'use strict';
   const libraryBase = new URL('vendor/', document.currentScript?.src || location.href);
   const libraries = new Map();
-  let editor, title, sources, changed, storagePrefix, original, dialog, body, footer, menu;
+  let editor, title, sources, draftEntries, storagePrefix, original, dialog, body, footer, menu;
   let lastInvoker, messageBox, messageTimer, sessionId, revision, created;
   const node = (tag, cls, value) => {
     const el = document.createElement(tag);
@@ -186,17 +186,66 @@
     return box;
   }
   function timeLabel(value) { const date=new Date(value); return value && !isNaN(date) ? date.toLocaleString('zh-CN',{hour12:false}) : '未记录'; }
-  function versions() { return read('versions', [{name:'原始版本', date:created, html:original}]); }
-  function saveVersion() {
-    const history = versions(); const name = 'v1.' + history.length;
-    history.push({name,date:new Date().toISOString(),html:editor.innerHTML});
-    write('versions',history); write('currentVersion',name); notify('已创建版本 ' + name);
+  function versions() {
+    const saved = localStorage.getItem(storagePrefix + 'versions');
+    return saved === null ? [{name:'原始版本', date:created, html:original}] : JSON.parse(saved);
+  }
+  // 版本和草稿分开存储。任一步写入失败时，撤回本次已写入的记录。
+  function persistVersion(entries) {
+    const previous = [];
+    try {
+      for (const [key, value] of entries) {
+        const old = localStorage.getItem(key);
+        localStorage.setItem(key, value);
+        previous.push([key, old]);
+      }
+    } catch (error) {
+      for (const [key, old] of previous.reverse()) {
+        if (old === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, old);
+      }
+      throw error;
+    }
+  }
+  function saveVersion(target) {
+    const history = versions();
+    const name = 'v1.' + history.length;
+    const restored = target && sanitiseHTML(target.html);
+    history.push({name, date:new Date().toISOString(), html:editor.innerHTML});
+    const entries = [
+      [storagePrefix + 'versions', JSON.stringify(history)],
+      [storagePrefix + 'currentVersion', JSON.stringify(target?.name ?? name)]
+    ];
+    if (target) entries.push(...draftEntries(restored));
+    persistVersion(entries);
+
+    if (target) editor.innerHTML = restored;
+    window.dispatchEvent(new Event('gkx-version-changed'));
+    if (target) {
+      editor.dispatchEvent(new CustomEvent('input', {bubbles:true, detail:{draftSaved:true}}));
+      dismiss();
+      notify('当前正文已保存为 ' + name + '，已恢复至 ' + target.name, 'success');
+    } else {
+      notify('已创建版本 ' + name);
+    }
+  }
+  function confirmRestore(record) {
+    modal('恢复版本', {onCancel:listVersions});
+    const message = node('p', '', '当前正文将保存为新版本，随后恢复至 ' + record.name + '。你可以随时在版本管理中找回当前内容');
+    message.id = 'ra-restore-message';
+    dialog.setAttribute('aria-describedby', message.id);
+    body.append(message);
+    footer.append(button('取消', listVersions), button('保存并恢复', () => {
+      try { saveVersion(record); }
+      catch { notify('保存并恢复失败，请检查浏览器存储空间后重试。', 'error'); }
+    }, 'ra-primary'));
   }
   function listVersions() {
+    const history = versions();
     modal('版本管理');
     body.append(node('p','ra-hint','查看本轮报告的历史保存记录，支持预览或恢复到指定版本。'),node('h3','ra-section-label','版本记录'));
     const current = read('currentVersion','原始版本');
-    for (const record of versions().reverse()) {
+    for (const record of history.reverse()) {
       const isCurrent = record.name === current;
       const row = node('div','ra-version-row'), info = node('div');
       const heading = node('div','ra-ver-title');
@@ -205,16 +254,7 @@
       const actions = node('div','ra-row-actions'); actions.append(button('预览',() => {
         modal('版本预览 · ' + record.name,{wide:true}); body.append(preview(record.html)); footer.append(button('返回版本管理',listVersions));
       },'ra-link'));
-      const restore = button('恢复',()=> {
-        modal('恢复版本'); body.append(node('p','','将当前报告正文恢复为「' + record.name + '」的内容。'));
-        footer.append(button('取消',listVersions),button('确认恢复',() => {
-          try {
-            const restored = sanitiseHTML(record.html);
-            write('currentVersion',record.name); editor.innerHTML = restored;
-            editor.dispatchEvent(new Event('input',{bubbles:true})); dismiss(); notify('已恢复至' + record.name);
-          } catch { notify('恢复失败，请检查浏览器存储空间后重试。'); }
-        },'ra-primary'));
-      },'ra-link');
+      const restore = button('恢复', () => confirmRestore(record), 'ra-link');
       restore.disabled = isCurrent;
       actions.append(restore);
       row.append(info, actions); body.append(row);
@@ -553,12 +593,12 @@
     } catch(e){notify(e.name==='QuotaExceededError'?'浏览器存储空间不足，请释放空间后重试。':e.message||'操作未完成，请重试。');}
   }
   function init(options) {
-    editor=options.editor;title=options.title;sources=options.sources||[]; changed=options.onChange;
+    editor=options.editor;title=options.title;sources=options.sources||[];draftEntries=options.draftEntries;
     sessionId=options.sessionId;revision=options.revision;created=options.date;
     storagePrefix='gkx-writing-detail:versions:v1:'+JSON.stringify([sessionId,revision])+':';original=editor.innerHTML;
     if(!read('baseline',null)){try{write('baseline',original);}catch{}}
     else original=read('baseline',original);
-    editor.addEventListener('input',e=>changed?.(e));
+    editor.addEventListener('input',options.onChange);
     document.addEventListener('pointerdown',e=>{
       if(menu&&!menu.contains(e.target)&&!lastInvoker?.contains(e.target))removeMenu();
     });

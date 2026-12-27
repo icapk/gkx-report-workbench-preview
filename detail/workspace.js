@@ -353,10 +353,16 @@
     });
     syncReadingTitle();
   });
-  function saveDraft() {
+  function draftEntries(html) {
+    return [[draftVersionKey, delivered.version], [draftKey, html]];
+  }
+  function saveDraft(event) {
     try {
-      localStorage.setItem(draftKey,window.reportActions.safeHTML(editor.innerHTML));
-      localStorage.setItem(draftVersionKey,delivered.version);
+      if (!event.detail?.draftSaved) {
+        for (const [key, value] of draftEntries(window.reportActions.safeHTML(editor.innerHTML))) {
+          localStorage.setItem(key, value);
+        }
+      }
       window.ReportFeedback.saved(true);
     } catch { window.ReportFeedback.saved(false); }
     renderToc();
@@ -365,7 +371,7 @@
     if(typeof source!=='string')return source;
     return report.sourceDetails?.find(item=>item?.title===source) || source;
   });
-  window.reportActions.init({editor,sessionId,revision,title:report.title,date:report.date,sources:entries,onChange:saveDraft});
+  window.reportActions.init({editor,sessionId,revision,title:report.title,date:report.date,sources:entries,draftEntries,onChange:saveDraft});
   let exampleParagraph;
   try {
     const draft = localStorage.getItem(draftKey), safe = window.reportActions.safeHTML;
