@@ -4,7 +4,6 @@
   const {esc,icon,btn,when,states}=window.ReviewDialogs;
   const ui=window.ReadingIcons;
   const types={all:'全部',q:'质量审查',d:'对抗审查'};
-  const symbols={q:ui.ListChecks,d:ui.MessagesSquare};
   const status=entry=>entry.opinion?states[entry.item.state]:(entry.item.undone?'已撤回':'已应用');
   const replacement=item=>item.applied??item.replacement??'';
   const source=entry=>[entry.version,entry.item.round?'第 '+entry.item.round+' 轮':'',entry.item.example?'示例':''].filter(Boolean);
@@ -35,7 +34,7 @@
       '<span class="change-lines">'+
         '<span class="change-title"><strong>'+esc(x.title)+'</strong>'+stamp(x,true)+'</span>'+
         '<span class="change-context">'+
-          (showSource?'<span class="change-type">'+symbols[kind]+types[kind]+'</span>':'')+
+          (showSource?'<span class="change-type">'+types[kind]+'</span>':'')+
           '<span class="change-chapter">'+esc(x.chapter)+'</span>'+
           (flag?'<small>'+esc(flag)+'</small>':'')+
         '</span>'+
