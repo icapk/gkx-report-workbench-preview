@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../detail/quality-network.css?v=45f69ccfc432">
   <link rel="stylesheet" href="view.css?v=5983a8ad56e3">
   <link rel="stylesheet" href="../assets/generation-queue.css?v=db5e5d6d1181">
+  <script type="module" src="../assets/empty-state.js?v=87380674ec00"></script>
   <script defer src="../assets/generation-queue.js?v=37ca6d46f34a"></script>
   <link rel="stylesheet" href="../assets/writing-recommendations.css?v=4e64c63a347f">
   <script defer src="../assets/writing-recommendations.js?v=76e3a4dad98b"></script>
@@ -17,9 +18,9 @@
   <script defer src="network.js?v=75e868b2c022"></script>
   <script defer src="engine.js?v=5b7a1acab7a2"></script>
   <script defer src="../detail/quality-review-data.js?v=c05e249dadbf"></script>
-  <script defer src="../detail/vendor/arco-review.js?v=4a5489ef0526"></script>
-  <script defer src="view.js?v=017a23a8f683"></script>
-  <link rel="stylesheet" href="../assets/workbench-ui.css?v=da288a105399">
+  <script defer src="../detail/vendor/arco-review.js?v=5e5dcd809e93"></script>
+  <script defer src="view.js?v=ec43681c65fa"></script>
+  <link rel="stylesheet" href="../assets/workbench-ui.css?v=3e807e1658f2">
   <script defer src="../assets/workbench-ui.js?v=87fc563fef12"></script>
 </head>
 <body>
@@ -71,7 +72,7 @@
     <div class="mat-scroll" id="matScroll" role="tabpanel" tabindex="0" aria-label="可用材料清单">
       <section id="sourceRecord" class="qr-inspect" hidden></section>
       <p class="mat-flow" id="matFlow" hidden aria-label="材料到报告的过程"><b class="num" id="mfSrc">0</b> 份材料<i>→</i><b class="num" id="mfData">0</b> 条数据<i>→</i><b class="num" id="mfCite">0</b> 处引用<i>→</i><b class="num" id="mfCh">0</b> 章</p>
-      <p class="mat-empty" id="matEmpty">图谱里收集到的材料，会归集到这里</p>
+      <wb-empty id="matEmpty" pose="listen" size="compact" heading="暂无可用材料" note="图谱收集到的材料会自动归集到这里。"></wb-empty>
       <ol class="mat-list" id="matList"></ol>
     </div>
     <button type="button" class="tobottom" id="toBottom" title="回到底部" aria-label="回到底部" hidden></button>

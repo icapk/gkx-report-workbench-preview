@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const library = () => import('../assets/knowledge-library.js?v=aa104a6d4ff7');
+  const library = () => import('../assets/knowledge-library.js?v=ab10122d9734');
 
   async function knowledgeGroups() {
     const [kb,scope] = await Promise.all([library(),import('../assets/knowledge-scope.js?v=a0b0a5076cda')]);

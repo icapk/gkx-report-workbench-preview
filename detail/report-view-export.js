@@ -1,3 +1,5 @@
+import {illustration,motion,watchRobot} from '../assets/state-illustrations.js?v=53d33e258b5d';
+
 // HTML 网页以生成时的正文为准。沙箱内由工作台绑定交互，离线文件内嵌同一份交互逻辑。
 (() => {
   'use strict';
@@ -300,8 +302,14 @@
       if(lead)card.append(element('span','summary',firstSentence(lead.text)));
       grid.append(card);
     }
-    const empty=element('div','empty','未找到相关章节');
-    const clear=element('button','','清空搜索');
+    const empty=element('div','empty');
+    const art=element('div','empty-art');
+    art.setAttribute('aria-hidden','true');
+    art.innerHTML=illustration('seek');
+    const heading=element('strong','','未找到相关章节');
+    heading.setAttribute('role','status');
+    empty.append(art,heading);
+    const clear=element('button','','清除搜索');
     clear.type='button';
     empty.append(clear);empty.hidden=true;
     area.append(grid,empty);
@@ -373,14 +381,14 @@
     if(!preview) {
       const script=doc.createElement('script');
       script.setAttribute('nonce',nonce);
-      script.textContent='('+mount.toString()+')(document);';
+      script.textContent='('+mount.toString()+')(document,'+watchRobot.toString()+');';
       doc.body.append(script);
     }
     return '<!doctype html>\n'+doc.documentElement.outerHTML;
   }
 
   // 本函数没有外部依赖，可直接嵌入离线文件。报告内容始终作为 DOM 文本或节点处理。
-  function mount(doc) {
+  function mount(doc,watch) {
     const find = selector => doc.querySelector(selector);
     const all = selector => [...doc.querySelectorAll(selector)];
     const library=all('.library > article');
@@ -388,6 +396,7 @@
     const prev=find('.prev'), next=find('.next'), back=find('.back');
     const item=find('dialog.item'), locate=find('.locate');
     const search=find('.search input'), empty=find('.empty'), cards=all('.chapter');
+    if(empty?.querySelector('.empty-art'))watch(empty,empty.querySelector('.empty-art'));
     const texts=library.map(a=>(a.dataset.title+' '+a.textContent).toLowerCase());
     let current=0, selected;
     function openChapter(index,ref) {
@@ -545,8 +554,13 @@ h1{font-size:clamp(29px,3.15vw,43px);line-height:1.28;letter-spacing:-.025em;mar
 .search{display:flex;align-items:center;gap:8px;width:min(245px,42%);background:#fff;border:1px solid #d0ddef;border-radius:8px;padding:5px 10px;color:var(--soft)}
 .search:focus-within{outline:2px solid #729fe6;outline-offset:1px}
 .search input{width:100%;outline:none;border:none;background:none;padding:0;min-width:0;color:var(--ink)}
-.empty{padding:28px 10px;background:#fff;text-align:center;border-radius:10px}
-.empty button{margin-left:12px;color:var(--blue)}
+${motion}
+.empty{padding:16px 12px 24px;text-align:center}
+.empty-art{width:104px;margin:0 auto 6px;pointer-events:none}
+.empty-art svg{width:100%;height:auto}
+.empty strong{display:block}
+.empty button{margin-top:10px;background:white;border:1px solid var(--edge);border-radius:5px;font-size:13px;padding:4px 12px}
+.empty button:hover{border-color:var(--soft)}
 .references ol{margin:0;padding-left:24px}
 .references li{padding:6px 0;scroll-margin-top:25px}
 .references li::marker{color:#3562ac}
@@ -596,5 +610,5 @@ dialog footer{background:white;border:0;border-top:1px solid var(--edge);justify
 @media(max-width:670px){:root{--pad:18px}.illustration{display:none}.intro{width:100%}.chapters{grid-template-columns:1fr}.decision-grid{grid-template-columns:1fr}.shelf{gap:5px;padding-inline:9px}.slip{padding-inline:7px}.slip strong{font-size:13px}.hint,.total{font-size:12px}.section-head{gap:8px}.section-head h2{font-size:18px}.dialog-head{padding:14px;gap:8px}.dialog-head button{padding:5px 8px}.dialog-head h2{font-size:18px}}
 @media print{body,:root{background:#fff}main{padding:0}.cover{background:white;border:none}.illustration,.decisions,.shelves,.chapter-index,dialog[open]{display:none}.library{display:block!important}.library article::before{content:attr(data-title);display:block;font-size:20px;font-weight:600;margin-block:20px 8px}h3,tr{break-inside:avoid}p{margin-bottom:8px}}
 `;
-  window.ReportViewExport={prepare, html:makePage, mount};
+  window.ReportViewExport={prepare, html:makePage, mount:doc=>mount(doc,watchRobot)};
 })();

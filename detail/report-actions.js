@@ -197,14 +197,15 @@
     body.append(node('p','ra-hint','查看本轮报告的历史保存记录，支持预览或恢复到指定版本。'),node('h3','ra-section-label','版本记录'));
     const current = read('currentVersion','原始版本');
     for (const record of versions().reverse()) {
+      const isCurrent = record.name === current;
       const row = node('div','ra-version-row'), info = node('div');
       const heading = node('div','ra-ver-title');
-      heading.append(node('b','',record.name),node('span',record.name === current ? 'ra-current' : 'ra-past',record.name === current ? '当前' : '历史'));
+      heading.append(node('b','',record.name),node('span',isCurrent ? 'ra-current' : 'ra-past',isCurrent ? '当前' : '历史'));
       info.append(heading,node('small','','更新时间 ' + timeLabel(record.date)));
       const actions = node('div','ra-row-actions'); actions.append(button('预览',() => {
         modal('版本预览 · ' + record.name,{wide:true}); body.append(preview(record.html)); footer.append(button('返回版本管理',listVersions));
       },'ra-link'));
-      actions.append(button('恢复',()=> {
+      const restore = button('恢复',()=> {
         modal('恢复版本'); body.append(node('p','','将当前报告正文恢复为「' + record.name + '」的内容。'));
         footer.append(button('取消',listVersions),button('确认恢复',() => {
           try {
@@ -213,7 +214,9 @@
             editor.dispatchEvent(new Event('input',{bubbles:true})); dismiss(); notify('已恢复至' + record.name);
           } catch { notify('恢复失败，请检查浏览器存储空间后重试。'); }
         },'ra-primary'));
-      },'ra-link'));
+      },'ra-link');
+      restore.disabled = isCurrent;
+      actions.append(restore);
       row.append(info, actions); body.append(row);
     }
   }
@@ -247,9 +250,25 @@
   }
   async function knowledge(draft={name:title.slice(0,80),query:'',selected:''}) {
     const host=modal('保存至知识库'); dialog.classList.add('ra-kb-dialog');
-    body.append(node('p','ra-hint','正在读取知识库…'));
-    const kb=await import('../assets/knowledge-library.js?v=aa104a6d4ff7');
-    const catalog=await kb.listCollections();
+    const placeholder=node('wb-skeleton');
+    placeholder.setAttribute('layout','rows');
+    placeholder.setAttribute('role','status');
+    placeholder.setAttribute('aria-label','正在读取知识库');
+    body.append(placeholder);
+    let kb,catalog;
+    try {
+      kb=await import('../assets/knowledge-library.js?v=ab10122d9734');
+      catalog=await kb.listCollections();
+    } catch {
+      if(!host.isConnected)return;
+      const error=node('wb-empty');
+      error.setAttribute('size','compact');
+      error.setAttribute('pose','cut');
+      error.setAttribute('heading','暂时无法读取知识库');
+      error.append(button('重新加载',()=>knowledge(draft),''));
+      body.replaceChildren(error);
+      return;
+    }
     if(!host.isConnected) return;
     body.replaceChildren();
     const label=node('label','ra-label ra-required','报告名称'); label.htmlFor='ra-kb-report';
@@ -295,7 +314,16 @@
     function renderOptions() {
       list.replaceChildren();
       const matches=catalog.filter(lib=>lib.name.toLocaleLowerCase().includes(draft.query.trim().toLocaleLowerCase()));
-      if(!matches.length) list.append(node('div','ra-kb-empty',catalog.length?'未找到匹配的知识库':'暂无知识库，可先新建知识库。'));
+      if(!matches.length){
+        const empty=node('wb-empty');
+        empty.setAttribute('pose',catalog.length?'seek':'listen');
+        empty.setAttribute('size','rail');
+        empty.setAttribute('heading',catalog.length?'未找到匹配的知识库':'暂无可用知识库');
+        if(catalog.length)empty.append(button('清除搜索',()=>{
+          query.value=draft.query='';renderOptions();updateForm();query.focus();
+        },''));
+        list.append(empty);
+      }
       for(const lib of matches) {
         const copies=lib.files;
         const updated=copies.reduce((date,copy)=>Math.max(date,copy.added||0),lib.created);
@@ -331,7 +359,7 @@
       const value=name.value.trim(); if(!value || creating) return;
       creating=true; create.disabled=true;
       try {
-        const kb=await import('../assets/knowledge-library.js?v=aa104a6d4ff7');
+        const kb=await import('../assets/knowledge-library.js?v=ab10122d9734');
         const catalog=await kb.listCollections();
         if(catalog.some(lib=>lib.name.toLocaleLowerCase()===value.toLocaleLowerCase())) { error.textContent='该知识库名称已存在';name.focus();return; }
         const id=crypto.randomUUID();await kb.persist({id,version:0,created:Date.now(),name:value,summary:note.value.trim(),files:[]});
@@ -343,9 +371,9 @@
     body.append(nameLabel,name,noteLabel,note,error);footer.append(button('取消',back),create);name.focus();
   }
   async function knowledgeList() {
-    const host=modal('已保存的报告'),kb=await import('../assets/knowledge-library.js?v=aa104a6d4ff7');
+    const host=modal('已保存的报告'),kb=await import('../assets/knowledge-library.js?v=ab10122d9734');
     const records=savedCopies(await kb.listCollections());if(!host.isConnected)return;
-    if(!records.length)body.append(node('p','ra-hint','此会话暂无已保存的副本。'));
+    if(!records.length)body.innerHTML='<wb-empty size="compact" pose="nap" heading="此会话暂无已保存的副本"></wb-empty>';
     for (const {lib,file} of records) {
       const row=node('div','ra-version-row'),info=node('div');info.append(node('b','',file.reportTitle),node('small','',lib+' · '+timeLabel(file.added)));
       const group=node('div','ra-row-actions');

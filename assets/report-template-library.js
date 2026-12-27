@@ -105,14 +105,6 @@ export function createTemplateLibrary(React, LibrarySelect) {
         status==='review'?h(React.Fragment,null,'待确认',h(Divider),'确认后可使用'):status==='failed'?'解析失败':item.file?.name));
   }
 
-  function EmptyFavorites({onOfficial}) {
-    return h('div',{className:'rt-mine-empty rtl-empty-favorites'},
-      h('span',null,h(Star)),
-      h('b',null,'还没有收藏的模板'),
-      h('div',null,'在模板卡片右上角点星标即可收藏，收藏后会出现在这里'),
-      h('div',null,'可以先去 ',btn('官方模板',{onClick:onOfficial}),' 看看'));
-  }
-
   return function TemplateLibrary({model,onApply,onCancel,onUpload,onPreview,onEditor,onProgress,onRemove,notify}) {
     const [tab,setTab]=React.useState('mine'),[category,setCategory]=React.useState('全部');
     const [source,setSource]=React.useState('全部');
@@ -122,7 +114,7 @@ export function createTemplateLibrary(React, LibrarySelect) {
     const mine=tab==='mine',favorites=tab==='favorites',order=orders[tab],needle=query.trim().toLocaleLowerCase();
     const custom=model.templates.filter(t=>!t.official),saved=model.templates.filter(t=>t.fav);
     const counts={mine:custom.length,official:model.templates.length-custom.length,favorites:saved.length};
-    const empty=favorites && saved.length===0;
+    const empty=favorites && saved.length===0 && !needle;
     const filters=favorites?['全部','我的','官方']:['全部',...TEMPLATE_CATEGORIES];
     const sortOptions=favorites?[{value:'favoritedAt',label:'收藏时间'}]:
       [{value:'default',label:mine?'上传时间':'默认'},{value:'favorite',label:'收藏优先'}];
@@ -132,6 +124,35 @@ export function createTemplateLibrary(React, LibrarySelect) {
       if (favorites) return source==='全部' || item.official===(source==='官方');
       return mine ? !item.official : item.official && (category==='全部'||item.cat===category);
     }),order);
+    function viewTemplates(key){
+      setCategory('全部');setSource('全部');changeTab(key);
+      tabRefs.current[key]?.focus();
+    }
+    function noTemplates(){
+      if (needle) {
+        const matching=model.templates.filter(item=>item.name.toLocaleLowerCase().includes(needle));
+        const target=favorites&&matching.some(t=>t.fav)?'favorites':matching.some(t=>t.official)?'official':'mine';
+        const count=matching.filter(item=>target==='favorites'?item.fav:item.official===(target==='official')).length;
+        return h('wb-empty',{pose:'seek',heading:count?'当前范围内没有匹配的模板':'没有找到与「'+query.trim()+'」相关的模板',
+          note:count?'「'+tabs[target]+'」中有 '+count+' 个匹配的模板。':'试试模板名称中的其他关键词。'},
+          count>0&&btn('查看'+tabs[target],{'data-primary':'',onClick:()=>viewTemplates(target)}),
+          btn('清除搜索',{'data-link':count?'':undefined,onClick:clearSearch}));
+      }
+      if (empty) return h('wb-empty',{pose:'star',heading:'还没有收藏的模板',
+        note:'点击模板卡片右上角的星标，收藏的模板会出现在这里。'},
+        btn('查看官方模板',{'data-primary':'',onClick:()=>viewTemplates('official')}));
+      if (mine) {
+        const {onClick,...drop}=uploadProps;
+        return h('div',{className:'rtl-empty-upload','data-over':drag,...drop},
+          h('wb-empty',{pose:'listen',heading:drag?'松开即可上传':'还没有自己的模板',
+            note:'上传或拖入 Word、Markdown、JSON 或 TXT 文件，单个不超过 50 MB。'},
+            btn('上传模板',{'data-primary':'',onClick}),btn('查看官方模板',{'data-link':'',onClick:()=>viewTemplates('official')})));
+      }
+      const hasOthers=counts[tab]>0;
+      return h('wb-empty',{pose:favorites?'star':hasOthers?'sift':'listen',
+        heading:favorites?(source==='我的'?'还没有收藏自己的模板':'还没有收藏官方模板'):'该分类暂无模板'},
+        hasOthers?btn('清除筛选',{onClick:()=>viewTemplates(tab)}):btn('查看我的模板',{onClick:()=>viewTemplates('mine')}));
+    }
     const selectedItems=(favorites?saved:custom).filter(t=>selected.includes(t.id));
 
     async function unfavorite(items,batch=false) {
@@ -164,7 +185,10 @@ export function createTemplateLibrary(React, LibrarySelect) {
       }
     }
     function changeTab(key){setTab(key);setSelected([]);setDrag(false);}
-    function clearSearch(){setQuery('');search.current?.focus();}
+    function clearSearch(){
+      setQuery('');
+      (favorites&&!saved.length?tabRefs.current.favorites:search.current)?.focus();
+    }
     function toggle(id){setSelected(ids=>ids.includes(id)?ids.filter(i=>i!==id):[...ids,id]);}
     const uploadProps={onClick:()=>onUpload(),onDragOver:e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();e.dataTransfer.dropEffect='copy';setDrag(true);}},
       onDragLeave:e=>{if(!e.currentTarget.contains(e.relatedTarget))setDrag(false);},
@@ -174,16 +198,14 @@ export function createTemplateLibrary(React, LibrarySelect) {
     };
     return h('section',{className:'rtl-library lib-panel','aria-label':'模板库'},
       h('header',{className:'rtl-heading'},h('h2',{tabIndex:-1,className:'rt-library-heading'},'模板库')),
-      h('div',{className:'rtl-tabs',role:'tablist','aria-label':'模板来源'},tabKeys.map(key=>btn(tabs[key]+'·'+counts[key],
+      h('div',{className:'rtl-tabs',role:'tablist','aria-label':'模板来源'},tabKeys.map(key=>btn(tabs[key]+(model.loaded?'·'+counts[key]:''),
         {role:'tab',id:'rtl-tab-'+key,'aria-controls':'rtl-results','aria-selected':tab===key,key,ref:el=>tabRefs.current[key]=el,tabIndex:tab===key?0:-1,
           onClick:()=>changeTab(key),onKeyDown:e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();
             const offset=e.key==='ArrowRight'?1:-1;
             const next=e.key==='Home'?tabKeys[0]:e.key==='End'?tabKeys.at(-1):tabKeys[(tabKeys.indexOf(tab)+offset+tabKeys.length)%tabKeys.length];
             changeTab(next);tabRefs.current[next].focus();}}))),
       h('div',{id:'rtl-results',role:'tabpanel','aria-labelledby':'rtl-tab-'+tab,className:'rtl-results'},
-        empty?h(EmptyFavorites,{onOfficial:()=>{
-          setQuery('');setCategory('全部');changeTab('official');tabRefs.current.official.focus();
-        }}):h('div',{className:'rtl-toolbar'},!mine&&
+        !empty&&h('div',{className:'rtl-toolbar'},!mine&&
           h('div',{className:'rtl-categories',role:'group','aria-label':favorites?'收藏来源':'官方模板分类'},filters.map(cat=>
             btn(cat,{key:cat,'aria-pressed':(favorites?source:category)===cat,onClick:()=>favorites?setSource(cat):setCategory(cat)}))),
           h('div',{className:'rtl-filter library-filter-controls',role:'group','aria-label':'模板筛选'},
@@ -193,15 +215,16 @@ export function createTemplateLibrary(React, LibrarySelect) {
             h('div',{className:'rtl-search'},
               h('input',{className:'lib-field',type:'search',ref:search,value:query,placeholder:'搜索模板名称','aria-label':'搜索模板',onChange:e=>setQuery(e.target.value)}),
               query&&btn('×',{'aria-label':'清除搜索',onClick:clearSearch})))),
-        !empty&&h('div',{className:'rtl-grid',ref:grid,key:tab,'data-selecting':selectedItems.length>0},
+        model.loadError&&h('wb-empty',{pose:'cut',size:model.loaded?'inline':undefined,
+          heading:model.loaded?'刷新失败，保留上次加载的模板。':'模板列表加载失败'},
+          btn('重新加载',{onClick:model.retry})),
+        !model.loaded?!model.loadError&&h('div',{className:'rtl-grid',role:'status','aria-label':'正在加载模板'},h('wb-skeleton',{layout:'templates'})):
+          !list.length?noTemplates():h('div',{className:'rtl-grid',ref:grid,key:tab,'data-selecting':selectedItems.length>0},
           mine&&btn(h(UploadPrompt,{dragging:drag,compact:true}),
             {className:'rtl-upload-card','aria-label':'上传模板','data-over':drag,...uploadProps}),
           list.map(item=>h(Card,{key:item.id,item,model,onApply,onCancel,onEditor,onProgress,onPreview,onDelete:setDeleting,checked:selected.includes(item.id),setChecked:toggle,selecting:selectedItems.length>0,
             favorites,showMine:favorites&&source!=='我的',category:favorites?'全部':category,query:needle,
-            onFavorite:favorites?item=>unfavorite([item]):model.favorite})),
-          list.length===0&&(!mine || (needle && custom.length>0))&&h('div',{className:'rtl-empty'},needle?h(React.Fragment,null,h('b',null,'没有找到“'+query.trim()+'”相关的模板'),
-            h('p',null,'换个关键词，或 ',btn('清除搜索',{onClick:clearSearch}))):
-            h('b',null,'该分类暂无模板')))),
+            onFavorite:favorites?item=>unfavorite([item]):model.favorite})))),
       (mine||favorites)&&selectedItems.length>0&&h('div',{className:'rtl-batch',role:'group','aria-label':'批量操作'},h('span',{className:'rtl-batch-label'},h('span',{'aria-hidden':true},'✓'),h('span',null,'已选 ',h('b',null,selectedItems.length),' 个模板')),
         btn('取消选择',{className:'lib-btn',onClick:()=>setSelected([])}),
         favorites?btn(h(Star,{filled:true}),{className:'lib-btn rtl-unfavorite',onClick:()=>unfavorite(selectedItems,true)},'取消收藏'):

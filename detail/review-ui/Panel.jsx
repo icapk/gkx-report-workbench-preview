@@ -14,6 +14,11 @@ import MaterialDialog from './MaterialDialog.jsx';
 const {rules, tabs} = window.GkxQR2Data;
 const statusOptions=[{label:'全部状态',value:'all'},{label:'未解决',value:'open'},{label:'已解决',value:'resolved'}];
 const ruleOptions=[{label:'全部规则',value:'all'},...rules.map(([value,label])=>({value,label}))];
+const changeStates=[
+  {value:'all',label:'全部状态'},
+  {value:'active',label:'已应用'},
+  {value:'undone',label:'已撤回'}
+];
 
 function DownloadMenu({model, ops, run, busy}) {
   const [open,setOpen]=useState(false);
@@ -145,7 +150,11 @@ function Issues({model,ops,filter,setFilter,rule,setRule,supplement}) {
     {rows.length ? <div className="qa-issues">
       {rows.map((item,index)=><Issue key={item.id} {...{s,item,ops,supplement}} initialOpen={index===0&&filter!=='all'}
         current={current===item.id} onLocate={setCurrent}/>)}
-    </div> : <p className="qa-empty">暂无符合条件的问题。</p>}
+    </div> : issues.length ?
+      <wb-empty pose="sift" size="compact" heading="没有符合筛选条件的问题">
+        <button type="button" onClick={()=>{setFilter('all');setRule('all');}}>清除筛选</button>
+      </wb-empty> :
+      <wb-empty pose="listen" size="compact" heading="本轮暂无审查问题"/>}
   </>;
 }
 
@@ -178,7 +187,7 @@ function History({model,ops,run,busy}) {
               onClick={()=>run('zip'+id,()=>ops.archive(s,task,row))}>下载稿件及附件（ZIP）</Button>
           </div>
         </Timeline.Item>;
-      })}</Timeline> : <p className="qa-empty">初审完成后可查看本轮记录。</p>}
+      })}</Timeline> : <wb-empty pose="nap" size="rail" heading="暂无审查记录" note="初审完成后可查看本轮记录。"/>}
     </section>)}
   </div>;
 }
@@ -242,6 +251,31 @@ function WritingReview({review,cycle,openReport,inspect,card,hud,expanded,toggle
 
 window.GkxQualityUI = {
   reviewChecks,
+  mountChangeFilters(host,onChange) {
+    host.classList.add('qa-arco');
+    const root=createRoot(host), picker=React.createRef();
+    // The native dialog is in the top layer. Keep the popups and Escape handling inside it.
+    const props={
+      getPopupContainer:()=>host,
+      onKeyDown(event) {
+        if(event.key==='Escape'&&event.currentTarget.getAttribute('aria-expanded')==='true')event.preventDefault();
+      }
+    };
+    return {
+      render(rounds,round,status) {
+        root.render(<>
+          <Select {...props} ref={picker} className="change-round" aria-label="审查轮次"
+            options={rounds} disabled={rounds.length===1} value={round}
+            triggerProps={{autoAlignPopupWidth:false,autoAlignPopupMinWidth:true}}
+            onChange={next=>onChange(next,status)}/>
+          <Select {...props} className="change-state" aria-label="修改状态"
+            options={changeStates} value={status} onChange={next=>onChange(round,next)}/>
+        </>);
+      },
+      focusRound(){picker.current?.focus();},
+      unmount(){root.unmount();}
+    };
+  },
   mountConfirmedOutline(host,outline,initialOpen,onToggle) {
     const root=createRoot(host);
     root.render(<ConfirmedOutline outline={outline} initialOpen={initialOpen} onToggle={onToggle}/>);

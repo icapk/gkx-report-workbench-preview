@@ -220,7 +220,7 @@ export function createAgentVisualizationPane(React, ReactDOM) {
     if (!slot) return null;
 
     // 会话编号放在 # 后面：每个会话取的都是同一个网址，先取好的那份才用得上
-    const url = new URL('../agent-visualization/index.html?v=9c35638cda00', import.meta.url);
+    const url = new URL('../agent-visualization/index.html?v=8b3c9c5b35b7', import.meta.url);
     if (launch) {
       url.hash = new URLSearchParams({session: launch.sessionId, run: launch.runId});
     }
@@ -244,13 +244,14 @@ export function createSessionPane(React, ReactDOM) {
     return ReactDOM.createPortal(el('section', {className:'workbench-session-pane', 'data-pane':kind, 'aria-label':title},
       report
         ? el('iframe', {key:kind+launch.sessionId, className:'workbench-report-frame', title, onLoad:ready, src:window.sessionReports.embeddedUrl(launch.sessionId,kind)})
-        : el('div', {className:'workbench-session-empty'}, '当前浏览器中未找到这份报告，请从左侧选择会话。')), slot);
+        : el('wb-empty', {pose:'cut',className:'workbench-session-empty',heading:'当前浏览器中未找到这份报告',note:'请从左侧选择已有报告，或返回工作台重新开始。'},
+            el('button',{type:'button',onClick:()=>{window.location.hash='';}},'返回工作台'))), slot);
   };
 }
 
 // 首页闲下来时，先把会话页、报告页的文件取好（12-27）。点了发送、查看成稿，不用再等网络。
 // 取的时候页面自己什么都不做，取完就拿掉。
-const pages = () => [new URL('../agent-visualization/index.html?v=9c35638cda00', import.meta.url).href, window.sessionReports.embeddedUrl('', 'report').split('#')[0]];
+const pages = () => [new URL('../agent-visualization/index.html?v=8b3c9c5b35b7', import.meta.url).href, window.sessionReports.embeddedUrl('', 'report').split('#')[0]];
 function fetchAhead(list) {
   const [src, ...rest] = list;
   if (!src) return;

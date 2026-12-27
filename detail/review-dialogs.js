@@ -42,7 +42,8 @@
       view.trigger.focus({preventScroll:true});
     }
     dialog.addEventListener('keydown',e=>{
-      if(e.key!=='Escape'||e.defaultPrevented||e.isComposing)return;
+      // Escape belongs to the open picker before it belongs to the dialog.
+      if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||dialog.querySelector('select:is(:open)'))return;
       e.preventDefault();
       e.stopPropagation();
       if(!e.repeat)back();
@@ -125,7 +126,7 @@
         (db.rules.map((r,i)=>'<div class="au-rule">'+
           line('<b>'+esc(r.name)+'</b>',btn('switch:'+i,'','au-switch','role="switch" aria-label="启用'+esc(r.name)+'" aria-checked="'+r.enabled+'"'))+
           note('禁用词　'+esc(r.keys.join('、')))+line('<span>'+methods[r.method]+(r.method==='replace'?'为“'+esc(r.replacement)+'”':'')+'</span>',
-            '<div>'+btn('edit:'+i,'编辑')+btn('delete:'+i,'删除','au-danger')+'</div>')+'</div>').join('')||message('暂无业务规则')),
+            '<div>'+btn('edit:'+i,'编辑')+btn('delete:'+i,'删除','au-danger')+'</div>')+'</div>').join('')||'<wb-empty size="rail" pose="listen" heading="暂无业务规则" note="点击「新增规则」设置本报告的禁用词和处理方式。"></wb-empty>'),
         btn('close','完成','au-outline'),(op,i)=>{
           if(op==='add'||op==='edit')editRule(i);
           if(op==='switch'){db.rules[i].enabled=!db.rules[i].enabled;ruleChanged();}

@@ -40,22 +40,6 @@
 .research-copy small, .research-preview small, .research-drop :is(small,span) { color: var(--color-secondary,#4e5969); font-size: 12px; }
 .research-link { padding: 4px 2px; border: 0; background: transparent; color: var(--color-primary, #165dff); font: inherit; font-size: 14px; cursor: pointer; flex: none; }
 .research-link:hover { background-color: transparent; color: #0e42d2; }
-.research-empty-state {
-  display:grid; justify-items:center; align-content:center; gap:6px;
-  min-width:0; padding:clamp(16px,4vh,30px) 12px; text-align:center;
-}
-.research-empty-art {
-  display:grid; place-items:center; width:72px; height:56px; margin-bottom:3px;
-  border-radius:50%; background:radial-gradient(ellipse at center,#eaf0fa 20%,#f4f7fc 62%,transparent 73%);
-}
-.research-empty-art img { width:52px; height:auto; }
-.research-empty-copy { display:grid; gap:4px; max-width:100%; }
-.research-empty-copy h3 { margin:0; color:var(--color-text,#1d2129); font-size:15px; line-height:22px; font-weight:600; }
-.research-empty-copy p { margin:0; color:var(--color-secondary,#4e5969); font-size:12px; line-height:20px; overflow-wrap:anywhere; }
-.research-empty-state .research-search-clear { min-height:32px; padding-inline:8px; }
-@media (any-pointer:coarse) {
-  .research-empty-state .research-search-clear { min-height:44px; }
-}
 .research-drop {
   display: grid;
   justify-items: center;

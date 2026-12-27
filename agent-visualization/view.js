@@ -1183,7 +1183,7 @@
         for (const [name, description] of skillDefinitions) {
           if (name.toLocaleLowerCase().includes(q) || description.toLocaleLowerCase().includes(q)) matches.add(name);
         }
-        html += matches.size ? [...matches].map(skItem).join('') : '<p class="olx-pop-h">没有对得上的 Skill</p>';
+        html += matches.size ? [...matches].map(skItem).join('') : '<wb-empty size="rail" pose="seek" heading="没有匹配的技能"><button type="button" data-clear-sk>清除搜索</button></wb-empty>';
       } else {
         /* 推荐组已去掉（12-10 他定的：没有推荐逻辑就不摆）；全量按功能分组 */
         skillGroups.forEach(function ([group, names]) {
@@ -1438,6 +1438,13 @@
         }
         if (e.target.closest && e.target.closest('#olxVer')) { if (EL.pop.hidden) openVerPop(); else closePop(); return; }
         if (e.target.closest && e.target.closest('.olx-pop')) {
+          if (e.target.closest('[data-clear-sk]')) {
+            var input = EL.pop.querySelector('[data-popq]');
+            input.value = ST.pop.q = '';
+            renderSkillResults();
+            input.focus({preventScroll:true});
+            return;
+          }
           var b = e.target.closest('[data-ver],[data-sk]');
           if (b && b.hasAttribute('data-ver')) switchVer(+b.getAttribute('data-ver'));
           else if (b && b.hasAttribute('data-sk') && ST.pop && ST.pop.kind === 'skill') {
@@ -2240,7 +2247,7 @@
       '<ol class="talk-list" id="talkList">' + C.TABLE.says.map(function (s) {
         var a = C.AGENT[s.who];
         return '<li class="tk" data-who="' + s.who + '" hidden><img src="' + robotImages[s.who] + '" width="28" height="28" alt=""><div class="tk-b"><p class="tk-h"><b>' + a.name + '</b><span class="tag rt-' + s.role + '">' + s.job + '</span>' + (s.re ? '<span class="tk-re">' + (s.role === 'doubt' ? '针对' : '支持') + '判断 ' + s.re.slice(1) + '</span>' : '') + '</p><p class="tk-t">' + s.text + '</p></div></li>';
-      }).join('') + '</ol><p class="talk-e" id="talkE">还没有人发言</p>';
+      }).join('') + '</ol><wb-empty size="rail" pose="nap" id="talkE" heading="还没有人发言"></wb-empty>';
     TALK = { el: el, list: $('talkList'), rows: el.querySelectorAll('.tk'), c: {}, n: -1 };
     $('talkX').addEventListener('click', function () { setSel(null); });
     TALK.list.addEventListener('click', function (e) {
@@ -3173,7 +3180,7 @@
     try {
       if (quality) {
         if (!window.QualityCycle.delivered(quality)) return;
-        const {markdownFromReport}=await import('../assets/research-review.js?v=2d7d02850e33');
+        const {markdownFromReport}=await import('../assets/research-review.js?v=5167a7b188ef');
         md=markdownFromReport({title,html:quality.html});
       }
       var blob = new Blob([md], { type: 'text/markdown;charset=utf-8' }), url = URL.createObjectURL(blob), a = document.createElement('a');

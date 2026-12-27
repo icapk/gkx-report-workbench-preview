@@ -47,8 +47,8 @@ export function createTemplateEditor(React) {
     const businessCategories = window.WorkbenchSkills.businessCategories.filter(name => availableCategories.has(name));
     const categories = ["全部", ...new Set([...businessCategories, ...availableCategories])];
     const needle = query.trim().toLocaleLowerCase();
-    const results = skills.filter(skill => (category==="全部" || skill.category===category) &&
-      (skill.name+skill.description).toLocaleLowerCase().includes(needle)).sort((a,b) =>
+    const matches = skills.filter(skill => (skill.name+skill.description).toLocaleLowerCase().includes(needle));
+    const results = matches.filter(skill => category==="全部" || skill.category===category).sort((a,b) =>
       sort==="usage" ? b.usage-a.usage : b.updated.localeCompare(a.updated));
     const current = skills.find(s=>s.id===selected);
     const label = node.name.trim() || "未命名标题";
@@ -81,8 +81,10 @@ export function createTemplateEditor(React) {
           },onClick:()=>setSelected(selected===skill.id?null:skill.id)},
           h("span",{className:"rte-card-heading"},h("i",null,icon(skill)),skill.name,h("i",{className:"rte-radio"})),
           h("span",{className:"rte-tag"},skill.category),h("span",{className:"rte-skill-desc"},skill.description))),
-        results.length===0 && h("div",{className:"rte-no-result lib-empty"},"没有匹配的技能",
-          button("清空筛选",()=>{setQuery("");setCategory("全部");searchRef.current?.focus();},"wb-clear-query"))));
+        results.length===0 && h("wb-empty",{pose:needle?"seek":"sift",size:"compact",
+          heading:matches.length?"当前分类没有匹配的技能":needle?"没有匹配的技能":"暂无可配置的技能"},
+          matches.length>0&&button("查看全部 "+matches.length+" 项",()=>{setCategory("全部");searchRef.current?.focus();},""),
+          needle&&button("清除搜索",()=>{setQuery("");searchRef.current?.focus();},""))));
   }
 
   function OutlineEditor({outline, skills, onChange, onPick, onDelete, errors}) {

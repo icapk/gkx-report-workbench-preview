@@ -604,7 +604,8 @@
   // 打开报告时，质量审查默认开着；窗口窄就先收起，正文优先
   repaint();
   if(!narrowReview.matches)setInspector('quality','auto');
-  if(auditExample&&previewParams.get('history')==='1')window.CounterReview.edits();
+  // 示例可直接打开真实的修改记录，未采纳过建议时展示空状态。
+  if((auditExample||sessionId==='sample-low-altitude-logistics')&&previewParams.get('history')==='1')window.CounterReview.edits();
   narrowReview.addEventListener('change',()=>{
     if(!narrowReview.matches){if(!reviewDismissed&&inspector.hidden&&!editor.hidden)setInspector('quality','auto')}
     else if(!inspector.hidden&&mode==='quality')setInspector(null,'auto');

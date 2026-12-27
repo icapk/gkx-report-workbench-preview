@@ -118,8 +118,13 @@
         '<span aria-label="未发现问题">'+icon('check',17)+'</span>')).join('')+'</div>';
     }
     function qEmpty(v,stale){
-      if(v.status==='ignored')return message('暂无已忽略的问题');
-      if(v.filter==='business'&&(db.q.dirty||!db.q.included))return message('业务规则待审查'+note('点击下方「重新审查」，检查已启用的业务规则。'));
+      if(v.status!=='ignored'&&v.filter==='business'&&(db.q.dirty||!db.q.included))
+        return '<wb-empty pose="listen" size="compact" heading="业务规则待审查" note="点击下方「重新审查」，检查已启用的业务规则。"></wb-empty>';
+      if(v.status==='ignored'||(v.filter&&db.q.items.some(x=>x.state===v.status))){
+        const title=v.status==='ignored'&&!v.filter?'暂无已忽略的问题':'当前分类没有匹配的问题';
+        return '<wb-empty pose="sift" size="compact" heading="'+title+'">'+
+          btn('all',v.status==='ignored'?'查看待更正问题':'清除筛选')+'</wb-empty>';
+      }
       if(stale)return message('正文已修改，请重新审查');
       const ignored=db.q.items.filter(x=>x.state==='ignored'&&(!v.filter||x.kind===v.filter)).length;
       const title=ignored?'已处理全部待更正项':v.filter==='business'?'未发现业务规则问题':
@@ -162,13 +167,14 @@
     function overview(){
       const points=data.points();
       const count=points.length;
+      if(!count)return section('<wb-empty size="compact" pose="listen" heading="暂无可审查的观点" note="识别到正文中的核心观点后，可在这里发起全文观点审查。"></wb-empty>');
       return section('<div class="au-intro"><h3>全文观点审查</h3>'+
-        '<p>'+(count?'将审查正文中的 <b>'+count+'</b> 条核心观点。':'正文暂未识别到可审查的观点。')+'</p></div>'+
+        '<p>将审查正文中的 <b>'+count+'</b> 条核心观点。</p></div>'+
         '<div class="au-criteria">'+focus.map(([label,desc],i)=>'<div class="au-focus">'+icon(['search','logic','scale'][i],18)+
           '<div>'+title(label,desc)+'</div></div>').join('')+'</div>'+
-        (count?'<p class="au-hint">点击正文中的 <mark>高亮观点</mark>，可直接审查这一条。</p>':'')+
+        '<p class="au-hint">点击正文中的 <mark>高亮观点</mark>，可直接审查这一条。</p>'+
         note('审查使用本地示例规则，结果需人工复核。'),'au-scope')+
-        footer('',btn('run','开始全文审查','au-outline au-start',disabled(!count)));
+        footer('',btn('run','开始全文审查','au-outline au-start'));
     }
     function dChecklist(t){
       return t.items.map((x,i)=>{
@@ -222,8 +228,10 @@
         tabs(v,[['list','审查意见 <b>'+t.items.length+'</b>'],['checks','审查清单']],
           {all:'全部意见',...states})+
         section((warning?note(warning):'')+(v.tab==='checks'?dChecklist(t):items.length?
-          items.map(([i,x])=>dCard(i,x,v,locked)).join(''):message((pending===0?'本轮意见已处理':'当前分类没有意见')+
-          '<div>'+textLink('all','查看全部意见')+'</div>')))+
+          items.map(([i,x])=>dCard(i,x,v,locked)).join(''):(!t.items.length?
+            '<wb-empty size="compact" pose="nap" heading="本轮暂无审查意见"></wb-empty>':
+            '<wb-empty size="compact" pose="sift" heading="'+(!pending&&v.status==='pending'?'本轮意见已处理':'没有符合筛选条件的意见')+'">'+
+            btn('all','查看全部意见')+'</wb-empty>')))+
         footer(reviewBtn(),v.tab==='list'&&batch.length>1&&!locked?btn('batch','批量改写预览','au-outline'):
           textLink('download',icon('save')+'下载本轮成果'));
     }
@@ -341,7 +349,7 @@
         case 'detail':return q?dialogs.qualityDetails():dialogs.debateDetails();
         case 'download':return dialogs.download(db.d);
         case 'tab':v.tab=param;v.open=null;if(!q&&param==='checks')v.filter='';break;
-        case 'all':v.status='all';v.filter='';v.open=null;break;
+        case 'all':v.status=q?'pending':'all';v.filter='';v.open=null;break;
         case 'filter':
           v.filter=v.filter===param?'':param;v.open=null;
           if(!q){v.tab='list';v.status='all';}
