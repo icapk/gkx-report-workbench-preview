@@ -152,7 +152,7 @@ export function ReportGraph({report,cycle,openReport,writing}) {
           }}>
             <span className="ico"><Icon name="file"/></span><span className="mt"><b>{item.name}</b>{item.channel&&<small>{item.channel}</small>}</span>
           </button></li>
-        )}</ul> : <p className="mat-empty">这份报告没有已记录的资料。</p>}
+        )}</ul> : <wb-empty size="compact" pose="listen" heading="暂无可用材料" note="这份报告没有已记录的资料。"/>}
       </div>
       <button type="button" className="tobottom" aria-label="回到底部" title="回到底部" hidden={!showBottom || tab!=='chat'}
         onClick={()=>{follow.current=true;scroll.current.scrollTop=scroll.current.scrollHeight;setShowBottom(false);}}><Icon name="bottom"/></button>

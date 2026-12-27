@@ -510,7 +510,8 @@ export function createMetricLibrary(React) {
                 type: 'button', className: 'metric-detail-action', onClick: () => setSelected(metric),
                 'aria-label': '查看指标详情：' + metric.name
               }, '详情')))) :
-            h('tr', null, h('td', {colSpan: 5, className: 'lib-empty'}, '未找到匹配的指标', h('button', {type:'button', className:'wb-clear-query', onClick:reset}, '清空搜索')))))),
+            h('tr', null, h('td', {colSpan: 5}, h('wb-empty', {pose:'seek', heading:'没有找到与「'+draft.trim()+'」相关的指标',
+              note:'请试试指标名称中的其他关键词。'}, h('button', {type:'button', onClick:reset}, '清除搜索'))))))),
       results.length > 0 && h('nav', {className: 'kb-pages metric-pages', 'aria-label': '指标分页'},
         h('select', {className: 'lib-field', 'aria-label': '每页条数', value: pageSize,
           onChange: event => { setPageSize(Number(event.target.value)); setPage(1); }},

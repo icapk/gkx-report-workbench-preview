@@ -145,14 +145,15 @@ export function createExpertGallery(React, h, SkillCategoryStrip) {
       visible.length
         ? h.jsx("section", {className:"expert-grid", "aria-label":"专家列表",
             children:visible.map(expert => h.jsx(ExpertCard, {expert,onDetails,onSummon}, expert.id))})
-        : h.jsxs("div", {className:"skill-search-empty expert-empty", children:[
-            h.jsx("p", {role:"status", children:term ? "没有找到匹配的专家" : "该分类下暂无专家"}),
-            h.jsx("button", {type:"button", onClick:() => {
-              clearSearch();
-              setCategory("全部");
-              strip.current.scrollLeft = 0;
-            }, children:"清空筛选"})
-          ]})
+        : h.jsxs("wb-empty", {pose:term?"seek":"sift",
+            heading:term?"当前分类没有匹配的专家":"该分类下暂无专家",
+            note:term&&matches.length?"全部分类中有 "+matches.length+" 位匹配的专家。":"",
+            children:[
+              h.jsx("button", {type:"button", "data-primary":"", onClick:() => {
+                setCategory("全部");strip.current.scrollLeft = 0;search.current.focus({preventScroll:true});
+              }, children:term?"查看全部分类":"清除筛选"}),
+              term&&h.jsx("button",{type:"button","data-link":"",onClick:clearSearch,children:"清除搜索"})
+            ]})
     ]});
   }
 

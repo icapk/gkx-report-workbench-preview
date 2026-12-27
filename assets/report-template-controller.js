@@ -17,6 +17,7 @@ export function createUseReportTemplates(React) {
     }
     const [templates, setTemplates] = React.useState([]);
     const [loaded, setLoaded] = React.useState(false);
+    const [loadError, setLoadError] = React.useState(false);
 
     const revision = React.useRef(0);
     const refresh = React.useCallback(async progress => {
@@ -28,7 +29,7 @@ export function createUseReportTemplates(React) {
         if (parsed.status === "processing" && parsed.pct <= item.pct) return item;
         return {...item,...parsed};
       }) : listed;
-      if (request === revision.current) { setTemplates(items); setLoaded(true); }
+      if (request === revision.current) { setTemplates(items); setLoaded(true); setLoadError(false); }
       return items;
     },[]);
 
@@ -41,12 +42,18 @@ export function createUseReportTemplates(React) {
       }
     }, [scope, active]);
 
+    const retry = React.useCallback(() => {
+      setLoadError(false);
+      const pending = refresh();
+      const request = revision.current;
+      pending.catch(() => { if (request === revision.current) setLoadError(true); });
+    }, [refresh]);
+
     React.useEffect(() => {
       if (!active) return;
-      let current = true;
-      refresh().catch(() => { if (current) notify("模板列表加载失败，请重试"); });
-      return () => { current = false; ++revision.current; };
-    }, [active]);
+      retry();
+      return () => { ++revision.current; };
+    }, [active,retry]);
 
     React.useEffect(() => {
       if (active && entry.scope === scope) saveTemplateDraft(storage, scope, templateReducer(draft, {type:"EDIT",prompt}));
@@ -101,6 +108,6 @@ export function createUseReportTemplates(React) {
       const snapshot = toReportTemplate(template);
       return {template:snapshot.name, template_id:snapshot.id, templateSpec:snapshot};
     }
-    return {draft:{...draft,prompt}, template, templates, loaded, dispatch, reset, recordUse, reportFields, refresh, favorite, setFavorites, remove, removeFailed};
+    return {draft:{...draft,prompt}, template, templates, loaded, loadError, retry, dispatch, reset, recordUse, reportFields, refresh, favorite, setFavorites, remove, removeFailed};
   };
 }

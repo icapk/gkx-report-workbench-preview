@@ -13,6 +13,7 @@
   --wb-shadow: 0 4px 10px rgb(0 0 0 / 10%);
   --wb-elevated: 0 12px 32px rgb(29 33 41 / 16%), 0 2px 6px rgb(29 33 41 / 6%);
   --wb-gutter: 20px;
+  --wb-option-height: 36px;
 }
 ::selection { color: #102d65; background: #cfe3ff; }
 :where(input, textarea, [contenteditable="true"]) { caret-color: var(--wb-blue); }
@@ -333,11 +334,26 @@ body .metric-table .metric-detail-action { min-height: 28px; min-width: 42px; pa
 body .metric-detail-action:is(:hover,:focus-visible) { color: #0e49be; background: var(--wb-selected); }
 body .lib-dialog.metric-detail { width: min(720px, 94vw); }
 body .lib-dialog.metric-detail .metric-definition-panel { border-radius: 5px; }
-body :is(.lib-empty, .rtl-empty, .expert-empty, .skill-search-empty, .wm-empty, .rt-empty, .research-empty) {
+body :is(.lib-empty, .rt-empty, .research-empty) {
   color: var(--wb-text);
   line-height: 22px;
   text-align: center;
   text-wrap: pretty;
+}
+/* 空状态按钮沿用工作台字号，覆盖页面与审阅弹窗各自的按钮重置。 */
+body wb-empty[pose] > button {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:30px; padding:4px 13px;
+  background:white; color:var(--wb-ink,#1d2129); border-radius:4px; border:1px solid #ced4df; cursor:pointer;
+  white-space:normal; font:inherit; font-size:13px; font-weight:500; line-height:20px;
+}
+body wb-empty[pose] > button:enabled:hover{ background:#f7f8fa; border-color:#9aa5b7; }
+body wb-empty[pose] > button[data-primary]{ background:#1d2129; border-color:#1d2129; color:white; }
+body wb-empty[pose] > button[data-primary]:enabled:hover{ background:#363d49; }
+body wb-empty[pose] > button[data-link]{ padding-inline:4px; color:#4e5969; background:none; border-color:transparent; }
+body wb-empty[pose] > button[data-link]:enabled:hover{ color:#1d2129; text-decoration:underline; }
+body wb-empty[pose] > button:focus-visible { outline:2px solid #165dff;outline-offset:2px; }
+@media (any-pointer:coarse) {
+  body wb-empty[pose] > button{ min-height:40px; }
 }
 body .rt-sheet { background: #fff; box-shadow: -6px 0 24px rgb(29 33 41 / 8%); }
 body .rt-full-preview[open] { padding: 20px 24px 16px; gap: 16px; }
@@ -368,18 +384,7 @@ body :is(.rte-card, .rte-skill-card, .rtu-paper-row):focus-within { border-color
 #rw-progress-slider:hover { --knob: 12px; }
 #rw-export-menu .mat-export button { min-height: 28px; border-radius: 4px; }
 #rw-export-menu .mat-export button:hover { background: var(--wb-fill); border-color: #c9cdd4; }
-body .rw-menu, body .mat-source, body .olx-pop,
-body :is(.composer-add-panel, .outline-popover, .workbench-model-menu) {
-  border: 1px solid var(--wb-line);
-  border-radius: 6px;
-  box-shadow: 0 6px 20px rgb(29 33 41 / 11%);
-}
-body .rw-menu-item { border-radius: 3px; min-height: 36px; }
-body .rw-menu-item:is(:focus-visible,:hover), body .composer-add-row:hover, body .skill-picker-row:hover {
-  background-color: var(--wb-fill);
-  outline-offset: -2px;
-}
-body .rw-menu-item[aria-checked="true"] { color: var(--wb-ink); background: #edf1f6; }
+body .mat-source { border: 1px solid var(--wb-line); border-radius: 6px; box-shadow: 0 6px 20px rgb(29 33 41 / 11%); }
 #reader .paper:has(#editor:not([hidden])) { box-shadow: 0 1px 3px rgb(29 45 68 / 7%), 0 5px 18px rgb(29 45 68 / 4%); }
 #reader .report-text :is(h2, h3, h4) { scroll-margin-top: 24px; text-wrap: pretty; }
 #reader .report-text p { line-break: strict; }
@@ -435,8 +440,8 @@ body :is(.au-modal, .au-panel, #audit-archive) { --sub: var(--wb-muted); --line:
 #report-inspector .au-tabs { gap: clamp(14px, 1.4vw, 24px); }
 #report-inspector .au-tabs b { font-size: 13px; }
 #report-inspector .au-tabs button:not([aria-pressed="true"]) b { color: var(--wb-muted); }
-#report-inspector .au-filter select { font-size: 13px; border-radius: 4px; padding-left: 6px; }
-#report-inspector .au-filter select:hover { background: var(--wb-fill); }
+#report-inspector .au-filter select { font-size: 13px; height: 28px; padding: 4px 26px 4px 9px; max-width: 130px; }
+#report-inspector .au-filter svg { right: 7px; }
 #report-inspector .au-body { scroll-padding-block: 12px; }
 #report-inspector .au-body > article { scroll-margin-block: 8px; }
 #report-inspector .au-body .au-source { margin: 3px 0 6px; }
@@ -500,22 +505,122 @@ body .skill-detail-dialog { --detail-inset: var(--wb-gutter); }
 body .skill-detail-dialog .skill-detail-body { padding: var(--wb-gutter); }
 body .skill-detail-dialog .skill-detail-title { font-size: 16px; line-height: 24px; }
 body .skill-detail-footer button, body .skill-card-footer button, body .expert-summon { border-radius: 4px; }
-body :is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"]) {
+/* Arco Select and Dropdown. Closed fields stay outlined even with a placeholder. */
+body :is(select, button.lib-select-trigger, button[data-slot="select-trigger"], button[data-slot="dropdown-menu-trigger"],
+  .olx-ver, .olx-lnk[data-act="skill"]):not([multiple],[size],[aria-hidden="true"]):not([aria-invalid="true"]):not(.tree-more, .kb-material-card-more, .rtl-more-trigger),
+body .qa-arco .arco-select .arco-select-view {
+  box-sizing: border-box;
   border: 1px solid var(--wb-line);
-  border-radius: 5px;
-  padding: 4px;
+  border-radius: 4px;
+  background: white;
+  box-shadow: none;
+  &:where(:enabled):hover { border-color: #b3bac5; }
+  &:is(:focus, :open, [data-state="open"], [aria-expanded="true"]) {
+    border-color: var(--wb-ink);
+    box-shadow: none;
+    outline: none;
+  }
+  @media (forced-colors: active) {
+    &:focus-visible { outline: 2px solid Highlight; }
+  }
+}
+body .olx-ver, body .olx-lnk[data-act="skill"] { padding-inline: 6px; }
+body .qa-arco .arco-select:where(:not(.arco-select-disabled)):hover .arco-select-view { border-color: #b3bac5; }
+body .qa-arco .arco-select:is(.arco-select-focused,.arco-select-open) .arco-select-view {
+  border-color: var(--wb-ink);
+  box-shadow: none;
+}
+body .change-filters .arco-select .arco-select-view { font-size: 13px; }
+body .qa-arco .arco-select-popup .arco-select-popup-inner { overscroll-behavior: contain; scrollbar-width: thin; }
+
+/* Give browser pickers the same surface and rows without replacing native form controls. */
+@supports (appearance: base-select) {
+  body select:not([multiple]):not([size]):not([aria-hidden="true"]),
+  select::picker(select) { appearance: base-select; }
+  select::picker-icon {
+    content: "";
+    flex: none;
+    align-self: center;
+    width: 6px;
+    height: 6px;
+    margin-inline: auto 3px;
+    border: solid var(--wb-muted);
+    border-width: 0 1.25px 1.25px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  select:open::picker-icon { transform: translateY(1px) rotate(225deg); }
+  :is(.au-filter, .preview-version-picker) select::picker-icon { display: none; }
+  select::picker(select) {
+    margin-block: 4px;
+    padding: 4px 0;
+    max-height: min(210px, 45dvh);
+    max-width: calc(100vw - 16px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    background: white;
+    border: 1px solid var(--wb-line);
+    border-radius: 4px;
+    box-shadow: var(--wb-shadow);
+  }
+  select:not([multiple],[size]) option {
+    box-sizing: border-box;
+    min-height: var(--wb-option-height);
+    padding: 6px 12px;
+    color: var(--wb-ink);
+    background: white;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 22px;
+    text-align: left;
+    text-align-last: auto;
+    cursor: pointer;
+  }
+  select option::checkmark { display: none; }
+  select:not([multiple],[size]) option:checked { font-weight: 500; }
+  select:not([multiple],[size]) option:enabled:is(:hover,:focus) { background: var(--wb-fill); outline: none; }
+  select:not([multiple],[size]) option:disabled { color: #a9aeb8; cursor: not-allowed; }
+}
+
+/* The shell uses Radix menus. The writing and reading frames also have grouped action menus. */
+body :is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"],
+  .rw-menu, .ra-menu, .rtl-card-menu, .kb-material-more-menu, .outline-popover, .olx-pop, .composer-add-panel),
+#siteHeader :is(.utility-menu,.profile-menu,.mega-menu) {
+  border: 1px solid var(--wb-line);
+  border-radius: 4px;
   background: white;
   box-shadow: var(--wb-shadow);
   overscroll-behavior: contain;
 }
-body [role="menu"] :is([role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]) {
-  border-radius: 3px;
+body :is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], .rw-menu-left,
+  .ra-menu, .rtl-card-menu, .kb-material-more-menu, .outline-popover, .olx-pop:not([data-kind="skill"])):not(.skill-picker-menu),
+#siteHeader :is(.utility-menu,.profile-menu) { padding: 4px 0; }
+#siteHeader :is(a.menu-entry,.profile-menu-item):is(:hover, :focus-visible) { color: var(--wb-ink); background: var(--wb-fill); }
+body [data-slot="select-content"] { padding: 0; }
+body [data-slot="select-content"] [data-radix-select-viewport] { padding: 4px 0; }
+body :is([role="menu"] [role^="menuitem"], [data-slot="select-item"], .rw-menu-item, .ra-menu-item,
+  .rtl-card-menu button, .outline-popover button, .olx-pop-v, .kb-material-more-item),
+#siteHeader :is(.utility-menu-entry,.profile-menu-item) {
+  min-height: var(--wb-option-height);
+  border-radius: 0;
+  font-size: 14px;
   line-height: 22px;
 }
-body [role="menu"] :is([role="menuitem"],[role="menuitemcheckbox"]):not([data-disabled]) { cursor: pointer; }
-body [role="menu"] [data-highlighted]:not([data-disabled]) { background-color: var(--wb-fill); outline: none; }
+body :is(.rw-menu-item, .ra-menu-item, .outline-popover button, .olx-pop-v, .rtl-card-menu button,
+  [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-item"]:not([data-inset])) { padding-inline: 12px; }
+body [data-slot="select-item"] { padding-left: 12px; }
+body :is([role="menu"] [role^="menuitem"], [data-slot="select-item"]):not([data-disabled]) { cursor: pointer; }
+body :is([role="menu"], [role="listbox"]) [data-highlighted]:not([data-disabled],[data-danger],[data-variant="destructive"]),
+body :is(.rw-menu-item,.ra-menu-item,.outline-popover button,.olx-pop-i,.rtl-card-menu button,.composer-add-row,.skill-picker-row):is(:hover,:focus-visible) {
+  background-color: var(--wb-fill);
+  outline-offset: -2px;
+}
+body :is([role="menuitemradio"],[role="menuitemcheckbox"],.rw-menu-item)[aria-checked="true"],
+body [data-slot="select-item"][data-state="checked"], body .olx-pop-v.on {
+  color: var(--wb-ink);
+  font-weight: 500;
+}
 body .skill-picker-list { overscroll-behavior: contain; scroll-padding: 4px; }
-body .skill-picker-list [role="menuitemcheckbox"][aria-checked="true"] { color: #124fc9; background-color: #edf4ff; }
 body .lib-empty .wb-clear-query {
   display: inline-flex;
   color: var(--wb-blue);
@@ -540,7 +645,7 @@ body .clarification-app.cf-home-flow .cf-dock-option { border-radius: 4px; scrol
 body .clarification-app.cf-home-flow .cf-dock-option kbd { border-radius: 3px; }
 body .clarification-app :is(.cf-dock-hint, .cf-field-note, .cf-step-detail, .cf-result-meta) { color: var(--wb-muted); }
 body .clarification-app .cf-field-row:focus-within .cf-field-edit { opacity: 1; }
-body :is(.cf-field-input, .outline-name, .outline-advanced input, .outline-advanced select):focus {
+body :is(.cf-field-input, .outline-name, .outline-advanced input):focus {
   border-color: var(--wb-blue);
   box-shadow: 0 0 0 2px rgb(22 93 255 / 10%);
 }
@@ -628,7 +733,8 @@ body .side-scroll .qr-inspect p { color: var(--wb-text); font-size: 13px; line-h
 body .side-scroll .mat-list .mat { border-radius: 4px; }
 body .ra-version-row .ra-row-actions { gap: 4px; }
 body .ra-row-actions .ra-link { min-height: 30px; padding-inline: 8px; border-radius: 4px; }
-body .ra-row-actions .ra-link:hover { background: var(--wb-fill); }
+body .ra-row-actions .ra-link:enabled:hover { background: var(--wb-fill); }
+body .ra-row-actions .ra-link:disabled { color: #b2b8c2; cursor: not-allowed; text-decoration: none; }
 body .ra-dialog .ra-current { color: #1858c4; background-color: #eaf2ff; }
 body .ra-dialog .ra-body { scroll-padding-bottom: 20px; }
 body #audit-return { min-height: 32px; font-weight: 500; border-radius: 4px; }

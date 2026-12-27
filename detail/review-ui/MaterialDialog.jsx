@@ -10,6 +10,7 @@ export default function MaterialDialog({issues, initial, version, submit, close,
   const [note, setNote] = useState('');
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [library, setLibrary] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   const [libraryError, setLibraryError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState('');
@@ -25,7 +26,7 @@ export default function MaterialDialog({issues, initial, version, submit, close,
     knowledgeGroups().then(groups => {if (active) setLibrary(groups);})
       .catch(()=>{if (active) setLibraryError('无法读取本机知识库，请上传本地文件或填写说明。');});
     return () => {active=false;};
-  }, [libraryOpen]);
+  }, [libraryOpen,attempt]);
 
   function selectFile(key, material, checked) {
     setNotice('');
@@ -78,7 +79,10 @@ export default function MaterialDialog({issues, initial, version, submit, close,
     </div>
     <p className="qa-meta">支持 DOCX、XLSX、TXT、MD、CSV 和 JSON，也可以只填写说明。</p>
     {libraryOpen && <div className="qa-library" aria-live="polite">
-      {libraryError || (!library?'正在读取知识库…':!library.length?'知识库中暂无文件，请上传本地文件或填写说明。':'')}
+      {libraryError ? <wb-empty pose="cut" size="rail" heading="知识库读取失败" note={libraryError}>
+        <button type="button" onClick={()=>setAttempt(value=>value+1)}>重新加载</button>
+      </wb-empty> : !library ? <wb-skeleton layout="rows" role="status" aria-label="正在读取知识库"/> :
+        !library.length && <wb-empty pose="listen" size="rail" heading="知识库中暂无文件" note="可以上传本地文件或填写说明。"/>}
       {library?.map((group,i)=><section key={i}><strong>{group.title}</strong>{group.files.map(f=><Checkbox key={f.key}
         checked={files.has(f.key)} disabled={!f.material} onChange={check=>selectFile(f.key,f.material,check)}>{f.label}</Checkbox>)}</section>)}
     </div>}

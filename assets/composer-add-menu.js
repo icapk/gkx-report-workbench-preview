@@ -100,7 +100,8 @@ export function createComposerAddMenu(React, {Root,Trigger,Content,Item,Separato
             glyph("search","composer-add-search-icon"),
             h("input",{ref:searchRef,type:"search",className:"lib-field composer-add-search",
               "aria-label":label,placeholder:label,value:query,onChange:event=>changeQuery(event.target.value),onKeyDown:searchKeys}))),
-        h("div",{ref:options,className:"skill-picker-list"},rows.length?rows:h("p",{className:"skill-picker-empty",role:"status"},empty)));
+        h("div",{ref:options,className:"skill-picker-list"},rows.length?rows:h("wb-empty",{pose:query.trim()?"seek":"listen",size:"rail",heading:empty},
+          query.trim()&&h("button",{type:"button",onClick:()=>{changeQuery("");searchRef.current?.focus();}},"清除搜索"))));
     }
     function skillRows() {
       const term=query.trim().toLocaleLowerCase();

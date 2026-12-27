@@ -646,12 +646,23 @@ export function createKnowledgeLibrary(React, Menu) {
   const {createElement:h,useState,useEffect,useLayoutEffect,useRef,useId} = React;
   const btn=(label,action,extras={})=>h("button",{type:"button",className:"lib-btn",onClick:action,...extras},label);
   const tag=label=>h("span",{className:"lib-tag"},label);
-  const empty=(message,reset)=>h("p",{className:"lib-empty"},message,
-    reset&&h("button",{type:"button",className:"wb-clear-query",onClick:e=>{
-      const input=e.currentTarget.closest(".kb-library")?.querySelector("input[type=search]");
-      reset();
-      input?.focus();
-    }},"清空搜索"));
+  const empty=(heading,reset,note="",size="compact")=>h("wb-empty",{
+    pose:reset?"seek":"listen",heading,note,size
+  },reset&&h("button",{type:"button",onClick:e=>{
+    const input=e.currentTarget.closest(".kb-library, dialog, [role=dialog]")?.querySelector("input[type=search]");
+    reset();
+    input?.focus();
+  }},"清除搜索"));
+  function collectionStatus(model,size) {
+    if(size==="inline")return h("wb-empty",{size,pose:model.error?"cut":"roll",
+      heading:model.error?"刷新失败，已保留上次读取的资料":"正在更新资料…"},
+      model.error&&h("button",{type:"button",onClick:model.retry},"重新加载"));
+    if(model.error)return h("wb-empty",{pose:"cut",heading:"知识库读取失败",note:model.error,size},
+      h("button",{type:"button",onClick:model.retry},"重新加载"));
+    if(size)return h("wb-skeleton",{layout:"rows",role:"status","aria-label":"正在读取知识库"});
+    return h("div",{className:"kb-material-gallery",role:"status","aria-label":"正在读取知识库"},
+      h("wb-skeleton",{layout:"cards"}));
+  }
   const plusIcon=()=>h("svg",{key:"icon",width:16,height:16,viewBox:"0 0 16 16",fill:"none",stroke:"currentColor",strokeWidth:1.4,strokeLinecap:"round","aria-hidden":true},h("path",{d:"M8 3v10M3 8h10"}));
   const fileDownloadText=file=>String(file.text||(file.sample&&file.demoBody)||"").trim();
   const fileDownloadLabel=file=>file.sample?"示例正文":"已解析正文";
@@ -707,17 +718,22 @@ export function createKnowledgeLibrary(React, Menu) {
 
   function useCollections() {
     const [state,setState]=useState(()=>({items:[],officialItems:listOfficialCollections(),ready:false,error:""}));
+    const [request,setRequest]=useState(0);
+    function retry(){
+      setRequest(n=>n+1);
+    }
     useEffect(()=>{
       let mounted=true, sequence=0;
       async function refresh() {
         const attempt=++sequence;
+        setState(old=>old.ready?{...old,refreshing:true,error:""}:old);
         try {
           const records=await collectionRecords();
           const items=personalFromRecords(records);
           const officialItems=withLocalFiles(listOfficialCollections(),"official",records);
           if (mounted && attempt===sequence) setState({items,officialItems,ready:true,error:""});
         } catch {
-          if (mounted && attempt===sequence) setState(old=>({...old,ready:true,error:"无法读取本机知识库。请检查浏览器存储权限。"}));
+          if (mounted && attempt===sequence) setState(old=>({...old,ready:true,refreshing:false,error:"请检查浏览器的本地存储权限后重试。"}));
         }
       }
       refresh();
@@ -725,8 +741,8 @@ export function createKnowledgeLibrary(React, Menu) {
       const channel=typeof BroadcastChannel!=="undefined" ? new BroadcastChannel(CHANGE) : null;
       if (channel) channel.onmessage=refresh;
       return ()=>{mounted=false;window.removeEventListener(CHANGE,refresh);channel?.close();};
-    },[]);
-    return {...state,acceptSaved:(before,after)=>{
+    },[request]);
+    return {...state,retry,acceptSaved:(before,after)=>{
       const bucket=before.official?"officialItems":"items";
       if(!after){
         setState(current=>({...current,[bucket]:current[bucket].filter(item=>item.id!==before.id)}));
@@ -775,9 +791,10 @@ export function createKnowledgeLibrary(React, Menu) {
       knowledgeFileFacts(h,file,{covered}),
       collectionName && h("p",{className:"lib-muted"},"来自"+collectionName),
       file.tags?.length>0&&h("p",{className:"lib-muted"},file.tags.filter(Boolean).join(" · ")),
-      knowledgeDocumentPreview(h,file) || empty(file.parseReason || (file.parseState==="processing" ? "文件解析中，暂无可预览内容。" : file.parseState==="failed" ? "文件解析失败，暂无可预览内容。"
-          : file.blob ? "此文件暂无可预览正文，可保存原件查看。"
-          : file.source==="案例广场" ? "此案例目前仅提供条目信息，尚未附报告正文。" : "暂无可预览正文。")),
+      knowledgeDocumentPreview(h,file) || h("wb-empty",{size:"rail",
+        pose:file.parseState==="processing"?"roll":file.parseState==="failed"?"cut":"listen",
+        heading:file.parseState==="processing"?"文件正在解析":file.parseState==="failed"?"文件解析失败":"暂无可预览正文",
+        note:file.parseReason || (file.blob?"可保存原件查看。":file.source==="案例广场"?"此案例目前仅提供条目信息。":"")}),
       (file.blob||allowTextDownload&&fileDownloadText(file))&&h("div",{className:"kb-actions"},
         btn(file.blob?"保存原件":"下载"+fileDownloadLabel(file),()=>downloadAvailableFile(file,notify))),
       allowTextDownload&&!file.blob&&!fileDownloadText(file)&&h("p",{className:"lib-muted"},"此文件未附原件，暂无可下载内容。"));
@@ -1022,7 +1039,26 @@ export function createKnowledgeLibrary(React, Menu) {
       });
     }
     const q=query.trim().toLowerCase();
-    const filtered=items.filter(c=>[c.name,c.summary,...c.files.map(f=>f.name)].some(s=>String(s||"").toLowerCase().includes(q)));
+    const matchesCollection=c=>[c.name,c.summary,...c.files.map(f=>f.name)].some(s=>String(s||"").toLowerCase().includes(q));
+    const filtered=items.filter(matchesCollection);
+    function noCollections(){
+      const other=official?"personal":"official";
+      const otherLabel=official?"个人知识库":"官方知识库";
+      const outside=official?(personal.error?[]:personal.items):personal.officialItems;
+      function switchScope(){
+        setScope(other);setPage(0);closeDetails();
+        document.getElementById(scopeId+"-"+other)?.focus();
+      }
+      if(!q)return h("wb-empty",{pose:"listen",heading:official?"暂无官方知识库":"还没有个人知识库",
+        note:official?"可以先查看个人知识库中的资料。":"新建知识库，集中管理写作时要用的报告和资料。"},
+        official?h("button",{type:"button",onClick:switchScope},"查看个人知识库"):
+          h("button",{type:"button","data-primary":"",onClick:newCollection},"新建知识库"));
+      const count=outside.filter(matchesCollection).length;
+      return h("wb-empty",{pose:"seek",heading:count?"当前知识库中没有匹配结果":"没有找到与「"+query.trim()+"」相关的知识库或文件",
+        note:count?otherLabel+"有 "+count+" 条匹配结果。":"可换用知识库名称、简介或文件名中的关键词。"},
+        count>0&&h("button",{type:"button","data-primary":"",onClick:switchScope},"查看"+otherLabel),
+        h("button",{type:"button","data-link":count?"":undefined,onClick:()=>{resetListSearch();searchInput.current?.focus();}},"清除搜索"));
+    }
     const pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE)), index=Math.min(page,pages-1);
     function newCollection(){setEditing({id:uid(),version:0,created:Date.now(),name:"",summary:"",files:[],folders:[]});}
     function reconcileCollection(before,after) {
@@ -1162,7 +1198,8 @@ export function createKnowledgeLibrary(React, Menu) {
               search:{label:"搜索文件标题、全文关键词",placeholder:"搜索文件标题、全文关键词",value:detailDraft,
                 onChange:value=>{setDetailDraft(value);setDetailQuery(value);},onQuery:()=>setDetailQuery(detailDraft),onReset:resetDetailSearch}}),
             fileCards(files),
-            !files.length&&empty(term?"未找到匹配的文件":"暂无文件，点击上传文件添加资料。",term?resetDetailSearch:null)));
+            !files.length&&empty(term?"没有找到匹配的文件":"知识库里还没有文件",term?resetDetailSearch:null,
+              term?"试试文件标题或正文中的其他关键词。":"点击上方「上传文件」添加资料。")));
     }
     function onUploadSaved(before,after) {
       personal.acceptSaved(before,after);
@@ -1178,16 +1215,16 @@ export function createKnowledgeLibrary(React, Menu) {
     const content=h(React.Fragment,null,
       h(KnowledgeSearchToolbar,{className:"lib-toolbar kb-list-toolbar",
         actions:[
-          !official&&btn([plusIcon(),"新建知识库"],newCollection,{key:"create",className:"lib-btn lib-primary kb-library-create"}),
+          !official&&ready&&(items.length>0||q)&&btn([plusIcon(),"新建知识库"],newCollection,{key:"create",className:"lib-btn lib-primary kb-library-create"}),
           entry&&onBackToPicker&&btn("返回资料选择",backToPicker,{key:"return",className:"kb-detail-back kb-library-return"})
         ],
         search:{label:"搜索知识库",placeholder:"搜索知识库或文件",value:queryDraft,inputRef:searchInput,
           onChange:value=>{setQueryDraft(value);setQuery(value);setPage(0);},onQuery:()=>{setQuery(queryDraft);setPage(0);},onReset:resetListSearch}}),
-      h("span",{className:"sr-only",role:"status"},ready&&!error&&q?"找到 "+filtered.length+" 个知识库":""),
-      !ready ? empty("正在读取知识库…") : error ? empty(error) : h("div",{className:"kb-material-gallery"},
-        filtered.slice(index*PAGE_SIZE,(index+1)*PAGE_SIZE).map(renderCard)),
-      ready&&!error&&!filtered.length&&empty("未找到匹配的知识库或文件",resetListSearch),
-      pages>1&&h("nav",{className:"kb-pages","aria-label":"知识库分页"},btn("上一页",()=>setPage(index-1),{disabled:index===0}),h("span",null,(index+1)+" / "+pages),btn("下一页",()=>setPage(index+1),{disabled:index+1>=pages})));
+      h("span",{className:"sr-only",role:"status"},ready&&!error&&q&&filtered.length?"找到 "+filtered.length+" 个知识库":""),
+      !ready||(!filtered.length&&(error||personal.refreshing)) ? collectionStatus(personal) : filtered.length?h("div",{className:"kb-material-gallery"},
+        filtered.slice(index*PAGE_SIZE,(index+1)*PAGE_SIZE).map(renderCard)):noCollections(),
+      filtered.length>0&&(personal.error||personal.refreshing)&&collectionStatus(personal,"inline"),
+      ready&&pages>1&&h("nav",{className:"kb-pages","aria-label":"知识库分页"},btn("上一页",()=>setPage(index-1),{disabled:index===0}),h("span",null,(index+1)+" / "+pages),btn("下一页",()=>setPage(index+1),{disabled:index+1>=pages})));
     return h("section",{className:"lib-panel kb-library","aria-label":"知识库"},
       h("div",{className:"kb-page-head"},
         h("h2",{className:"strategy-library-title",tabIndex:-1},"知识库"),
@@ -1206,7 +1243,7 @@ export function createKnowledgeLibrary(React, Menu) {
   }
 
   function KnowledgePicker({attachments=[],onChange,onMore,onClose,notify}) {
-    const {items,ready,error}=useCollections();
+    const collections=useCollections(),{items,ready,error}=collections;
     const [query,setQuery]=useState(""),[openId,setOpenId]=useState(""),[fileId,setFileId]=useState("");
     const current=items.find(c=>c.id===openId),file=current?.files.find(f=>f.id===fileId);
     const selected=new Set(attachments.filter(a=>a.source==="knowledge").map(a=>a.id));
@@ -1234,13 +1271,14 @@ export function createKnowledgeLibrary(React, Menu) {
     const shown=q?searchResults.slice(0,5):items.slice(0,5).map(c=>({c,label:c.name}));
     return h(Modal,{title:file?"文件详情":current?current.name:"添加知识库",onClose:file?goBack:onClose,
       footer:h(React.Fragment,null,current&&btn(file?"返回文件列表":"返回知识库列表",goBack),file?action(current,[file]):btn("查看更多知识库",onMore),!file&&btn("完成",onClose,{className:"lib-btn lib-primary"}))},
-      !ready?empty("正在读取知识库…"):error?empty(error):file?h(FileDetail,{file}):current
+      items.length>0&&(error||collections.refreshing)&&collectionStatus(collections,"inline"),
+      !ready||(!items.length&&(error||collections.refreshing))?collectionStatus(collections,"compact"):file?h(FileDetail,{file}):current
         ?h(FileRows,{files:current.files,view:f=>open(current,f),action:f=>action(current,[f])})
         :h("div",{className:"kb-stack"},
           h("input",{className:"lib-field",type:"search",value:query,placeholder:"搜索知识库或文件","aria-label":"搜索知识库或文件",onChange:e=>setQuery(e.target.value)}),
           shown.length ? h("ul",{className:"kb-files"},shown.map(({c,f,label})=>h("li",{key:c.id+":"+(f?.id||"")},h("div",{className:"kb-file-copy"},h("strong",null,label),h("small",null,f?c.name+" · "+f.source:c.files.length+" 个文件")),
             h("div",{className:"kb-actions"},btn("查看",()=>open(c,f),{"aria-label":"查看"+label}),action(c,f?[f]:c.files)))))
-          :empty(q?"未找到匹配的知识库或文件":"暂无知识库，可前往知识库创建合集。")));
+          :empty(q?"未找到匹配的知识库或文件":"暂无个人知识库",q?()=>setQuery(""):null,q?"":"可前往知识库创建合集。","rail")));
   }
   return {KnowledgeLibrary,KnowledgePicker};
 }
