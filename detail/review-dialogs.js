@@ -194,13 +194,13 @@
       const overall=t.full?'本轮检查 '+t.items.length+' 条核心观点，'+(highest?'其中 '+highest+' 条存在较高风险。':'未发现高风险表述。')+
         (uncertain?uncertain+' 条仍需人工核验。':''):'本次只审查一条观点，结论不适用于整篇报告。';
       return '<h1>'+esc(report.title)+' · '+(t.full?'对抗审查报告':'单条观点审查报告')+'</h1>'+
-        '<p>'+taskName(t)+' · '+esc(t.version)+' · '+when(t.when)+'</p><h2>审查结论</h2><p>'+overall+'</p>'+
+        '<p>'+taskName(t)+' · '+esc(window.reportActions.versionTitle(t.version))+' · '+when(t.when)+'</p><h2>审查结论</h2><p>'+overall+'</p>'+
         t.items.map(x=>'<h3>'+esc(x.chapter)+' · '+esc(x.type)+'</h3><p>'+esc(x.reason)+'</p>').join('')+
         '<h2>审查范围与限制</h2><p>本轮基于送审时的正文和本地示例规则，未独立核验报告引用的外部资料。</p>';
     }
     function download(t){
       const body=submitted(t),reportHTML=conclusion(t);
-      show('下载本轮成果',note(taskName(t)+' · '+esc(t.version)+' · '+when(t.when))+
+      show('下载本轮成果',note(taskName(t)+' · '+esc(window.reportActions.versionTitle(t.version))+' · '+when(t.when))+
         (body?'<label class="au-file"><input type="checkbox" name="source"><span>本轮送审正文<small>保留送审时的标题和正文，去除高亮与批注</small></span></label>':'')+
         '<label class="au-file"><input type="checkbox" name="summary" checked><span>'+(t.full?'审查报告':'单条观点审查报告')+
         '<small>仅含审查结论与范围说明</small></span></label>'+

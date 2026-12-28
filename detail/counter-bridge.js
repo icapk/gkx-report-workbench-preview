@@ -3,7 +3,7 @@
   'use strict';
   const expertNames = {industry: '产业研究专家', policy: '政策研究专家', risk: '风险评估专家', compete: '竞争格局分析专家'};
   const fail = message => ({ok: false, message});
-  const version = () => document.getElementById('rw-version-label').textContent.trim();
+  const version = () => window.reportActions.versionName();
   const notify = (text, tone) => window.reportActions.notify(text, tone);
   const list = items => Array.isArray(items) ? items : [];
   const byId = id => document.getElementById(id);
@@ -29,6 +29,8 @@
       return 'report-' + value.length + '-' + (hash >>> 0).toString(36);
     }
     function draftMatches() {
+      // 手动保存以后，正文可以和存的不一样；只看别的页面有没有改过存的那份
+      if (window.ReportDraft) return window.ReportDraft.intact();
       const saved = readKey(draftKey);
       return saved === null || safe(saved) === safe(editor.innerHTML);
     }

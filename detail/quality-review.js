@@ -20,6 +20,8 @@
     const actions = window.reportActions;
     // Use the current draft for a new submission only if this tab still owns that version.
     function draftMatchesEditor() {
+      // 手动保存以后，正文可以和存的不一样；只看别的页面有没有改过存的那份
+      if (window.ReportDraft) return window.ReportDraft.intact();
       try {
         const draft=readDraft();
         return draft===null || actions.safeHTML(draft)===actions.safeHTML(editor.innerHTML);
@@ -142,6 +144,8 @@
       try {
         if (!isActive()) {await window.GkxQualityMaterials.remove(materialRefs);return;}
         if (!draftMatchesEditor()) throw Error('稿件已在其他页面更新。请重新打开报告后续写。');
+        // 续写用的就是现在的正文，先存好再送审
+        if (window.ReportDraft && !window.ReportDraft.save()) throw Error('正文未能保存，请释放浏览器存储空间后重试。');
         cycle.continueWriting({...payload,materialRefs,editorSource:actions.safeHTML(editor.innerHTML)});
       } catch (error) {
         await window.GkxQualityMaterials.remove(materialRefs);

@@ -15,13 +15,9 @@
     return el;
   }
 
-  // 同一画布、笔触和选中色，分别用文档、图表和浏览器窗口区分内容。
-  const icon = paths => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+  const icon = paths => `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
   const icons = {
-    full: icon('<path d="M11.5 2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5L11.5 2Z"/><path d="M11.5 2v4a1.5 1.5 0 0 0 1.5 1.5h4M6.5 10.5h7M6.5 14h5"/>'),
-    brief: icon('<rect x="2.5" y="2.5" width="15" height="15" rx="2.4"/><path d="M6 6h8M6.5 14v-2.5M10 14V9m3.5 5v-3.5"/>'),
-    html: icon('<rect x="2" y="3" width="16" height="14" rx="2.3"/><path d="M2 7h16M5 5h.1M8 10l-2 2 2 2m4-4 2 2-2 2"/>'),
-    refresh: icon('<path d="M3 8a7 7 0 0 1 12-3l1.5 1.5m0-4v4h-4M17 12a7 7 0 0 1-12 3l-1.5-1.5m0 4v-4h4"/>')
+    refresh: icon('<path d="M3 12a9 9 0 0 1 9-9 9.8 9.8 0 0 1 6.7 2.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.8 9.8 0 0 1-6.7-2.7L3 16M8 16H3v5"/>')
   };
   const kinds = {
     brief: { label: '决策简报', tip: '从正文提炼核心结论、行动建议和风险等 8 个模块。可在简报中查看对应原文。' },
@@ -35,14 +31,14 @@
     const actions = window.reportActions, engine = window.ReportPerspectives;
     const list = get('mat-list'), home = get('rw-source-back');
     const originNote = get('rw-material-version');
-    home.insertAdjacentHTML('afterbegin', icons.full);
     const origin = node('span');
     const regenerate = button('重新生成', () => {
       if (hasEdits(view) && !pending.has(view) && prepare()) generate(view, true);
     }, 'mat-regenerate');
     regenerate.insertAdjacentHTML('afterbegin', icons.refresh);
     originNote.append(origin, regenerate);
-    const version = () => get('rw-version-label').textContent?.trim() || cycle.get().version || '';
+    // 正文正好是某一版时才写版本号，改过就不写
+    const version = () => actions.versions().findLast(v => window.ReportDraft.matches(v.html))?.name || '';
     const projection = get('perspective-content'), page = get('format-content');
     const toc = get('toc');
     const storageKey = 'rw-materials:v1:' + JSON.stringify([sessionId, revision, cycle.get().version]);
@@ -60,11 +56,11 @@
         if (item?.source && (id === 'brief' ? item.data?.sections?.length : typeof item.data === 'string')) saved[id] = item;
       } catch { /* 旧的本地缓存不可读时，仍可按当前稿生成。 */ }
       const link = button('', () => openMaterial(id), 'rw-view-link');
-      link.insertAdjacentHTML('afterbegin', icons[id]);
       link.setAttribute('aria-controls', id === 'brief' ? 'perspective-content' : 'format-content');
+      // 平时只有字。没生成的字浅一点，正在生成转圈，正文改过要更新是右上角的点
       const indicator = node('span', 'mat-state');
       indicator.setAttribute('aria-hidden', 'true');
-      link.append(node('span', 'rw-view-label', kinds[id].label), indicator);
+      link.append(indicator, node('span', 'rw-view-label', kinds[id].label));
       list.append(link);
       links[id] = { link, indicator };
     }
@@ -109,12 +105,11 @@
       const readingBody = view === 'full';
       home.setAttribute('aria-current', readingBody ? 'page' : 'false');
       home.setAttribute('aria-description', readingBody ? '正在阅读正文' : '返回正文，上次阅读位置会保留');
-      get('rw-doc-meta').hidden = !readingBody;
       originNote.hidden = readingBody;
       if (!readingBody) {
-        const basedOn = saved[view].version || saved[view].data.version || version();
+        const basedOn = saved[view].version ?? saved[view].data.version, called = basedOn && actions.versionTitle(basedOn);
         const stale = hasEdits(view);
-        origin.textContent = stale ? '正文已修改' : basedOn ? '基于正文 ' + basedOn + ' 生成' : '基于正文生成';
+        origin.textContent = stale ? '正文已修改' : !basedOn ? '基于正文生成' : called === basedOn ? '基于正文 ' + basedOn + ' 生成' : '基于正文「' + called + '」生成';
         if (stale) origin.dataset.tip = (view === 'brief' ? '当前简报' : '当前网页') + '尚未包含正文的最新修改';
         else delete origin.dataset.tip;
         regenerate.hidden = !stale;
@@ -122,7 +117,7 @@
         regenerate.dataset.tip = '根据最新正文重新生成' + materialName(view);
       }
       for (const id of ids) {
-        const { link, indicator } = links[id];
+        const { link } = links[id];
         const item = saved[id], busy = pending.has(id), stale = hasEdits(id), selected = view === id;
         const state = busy ? 'busy' : !item ? 'empty' : stale ? 'stale' : 'ready';
         const name = materialName(id);
@@ -136,8 +131,6 @@
         link.setAttribute('aria-description', hint);
         if (state === 'ready') delete link.dataset.tip;
         else link.dataset.tip = hint;
-        const badge = busy ? '生成中' : !item ? '生成' : stale ? '待更新' : '';
-        if (indicator.textContent !== badge) indicator.textContent = badge;
       }
     }
 

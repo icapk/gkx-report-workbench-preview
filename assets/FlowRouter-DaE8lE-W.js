@@ -14,7 +14,7 @@ import {createComposerAddMenu} from "./composer-add-menu.js?v=0f8d491705e9";
 import {createResearchControls, composerAttachmentMeta, researchTokens, removeResearchToken, knowledgeSelection, togglePickerReference} from "./research-controls.js?v=094a49916119";
 import {researchFrom, researchAttachments, resolveSelectedLibraries} from "./research-review.js?v=5167a7b188ef";
 import {renderVersionPicker} from "../preview-versions.js?v=2f23ec3ca66f";
-import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=f7625439385f";
+import {createAgentVisualizationPane, createGeneration, createSessionPane} from "./session-pane.js?v=c3aa53df13b5";
 import {createOutlineReview} from "./outline-review.js?v=0008881f672a";
 import {createMetricLibrary} from "./metric-library.js?v=589ed26ee694";
 import {createKnowledgeLibrary} from "./knowledge-library.js?v=ab10122d9734";
@@ -2478,7 +2478,16 @@ function h$({onStartClarification:t,initialLaunch:n,returningToDraft=false,workf
     uploadContext=JSON.stringify([composerFolderId||"",taskContextId||"",draftRevision]),
     [composerUploads,setComposerUploads]=y.useState(null),
     uploadOrder=y.useRef({context:null,ids:[]}),
-    researchSubmission=y.useRef(false),[O,Z]=y.useState(null),[J,re]=y.useState(""),[se,ve]=y.useState(null),[be,ye]=y.useState(!1),[Se,F]=y.useState(100),[ne,ze]=y.useState(null),[Ne,St]=y.useState(""),[Mt,Rt]=y.useState(""),ut=y.useRef(null),Vt=y.useRef(null);y.useEffect(() => {
+    researchSubmission=y.useRef(false),[O,Z]=y.useState(null),[J,setActionToast]=y.useState(""),
+    re=y.useCallback(message=>{
+      // Rich notices keep their React actions, such as undoing a template change.
+      if (typeof message !== "string" || !message) {
+        setActionToast(message);
+        return;
+      }
+      setActionToast("");
+      window.showWorkbenchMessage(message, message.startsWith("已选择：") ? "success" : undefined);
+    },[]),[se,ve]=y.useState(null),[be,ye]=y.useState(!1),[Se,F]=y.useState(100),[ne,ze]=y.useState(null),[Ne,St]=y.useState(""),[Mt,Rt]=y.useState(""),ut=y.useRef(null),Vt=y.useRef(null);y.useEffect(() => {
     function refreshWorkspace() { setWorkspace(gd()); }
     function syncStorage(event) { if (event.key === Wd || event.key === null) refreshWorkspace(); }
     window.addEventListener("gkx-report-updated", refreshWorkspace);
@@ -4752,8 +4761,25 @@ function tP({initialPreview=false}) {
   const {kind,launch,id}=view;
   const [composerSeed,setComposerSeed]=y.useState(null);
   const [composerKey,setComposerKey]=y.useState(0);
+  const leaving=y.useRef(null);
   function sync(hash,returningToDraft=false) {
     const next=resolve(hash);
+    // 报告正文有没保存的修改：先留在这一页，问过要不要保存再走（12-28）
+    const guard=window.reportLeaveGuard;
+    if(guard?.dirty() && next.hash!==guard.hash){
+      const waiting=leaving.current;
+      leaving.current={hash,returningToDraft,state:window.history.state};
+      if(location.hash!==guard.hash) window.history.replaceState(null,"",guard.hash);
+      setView(prev=>({...prev}));   // 侧栏选中哪一条是跟着地址算的，地址退回来要重画一次
+      if(!waiting) guard.ask().then(leave=>{
+        const target=leaving.current;
+        leaving.current=null;
+        if(!leave) return;
+        window.history.replaceState(target.state,"",target.hash || location.pathname+location.search);
+        sync(target.hash,target.returningToDraft);
+      });
+      return;
+    }
     next.returningToDraft=returningToDraft;
     if (initialPreview && next.kind === "home") window.history.replaceState(null, "", "./");
     else if(location.hash!==next.hash) window.history.replaceState(null,"",next.hash || location.pathname+location.search);

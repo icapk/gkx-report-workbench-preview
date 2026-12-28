@@ -54,7 +54,7 @@
     const delivered=cycle.get();
     const auditKey=version=>'rw-audit:v1:'+JSON.stringify([sessionId,revision,version]);
     const key=auditKey(delivered.version);
-    const currentVersion=()=>document.getElementById('rw-version-label').textContent.trim()||delivered.version;
+    const currentVersion=()=>window.reportActions.versionName()||delivered.version;
     const notify=window.reportActions.notify;
     let db,saveWarned=false,writing=false;
     const replayStart=delivered.replayStart;
@@ -64,10 +64,22 @@
       db={rules:structuredClone(rules.defaults),history:[],records:[],edits:[],seq:0,q:null,d:null,replayStart};
     }
     if(db.d?.items)db.d.items=db.d.items.map(rules.withProposal);
+    // 手动保存（12-28）：正文没保存就离开，这段时间做的审查处理一并作废，修改记录才和正文对得上。
+    // kept 是正文“已保存”时的审查记录，正文有未保存的修改时不更新它
+    const reportDraft=window.ReportDraft;
+    let kept=null,dropped=false;
+    const keep=()=>{try{kept=auditStorage().getItem(key)}catch{}};
     function save(){
+      if(dropped)return;
       try { auditStorage().setItem(key,JSON.stringify(db)); }
       catch { if(!saveWarned)notify('本机存储空间不足，本次修改记录仅在此页面有效。','warning');saveWarned=true; }
+      if(!reportDraft?.dirty())keep();
     }
+    reportDraft?.onClean(()=>{remember();keep();});
+    reportDraft?.onDiscard(()=>{
+      dropped=true;
+      try{kept===null?auditStorage().removeItem(key):auditStorage().setItem(key,kept)}catch{}
+    });
     const nodes=()=>[...editor.querySelectorAll(':scope > p')];
     const stamp=()=>JSON.stringify([...editor.children].map(el=>[el.tagName,el.textContent]));
     const clip=(node,range)=>{
@@ -343,6 +355,7 @@
       save();
     }
     if(!db.q)scanQuality(false);
+    keep();
     return {db,save,scanQuality,scanDebate,points,valid,locate,stamp,rows,commit,changeLog,
       qStale,dStale,safeWord,isWriting:()=>writing};
   }
