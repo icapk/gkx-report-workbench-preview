@@ -533,7 +533,7 @@
     if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(copied,fallback);else fallback();
   }
   function copyOf(kind){
-    const r=curr,v=reviewOf(item(),r),label='《'+r.ctx.title+'》'+r.ctx.version,foot='（演示数据，正式使用前请核对原始材料）';
+    const r=curr,v=reviewOf(item(),r),label='《'+r.ctx.title+'》'+window.reportActions.versionTitle(r.ctx.version),foot='（演示数据，正式使用前请核对原始材料）';
     if(kind==='rewrite')return [draft||v.rewrite,'建议写法'];
     if(kind==='memo')return [['防追问备忘　'+label,...memoRows(v).map(([k,t])=>k+'：'+t),foot].join('\n'),'防追问备忘'];
     return [['待核实清单　'+label,'原句：'+r.opts.text,...v.items.filter(x=>!x.from).map((x,i)=>(i+1)+'. '+x.text+(x.who?'（'+x.who+'）':'')),v.interim?'没补齐之前，可以先这样说：'+v.interim:'',foot].filter(Boolean).join('\n'),'待核实清单'];

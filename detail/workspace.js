@@ -286,47 +286,11 @@
     workbenchUI?.syncTocButton(open);
     if(open) highlightSection();
   }
-  const readingTitle = get('rw-reading-title');
-  const titleText = readingTitle.querySelector('span');
-  let webDoc = null, readingName = '';
-  function readingArea() {
-    return workspace.dataset.format === 'html' ? webDoc?.scrollingElement : reader;
-  }
-  function syncReadingTitle() {
-    const frame = activeContent.querySelector('iframe.mat-web');
-    readingName = activeContent.querySelector('h1')?.textContent.trim()
-      || frame?.title.replace(/ · HTML 网页$/, '') || report.title;
-    followOutline();
-  }
-  function syncBackToTop() {
-    const atStart = (readingArea()?.scrollTop || 0) < 1;
-    if (readingTitle.disabled !== atStart || titleText.textContent !== readingName) {
-      readingTitle.hidden = !readingName;
-      titleText.textContent = readingName;
-      readingTitle.disabled = atStart;
-      if (atStart) {
-        readingTitle.title = readingName;
-        readingTitle.removeAttribute('data-tip');
-        readingTitle.removeAttribute('aria-label');
-      } else {
-        readingTitle.removeAttribute('title');
-        readingTitle.dataset.tip = '回到顶部 · ' + readingName;
-        readingTitle.setAttribute('aria-label', readingTitle.dataset.tip);
-      }
-    }
-  }
-  readingTitle.addEventListener('click', () => {
-    const area = readingArea();
-    if (!area) return;
-    if (area === reader) followDestination(0);
-    area.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-  });
   function followOutline() {
     if (activeFrame) return;
     activeFrame = requestAnimationFrame(() => {
       activeFrame = 0;
       highlightSection();
-      syncBackToTop();
     });
   }
   reader.addEventListener('scroll', followOutline, { passive: true });
@@ -334,44 +298,71 @@
   readingSize.observe(reader);
   readingSize.observe(editor.closest('.paper'));
   readingSize.observe(get('mat-notice'));
-  editor.addEventListener('input', () => { if (!editor.hidden) syncReadingTitle(); });
-  // 网页在独立文档内滚动。切换材料时移除上一份网页的监听。
-  window.addEventListener('report-view-change', () => {
-    if (webDoc) {
-      webDoc.removeEventListener('scroll', followOutline);
-      if (webDoc.body) readingSize.unobserve(webDoc.body);
-      webDoc = null;
-    }
-    const frame = activeContent.querySelector('iframe.mat-web');
-    frame?.addEventListener('load', () => {
-      const doc = frame.contentDocument;
-      if (!frame.isConnected || !doc?.querySelector('main')) return;
-      webDoc = doc;
-      webDoc.addEventListener('scroll', followOutline, { passive: true });
-      readingSize.observe(doc.body);
-      followOutline();
-    });
-    syncReadingTitle();
-  });
+  editor.addEventListener('input', () => { if (!editor.hidden) followOutline(); });
+  window.addEventListener('report-view-change', followOutline);
   function draftEntries(html) {
     return [[draftVersionKey, delivered.version], [draftKey, html]];
   }
+  // 手动保存（12-28）：改了正文不自动存，点「保存」才存。页面不对用户说“有修改”：它只比得出两份正文一不一样，
+  // 看不出改了什么、改完没有。所以只在离开的那一刻比一下，一样就直接走，不一样才问要不要保存。
+  // savedHTML 是上次存好的正文；known 是这个页面最后一次读到或写入的那份存稿，别的页面改过就对不上
+  const safeNow = () => window.reportActions.safeHTML(editor.innerHTML);
+  const storedDraft = () => { try { return localStorage.getItem(draftKey); } catch { return null; } };
+  let savedHTML = null, known = null, dirty = false, dropped = false;
+  const whenClean = [], whenDiscarded = [];
+  const differs = () => !dropped && savedHTML !== null && safeNow() !== savedHTML;
+  function settle(html) {                 // 正文和存好的一样了
+    savedHTML = html; known = storedDraft(); dirty = false;
+    for (const fn of whenClean) fn();
+  }
   function saveDraft(event) {
-    try {
-      if (!event.detail?.draftSaved) {
-        for (const [key, value] of draftEntries(window.reportActions.safeHTML(editor.innerHTML))) {
-          localStorage.setItem(key, value);
-        }
+    if (savedHTML !== null) {
+      if (event.detail?.draftSaved) settle(safeNow());   // 恢复历史版本时，正文已经和版本一起存好
+      else if (differs() !== dirty) {     // 只给审查记录用：正文改回去了，记录也算存好
+        dirty = !dirty;
+        if (!dirty) for (const fn of whenClean) fn();
       }
-      window.ReportFeedback.saved(true);
-    } catch { window.ReportFeedback.saved(false); }
+    }
     renderToc();
   }
+  function saveNow() {
+    const html = safeNow();
+    if (html !== savedHTML) {
+      try { for (const [key, value] of draftEntries(html)) localStorage.setItem(key, value); }
+      catch { window.ReportFeedback.saved(false); return false; }
+      settle(html);
+    }
+    return true;
+  }
+  function pressSave() { if (saveNow()) window.ReportFeedback.saved(true); }
+  function discardDraft() {               // 不保存就离开：没存的这段时间做的审查处理一并作废
+    if (!differs()) return;
+    dropped = true;
+    for (const fn of whenDiscarded) fn();
+  }
+  // 交付前自动审查的几稿，最后一稿是交付的那一版（final）
+  function deliveredVersions() {
+    const state = cycle.get();
+    const rows = [...(state.previous || []), state].flatMap(task => {
+      const drafts = (task.history || []).filter(row => row.version && row.html);
+      return drafts.map((row, i) => ({ ...row, final: i === drafts.length - 1 }));
+    });
+    if (!rows.length) rows.push({ version: delivered.version || 'v1.0', html: delivered.html || report.html, final: true });
+    const base = Number(report.date) || Date.now();
+    return rows.map((row, i) => ({ name: row.version, final: row.final, html: row.html, builtin: true,
+      date: row.date || row.at || base - (rows.length - 1 - i) * 12 * 60000 }));
+  }
+  window.ReportDraft = {
+    dirty: () => dirty, save: saveNow, intact: () => storedDraft() === known,
+    matches: html => window.reportActions.safeHTML(html) === safeNow(),   // 现在的正文是不是就是这一份
+    onClean(fn) { whenClean.push(fn); }, onDiscard(fn) { whenDiscarded.push(fn); }
+  };
+  window.addEventListener('gkx-draft-saved', () => settle(safeNow()));   // 创建新版本时，正文也一起存好了
   const entries=(Array.isArray(report.sources)?report.sources:[]).map(source=>{
     if(typeof source!=='string')return source;
     return report.sourceDetails?.find(item=>item?.title===source) || source;
   });
-  window.reportActions.init({editor,sessionId,revision,title:report.title,date:report.date,sources:entries,draftEntries,onChange:saveDraft});
+  window.reportActions.init({editor,sessionId,revision,title:report.title,date:report.date,sources:entries,draftEntries,deliveredVersions,hasDraft:() => storedDraft() !== null,onChange:saveDraft});
   let exampleParagraph;
   try {
     const draft = localStorage.getItem(draftKey), safe = window.reportActions.safeHTML;
@@ -399,13 +390,13 @@
   } catch {}
   renderToc();
   setToc(!compactToc.matches);
-  syncReadingTitle();
+  followOutline();
   compactToc.addEventListener('change', () => {
     if (!docked) setToc(tocExpanded && !compactToc.matches);
   });
   document.addEventListener('pointerdown', event => {
     if (floatingToc() && !toc.hidden && !toc.contains(event.target) && !tocToggle.contains(event.target)
-      && !event.target.closest('.rw-panel-btn,#report-inspector')) setToc(false);
+      && !event.target.closest('#rw-open-review,#report-inspector')) setToc(false);
   });
   // Keep pasted material local and preserve the current document's formatting.
   editor.addEventListener('paste', event => {
@@ -605,7 +596,35 @@
   window.CounterReport?.mount({editor, reader, api, sessionId, revision, report, cycle, draftKey, entries,
     showReviewDetail(_panel,title){detailTitle=title;setInspector('tools','user',true)}
   });
-  const stopSync = cycle.subscribe(state => workbenchUI?.showRevisionList(state));
+  const stopSync = cycle.subscribe(() => workbenchUI?.showRevisionList());
+  settle(safeNow());                      // 以打开时的正文为准
+  get('rw-save').addEventListener('click', pressSave);
+  document.addEventListener('keydown', event => {
+    if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 's') return;
+    event.preventDefault();
+    pressSave();
+  });
+  // 离开这一页（切到别的会话、返回图谱、新建报告……）之前，外壳先来问要不要保存
+  let asking = null;
+  const leaveGuard = {
+    hash: api.hashFor('report', sessionId),
+    dirty: () => !!window.frameElement && differs(),
+    ask: () => asking ||= window.reportActions.confirmLeave().then(choice => {
+      asking = null;
+      if (choice === 'save') return saveNow();          // 没存上就留在这一页
+      if (choice === 'discard') { discardDraft(); return true; }
+      return false;
+    })
+  };
+  host.reportLeaveGuard = leaveGuard;
+  // 关掉或刷新整个网页时，只能用浏览器自带的提示
+  window.addEventListener('beforeunload', event => {
+    if (differs()) { event.preventDefault(); event.returnValue = ''; }
+  });
+  window.addEventListener('pagehide', event => {
+    if (host.reportLeaveGuard === leaveGuard) delete host.reportLeaveGuard;
+    if (!event.persisted) discardDraft();
+  });
   window.addEventListener('pagehide', e => { if (!e.persisted) stopSync(); });
   // 打开报告时，质量审查默认开着；窗口窄就先收起，正文优先
   repaint();

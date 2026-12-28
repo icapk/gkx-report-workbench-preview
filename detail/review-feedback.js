@@ -2,49 +2,27 @@
 (() => {
   // 「返回图谱」和报告共用一个页面，图谱里用不到这些
   if (new URLSearchParams(location.search).get('view') === 'graph') return;
-  let editing=false, save='', changed=false, saveTimer=0;
-  function updateSaveStatus(state, text, tip){
-    const el=document.getElementById('rw-save-status');
-    if(!el)return;
-    // 存好了：绿点变成小勾，停一下再变回来（12-26）
-    el.classList.remove('is-fresh');
-    if(state==='saved'&&el.dataset.state==='saving'){void el.offsetWidth;el.classList.add('is-fresh')}
-    el.dataset.state=state;
-    el.textContent=text;
-    if(tip)el.dataset.tip=tip;
-  }
-  window.addEventListener('report-view-change',()=>{
-    const el=document.getElementById('rw-save-status');
-    const editor=document.getElementById('editor');
-    if(el&&editor)el.hidden=editor.hidden&&!document.querySelector('#format-content .rw-slide');   // 正文和 PPT 能改，才有保存状态
-  });
+  // 保存（12-28 晚）：常驻的主按钮，一直写「保存」、一直能点。页面不判断用户有没有修改，
+  // 只说确定的事：点了、存上了，按钮上原地亮 2 秒「已保存」；没存上就提示。不自动保存
+  const byId=id=>document.getElementById(id);
+  const shortcut=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘S':'Ctrl+S';
+  let timer=0;
+  byId('rw-save').dataset.tip=shortcut;
   window.ReportFeedback={
-    mode(next){
-      const finish=editing&&!next;
-      if(next){changed=false;if(save!=='failed')save=''}
-      editing=next;
-      if(finish&&save!=='failed')window.reportActions.notify(changed?'已保存到本机，已返回审阅':'已返回审阅，正文未修改','success');
-    },
     saved(ok){
-      changed=true;
-      const previous=save;
-      save=ok?'saved':'failed';
-      clearTimeout(saveTimer);
-      if(ok){
-        const now=new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
-        updateSaveStatus('saving','保存中…','正在自动保存到本机');
-        saveTimer=setTimeout(()=>updateSaveStatus('saved','已保存','最近自动保存：'+now+'（已保存在本机）'),260);
-      }else{
-        updateSaveStatus('error','保存失败','浏览器存储空间不足，请导出文档');
+      const save=byId('rw-save'),note=byId('rw-save-note');
+      clearTimeout(timer);
+      if(!ok){
+        delete save.dataset.done;note.textContent='';
+        window.reportActions.notify('保存失败，请保留此页并导出文档。','error');
+        return;
       }
-      if(save===previous)return;
-      if(!ok)window.reportActions.notify('保存失败，请保留此页并导出文档。','error');
-    },
-    unsaved:()=>save==='failed'
+      const now=new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
+      save.dataset.tip='上次保存 '+now+' · '+shortcut;
+      save.dataset.done='';note.textContent='已保存';
+      timer=setTimeout(()=>{delete save.dataset.done;note.textContent=''},2000);
+    }
   };
-  window.addEventListener('beforeunload',e=>{
-    if(save==='failed'){e.preventDefault();e.returnValue=''}
-  });
 })();
 
 // Native dialogs and the quality form live inside the report frame. Keep the

@@ -3,7 +3,7 @@
   const libraryBase = new URL('vendor/', document.currentScript?.src || location.href);
   const libraries = new Map();
   let editor, title, sources, draftEntries, storagePrefix, original, dialog, body, footer, menu;
-  let lastInvoker, messageBox, messageTimer, sessionId, revision, created;
+  let lastInvoker, messageBox, messageTimer, sessionId, revision, created, deliveredVersions, hasDraft;
   const node = (tag, cls, value) => {
     const el = document.createElement(tag);
     if (cls) el.className = cls;
@@ -35,82 +35,8 @@
   function write(key, value) {
     localStorage.setItem(storagePrefix + key, JSON.stringify(value));
   }
-  const arcoMessageCss =
-    '.arco-message-list{position:fixed;top:40px;left:0;right:0;z-index:10050;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 16px;pointer-events:none;box-sizing:border-box}' +
-    'dialog .arco-message-list{top:16px}' +
-    '.arco-message{display:inline-flex;align-items:center;gap:8px;max-width:min(520px,calc(100vw - 32px));padding:10px 16px;border-radius:4px;background:#ffffff;border:1px solid #e5e6eb;box-shadow:0 4px 10px rgba(0,0,0,.1);color:#1d2129;font:400 14px/22px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;pointer-events:auto;box-sizing:border-box;opacity:0;transition:opacity .16s ease-out}' +
-    '.arco-message.is-visible{opacity:1}' +
-    '.arco-message.is-leaving{opacity:0;transition-duration:.12s}' +
-    '.arco-message-icon{flex:none;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center}' +
-    '.arco-message-icon svg{width:18px;height:18px;display:block}' +
-    '.arco-message-info .arco-message-icon{color:#1d2129}' +
-    '.arco-message-success .arco-message-icon{color:#00b42a}' +
-    '.arco-message-warning .arco-message-icon{color:#ff7d00}' +
-    '.arco-message-error .arco-message-icon{color:#f53f3f}' +
-    '.arco-message-content{font-size:14px;line-height:22px;color:#1d2129;overflow-wrap:anywhere}';
-  const arcoMessageIcons = {
-    info: '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M24 44c11.046 0 20-8.954 20-20S35.046 4 24 4 4 12.954 4 24s8.954 20 20 20Zm-2-28a2 2 0 1 1 4 0 2 2 0 0 1-4 0Zm0 6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V22Z"/></svg>',
-    success: '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M24 44c11.046 0 20-8.954 20-20S35.046 4 24 4 4 12.954 4 24s8.954 20 20 20Zm10.707-24.293a1 1 0 0 0-1.414-1.414L21 30.586l-5.293-5.293a1 1 0 0 0-1.414 1.414l6 6a1 1 0 0 0 1.414 0l13-13Z"/></svg>',
-    warning: '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M24 44c11.046 0 20-8.954 20-20S35.046 4 24 4 4 12.954 4 24s8.954 20 20 20Zm-2-30a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V14Zm2 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></svg>',
-    error: '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M24 44c11.046 0 20-8.954 20-20S35.046 4 24 4 4 12.954 4 24s8.954 20 20 20Zm-6.293-26.293a1 1 0 0 1 1.414 0L24 22.586l4.879-4.879a1 1 0 1 1 1.414 1.414L25.414 24l4.879 4.879a1 1 0 0 1-1.414 1.414L24 25.414l-4.879 4.879a1 1 0 0 1-1.414-1.414L22.586 24l-4.879-4.879a1 1 0 0 1 0-1.414Z"/></svg>'
-  };
-  function messageHost() {
-    if (dialog?.open) return { doc: document, root: dialog };
-    try {
-      const parentDoc = window.frameElement?.ownerDocument;
-      if (parentDoc && parentDoc !== document && parentDoc.body) return { doc: parentDoc, root: parentDoc.body };
-    } catch {}
-    return { doc: document, root: document.body };
-  }
   function notify(msg, tone) {
-    const level = tone || (/失败|无法|未能|不足/.test(msg) ? 'error' : /^已/.test(msg) ? 'success' : 'info');
-    const { doc, root } = messageHost();
-    if (!doc.getElementById('arco-message-style')) {
-      const style = doc.createElement('style');
-      style.id = 'arco-message-style';
-      style.textContent = arcoMessageCss;
-      doc.head.append(style);
-    }
-    let list = root.querySelector(':scope > .arco-message-list');
-    if (!list) {
-      list = doc.createElement('div');
-      list.className = 'arco-message-list';
-      root.append(list);
-    }
-    // Remove identical existing message so rapid triggers refresh cleanly.
-    for (const existing of [...list.children]) {
-      if (existing.dataset.msg === msg) {
-        clearTimeout(existing._timer);
-        existing.remove();
-      }
-    }
-    while (list.children.length >= 3) {
-      clearTimeout(list.firstElementChild._timer);
-      list.firstElementChild.remove();
-    }
-    const item = doc.createElement('div');
-    item.className = 'arco-message arco-message-' + level;
-    item.dataset.msg = msg;
-    item.setAttribute('role', level === 'error' ? 'alert' : 'status');
-    item.setAttribute('aria-atomic', 'true');
-    const icon = doc.createElement('span');
-    icon.className = 'arco-message-icon';
-    icon.innerHTML = arcoMessageIcons[level] || arcoMessageIcons.info;
-    const content = doc.createElement('span');
-    content.className = 'arco-message-content';
-    content.textContent = msg;
-    item.append(icon, content);
-    list.append(item);
-    requestAnimationFrame(() => item.classList.add('is-visible'));
-    const duration = level === 'error' ? 5000 : 3000;
-    item._timer = setTimeout(() => {
-      item.classList.remove('is-visible');
-      item.classList.add('is-leaving');
-      setTimeout(() => {
-        item.remove();
-        if (!list.children.length) list.remove();
-      }, 180);
-    }, duration);
+    window.showWorkbenchMessage(msg, tone, dialog);
   }
   function removeMenu() { menu?.remove(); menu = null; }
   function dismiss() {
@@ -186,9 +112,53 @@
     return box;
   }
   function timeLabel(value) { const date=new Date(value); return value && !isNaN(date) ? date.toLocaleString('zh-CN',{hour12:false}) : '未记录'; }
+  // 版本（12-28 晚）：和保存是两件事。保存只存正文，点「创建新版本」才留成一版。
+  // name 是版本号，创建时自动接着往下排；title 是用户改的名称，改了就只显示名称，不再带号。
+  // 清单里只有交付的那一版和自己创建的；交付前自动审查的几稿在「交付时的审查结果」里下载。
+  // 正在改的正文不算哪一版，顶栏不写版本号
+  function ownVersions() {
+    const saved = read('versions', []);
+    return Array.isArray(saved) ? saved.filter(v => v?.name && v.name !== '原始版本' && typeof v.html === 'string') : [];
+  }
+  const versionNo = name => (/^v(\d+)\.(\d+)$/.exec(name) || [0, 0, 0]).slice(1).map(Number);
+  const later = (a, b) => versionNo(a.name)[0] - versionNo(b.name)[0] || versionNo(a.name)[1] - versionNo(b.name)[1];
   function versions() {
-    const saved = localStorage.getItem(storagePrefix + 'versions');
-    return saved === null ? [{name:'原始版本', date:created, html:original}] : JSON.parse(saved);
+    const renamed = read('versionTitles', {});
+    const given = deliveredVersions().filter(v => v.final).map(v => ({...v, title: renamed[v.name] || ''}));
+    return [...given, ...ownVersions()].sort(later);
+  }
+  // 修改记录、审查记录里记的是版本号，显示时换成名称。每次按键都会用到，记住上一次的结果
+  let basedOn = null, titles = null;
+  window.addEventListener('gkx-version-changed', () => { basedOn = titles = null; });
+  function versionName() {
+    if (!deliveredVersions) return '';
+    return basedOn ??= currentVersion()?.name || '';
+  }
+  function versionTitle(no) {
+    titles ??= new Map(versions().map(v => [v.name, v.title]));
+    return titles.get(no) || no;
+  }
+  const called = record => record.title ? '「' + record.title + '」' : ' ' + record.name;
+  function currentVersion() {
+    const list = versions(), saved = hasDraft() && read('currentVersion', null);
+    return list.find(v => v.name === saved) || list.findLast(v => v.builtin);
+  }
+  function nextVersion(list = versions()) {
+    const [major, minor] = versionNo(list.at(-1).name);
+    return 'v' + (major || 1) + '.' + (minor + 1);
+  }
+  // 以前自己存的版本从 v1.1 排起，会和自动审查的几稿撞号，撞了的改成接着往下排
+  function renumber() {
+    const taken = new Set(deliveredVersions().map(v => v.name)), own = ownVersions();
+    if (!own.some(v => taken.has(v.name))) return;
+    const current = read('currentVersion', null), kept = own.filter(v => !taken.has(v.name));
+    for (const record of own) {
+      if (!taken.has(record.name)) continue;
+      const name = nextVersion([...deliveredVersions(), ...kept].sort(later));
+      if (record.name === current) write('currentVersion', name);
+      record.name = name; kept.push(record);
+    }
+    write('versions', own);
   }
   // 版本和草稿分开存储。任一步写入失败时，撤回本次已写入的记录。
   function persistVersion(entries) {
@@ -207,58 +177,91 @@
       throw error;
     }
   }
-  function saveVersion(target) {
-    const history = versions();
-    const name = 'v1.' + history.length;
-    const restored = target && sanitiseHTML(target.html);
-    history.push({name, date:new Date().toISOString(), html:editor.innerHTML});
-    const entries = [
-      [storagePrefix + 'versions', JSON.stringify(history)],
-      [storagePrefix + 'currentVersion', JSON.stringify(target?.name ?? name)]
-    ];
-    if (target) entries.push(...draftEntries(restored));
-    persistVersion(entries);
-
-    if (target) editor.innerHTML = restored;
+  const snapshot = title => ({name:nextVersion(), title, date:new Date().toISOString(), html:sanitiseHTML(editor.innerHTML)});
+  function createVersion() {
+    const record = snapshot('');
+    persistVersion([
+      [storagePrefix + 'versions', JSON.stringify([...ownVersions(), record])],
+      [storagePrefix + 'currentVersion', JSON.stringify(record.name)],
+      ...draftEntries(record.html)
+    ]);
     window.dispatchEvent(new Event('gkx-version-changed'));
-    if (target) {
-      editor.dispatchEvent(new CustomEvent('input', {bubbles:true, detail:{draftSaved:true}}));
-      dismiss();
-      notify('当前正文已保存为 ' + name + '，已恢复至 ' + target.name, 'success');
-    } else {
-      notify('已创建版本 ' + name);
-    }
+    window.dispatchEvent(new Event('gkx-draft-saved'));
+    notify('已创建版本 ' + record.name);
+    return record.name;
   }
-  function confirmRestore(record) {
-    modal('恢复版本', {onCancel:listVersions});
-    const message = node('p', '', '当前正文将保存为新版本，随后恢复至 ' + record.name + '。你可以随时在版本管理中找回当前内容');
+  function renameVersion(name, title) {    // 清空，或者改回版本号，就还叫版本号
+    const list = ownVersions(), record = list.find(v => v.name === name);
+    title = title.trim().slice(0, 30);
+    if (title === name) title = '';
+    if (record) { record.title = title; write('versions', list); }
+    else write('versionTitles', {...read('versionTitles', {}), [name]: title});
+    window.dispatchEvent(new Event('gkx-version-changed'));
+  }
+  // 删除自己创建的版本，先问一声。正文不算哪一版，不受影响；交付的那一版没有删除。结果是删没删
+  function askRemove(name) {
+    return new Promise(resolve => {
+      const record = ownVersions().find(v => v.name === name);
+      if (!record) return resolve(false);
+      const answer = gone => { dismiss(); resolve(gone); };
+      lastInvoker = document.activeElement === document.body ? null : document.activeElement;
+      modal('删除版本', {onCancel:() => answer(false)});
+      const message = node('p', '', '确认删除' + called(record) + '？删除后不能恢复，正文不受影响。');
+      message.id = 'ra-remove-message';
+      dialog.setAttribute('aria-describedby', message.id);
+      body.append(message);
+      footer.append(button('取消', () => answer(false)), button('删除', () => {
+        try { write('versions', ownVersions().filter(v => v.name !== name)); }
+        catch { answer(false); return notify('没能删除，请检查浏览器存储空间后重试。', 'error'); }
+        window.dispatchEvent(new Event('gkx-version-changed'));
+        answer(true);
+        notify('已删除' + called(record));
+      }, 'ra-primary ra-danger'));
+    });
+  }
+  // 恢复到某一版。当前正文还没留成版本的，先自动留一版「恢复前的正文」
+  function restoreVersion(record, keep) {
+    const html = sanitiseHTML(record.html), kept = keep ? snapshot('恢复前的正文') : null;
+    persistVersion([
+      ...(kept ? [[storagePrefix + 'versions', JSON.stringify([...ownVersions(), kept])]] : []),
+      [storagePrefix + 'currentVersion', JSON.stringify(record.name)],
+      ...draftEntries(html)
+    ]);
+    editor.innerHTML = html;
+    window.dispatchEvent(new Event('gkx-version-changed'));
+    editor.dispatchEvent(new CustomEvent('input', {bubbles:true, detail:{draftSaved:true}}));
+    window.dispatchEvent(new Event('gkx-version-restored'));
+    dismiss();
+    notify('已恢复到' + called(record) + (kept ? '，刚才的正文留在' + called(kept) : ''), 'success');
+  }
+  // 正文和上次保存的不一样，离开这一页前问一声。不说改了什么、改了几处。结果是 save、discard 或 cancel
+  function confirmLeave() {
+    return new Promise(resolve => {
+      const answer = choice => { dismiss(); resolve(choice); };
+      lastInvoker = document.activeElement === document.body ? null : document.activeElement;
+      modal('离开前要保存吗？', {onCancel:() => answer('cancel')});
+      const message = node('p', '', '没保存的内容会丢失。');
+      message.id = 'ra-leave-message';
+      dialog.setAttribute('aria-describedby', message.id);
+      body.append(message);
+      footer.append(button('不保存', () => answer('discard'), 'ra-button ra-leave'), button('取消', () => answer('cancel')),
+        button('保存并离开', () => answer('save'), 'ra-primary'));
+    });
+  }
+  function askRestore(name) {
+    const list = versions(), record = list.find(v => v.name === name);
+    if (!record) return;
+    const go = keep => {
+      try { restoreVersion(record, keep); }
+      catch { notify('恢复失败，请检查浏览器存储空间后重试。', 'error'); }
+    };
+    if (list.some(v => window.ReportDraft.matches(v.html))) return go(false);   // 当前正文已经留着了，不用再问
+    modal('恢复到' + called(record));
+    const message = node('p', '', '当前正文会先留成一版「恢复前的正文」。');
     message.id = 'ra-restore-message';
     dialog.setAttribute('aria-describedby', message.id);
     body.append(message);
-    footer.append(button('取消', listVersions), button('保存并恢复', () => {
-      try { saveVersion(record); }
-      catch { notify('保存并恢复失败，请检查浏览器存储空间后重试。', 'error'); }
-    }, 'ra-primary'));
-  }
-  function listVersions() {
-    const history = versions();
-    modal('版本管理');
-    body.append(node('p','ra-hint','查看本轮报告的历史保存记录，支持预览或恢复到指定版本。'),node('h3','ra-section-label','版本记录'));
-    const current = read('currentVersion','原始版本');
-    for (const record of history.reverse()) {
-      const isCurrent = record.name === current;
-      const row = node('div','ra-version-row'), info = node('div');
-      const heading = node('div','ra-ver-title');
-      heading.append(node('b','',record.name),node('span',isCurrent ? 'ra-current' : 'ra-past',isCurrent ? '当前' : '历史'));
-      info.append(heading,node('small','','更新时间 ' + timeLabel(record.date)));
-      const actions = node('div','ra-row-actions'); actions.append(button('预览',() => {
-        modal('版本预览 · ' + record.name,{wide:true}); body.append(preview(record.html)); footer.append(button('返回版本管理',listVersions));
-      },'ra-link'));
-      const restore = button('恢复', () => confirmRestore(record), 'ra-link');
-      restore.disabled = isCurrent;
-      actions.append(restore);
-      row.append(info, actions); body.append(row);
-    }
+    footer.append(button('取消', dismiss), button('恢复', () => go(true), 'ra-primary'));
   }
   function sourceName(id) {
     const value = sources?.[id-1];
@@ -585,8 +588,6 @@
         case 'download':return downloadMenu(anchor);
         case 'docx':return await makeWord();
         case 'pdf':return await makePDF();
-        case 'new-version':return saveVersion();
-        case 'versions':return listVersions();
         case 'knowledge':return await knowledge();
         case 'source':return showSource(anchor);
       }
@@ -595,9 +596,11 @@
   function init(options) {
     editor=options.editor;title=options.title;sources=options.sources||[];draftEntries=options.draftEntries;
     sessionId=options.sessionId;revision=options.revision;created=options.date;
+    deliveredVersions=options.deliveredVersions;hasDraft=options.hasDraft;
     storagePrefix='gkx-writing-detail:versions:v1:'+JSON.stringify([sessionId,revision])+':';original=editor.innerHTML;
     if(!read('baseline',null)){try{write('baseline',original);}catch{}}
     else original=read('baseline',original);
+    try{renumber();}catch{}
     editor.addEventListener('input',options.onChange);
     document.addEventListener('pointerdown',e=>{
       if(menu&&!menu.contains(e.target)&&!lastInvoker?.contains(e.target))removeMenu();
@@ -615,5 +618,5 @@
       notify(error.message || '文件下载失败，请重试。');
     }
   }
-  window.reportActions={init,run,notify,download,wordBlob,makeWord,makePDF,downloadQualitySnapshot,safeHTML:sanitiseHTML};
+  window.reportActions={init,run,notify,confirmLeave,versions,currentVersion,versionName,versionTitle,nextVersion,createVersion,renameVersion,askRemove,askRestore,download,wordBlob,makeWord,makePDF,downloadQualitySnapshot,safeHTML:sanitiseHTML};
 })();
