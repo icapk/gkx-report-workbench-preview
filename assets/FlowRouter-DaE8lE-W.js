@@ -2478,7 +2478,16 @@ function h$({onStartClarification:t,initialLaunch:n,returningToDraft=false,workf
     uploadContext=JSON.stringify([composerFolderId||"",taskContextId||"",draftRevision]),
     [composerUploads,setComposerUploads]=y.useState(null),
     uploadOrder=y.useRef({context:null,ids:[]}),
-    researchSubmission=y.useRef(false),[O,Z]=y.useState(null),[J,re]=y.useState(""),[se,ve]=y.useState(null),[be,ye]=y.useState(!1),[Se,F]=y.useState(100),[ne,ze]=y.useState(null),[Ne,St]=y.useState(""),[Mt,Rt]=y.useState(""),ut=y.useRef(null),Vt=y.useRef(null);y.useEffect(() => {
+    researchSubmission=y.useRef(false),[O,Z]=y.useState(null),[J,setActionToast]=y.useState(""),
+    re=y.useCallback(message=>{
+      // Rich notices keep their React actions, such as undoing a template change.
+      if (typeof message !== "string" || !message || !window.showWorkbenchMessage) {
+        setActionToast(message);
+        return;
+      }
+      setActionToast("");
+      window.showWorkbenchMessage(message, message.startsWith("已选择：") ? "success" : undefined);
+    },[]),[se,ve]=y.useState(null),[be,ye]=y.useState(!1),[Se,F]=y.useState(100),[ne,ze]=y.useState(null),[Ne,St]=y.useState(""),[Mt,Rt]=y.useState(""),ut=y.useRef(null),Vt=y.useRef(null);y.useEffect(() => {
     function refreshWorkspace() { setWorkspace(gd()); }
     function syncStorage(event) { if (event.key === Wd || event.key === null) refreshWorkspace(); }
     window.addEventListener("gkx-report-updated", refreshWorkspace);
