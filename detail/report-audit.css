@@ -202,6 +202,7 @@
 .au-focus svg { margin-top:2px; color:var(--secondary); }
 .au-focus small,.au-progress small { margin-top:4px; font-size:13px; }
 #report-inspector .au-scope .au-hint { line-height:22px; color:var(--secondary); font-size:13px; }
+.workspace:not([data-highlights="on"]) .au-hint { display:none; }   /* 高亮关着，正文里没有能点的 */
 .au-hint mark { color:var(--ink); background:linear-gradient(transparent 58%, #ffdea2 58%); }
 .au-panel .au-single .review-copy strong { font-size:15px; }
 .au-single .au-actions { padding-top:6px; }

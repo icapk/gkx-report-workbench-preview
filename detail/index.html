@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="quality-network.css?v=45f69ccfc432">
   <link rel="stylesheet" href="quality-review.css?v=2a0403c328cc">
   <link data-page="report" rel="stylesheet" href="report-workbench.css?v=05b0ddf783f3">
-  <link data-page="report" rel="stylesheet" href="workspace.css?v=6ec116188e27">
+  <link data-page="report" rel="stylesheet" href="workspace.css?v=c40b0c428972">
   <link data-page="report" rel="stylesheet" href="panel.css?v=9c9234a05169">
   <script type="module" src="../assets/empty-state.js?v=87380674ec00"></script>
   <script defer src="quality-cycle.js?v=d52aa62a6e72"></script>
@@ -31,12 +31,12 @@
   <script defer src="../counter/diff.js?v=19c6829e2f66"></script>
   <script defer src="../counter/claims.js?v=0539331bb680"></script>
   <script defer src="review-motion.js?v=f12445dc87fd"></script>
-  <script defer src="report-highlights.js?v=e48e7da208a3"></script>
+  <script defer src="report-highlights.js?v=100c11e1aa7a"></script>
   <link data-page="report" rel="stylesheet" href="report-materials.css?v=1650b0a9ad4a">
   <script defer src="report-materials.js?v=f213e4941d61"></script>
-  <script defer src="report-editing.js?v=e22df017fc81"></script>
-  <script defer src="report-workbench.js?v=7325dea3e124"></script>
-  <script defer src="reading-hint.js?v=efb1e4fec02c"></script>
+  <script defer src="report-editing.js?v=9d6696e3d158"></script>
+  <script defer src="report-workbench.js?v=745718fcdb65"></script>
+  <script defer src="reading-hint.js?v=3e1eb6627aff"></script>
   <script defer src="../assets/report-hover-icon.js?v=b9dbbd402b52"></script>
   <script defer src="../agent-visualization/network.js?v=75e868b2c022"></script>
   <script defer src="../counter/library.js?v=8e621812922f"></script>
@@ -48,13 +48,13 @@
   <script defer src="review-dialogs.js?v=959dcefbfaba"></script>
   <script defer src="review-changes.js?v=8625ba7ad650"></script>
   <script defer src="report-audit.js?v=fa52a0402156"></script>
-  <link data-page="report" rel="stylesheet" href="report-audit.css?v=f8459c9a59ee">
-  <link data-page="report" rel="stylesheet" href="review-motion.css?v=09a4bc3fa67a">
+  <link data-page="report" rel="stylesheet" href="report-audit.css?v=0b8149073ba0">
+  <link data-page="report" rel="stylesheet" href="review-motion.css?v=a0f3184ec551">
   <script defer src="review-tools.js?v=8ceacee49f0d"></script>
   <script defer src="counter-bridge.js?v=df1cacf68407"></script>
   <script defer src="review-feedback.js?v=0ed7db615160"></script>
   <script defer src="workspace.js?v=2a66946de3e0"></script>
-  <link rel="stylesheet" href="../assets/workbench-ui.css?v=214d23deb768">
+  <link rel="stylesheet" href="../assets/workbench-ui.css?v=656cd8229f68">
   <script defer src="../assets/workbench-ui.js?v=87fc563fef12"></script>
 </head>
 <body>
@@ -118,19 +118,12 @@
           <span id="rw-save-note" role="status" aria-live="polite"></span>
         </div>
       </div>
-      <!-- 下面一排管正在看的这一份：左边开目录，右边开审阅 -->
+      <!-- 下面一排管正在看的这一份：左边是读的（目录、观点高亮），右边是审的（报告审阅） -->
       <div class="rw-reading-tools" role="group" aria-label="阅读和审阅工具">
         <div class="rw-bar-left">
           <button type="button" id="rw-open-toc" class="rw-btn rw-btn-tool" aria-controls="toc" aria-expanded="true" aria-label="收起目录" data-tip="收起目录">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"/></svg>
             <span>目录</span><small id="rw-toc-size" aria-hidden="true"></small>
-          </button>
-          <span id="rw-material-version" hidden></span>
-        </div>
-        <div class="rw-bar-right">
-          <button type="button" id="rw-kp-return" class="rw-btn rw-btn-tool" aria-label="回到原阅读位置" aria-controls="reader" data-tip="回到原阅读位置 · Esc" hidden>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
-            <span>回到原处</span>
           </button>
           <div class="rw-tool-group rw-kp-tools" role="group" aria-label="观点高亮与定位" hidden>
             <button type="button" id="rw-toggle-highlights" aria-label="观点高亮" class="rw-btn rw-btn-tool rw-btn-highlight" aria-pressed="true">
@@ -145,6 +138,13 @@
               <button type="button" class="rw-btn rw-btn-tool" data-step="1" aria-label="下一条观点" data-tip="下一条观点" aria-controls="reader"></button>
             </div>
           </div>
+          <button type="button" id="rw-kp-return" class="rw-btn rw-btn-tool" aria-label="回到原阅读位置" aria-controls="reader" data-tip="回到原阅读位置 · Esc" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+            <span>回到原处</span>
+          </button>
+          <span id="rw-material-version" hidden></span>
+        </div>
+        <div class="rw-bar-right">
           <button type="button" id="rw-open-review" class="rw-btn rw-btn-tool" aria-controls="report-inspector" aria-expanded="false" aria-description="质量审查与对抗审查">
             <span class="ins-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5h13A2.5 2.5 0 0 1 21 6v9a2.5 2.5 0 0 1-2.5 2.5H9l-5.25 3.25a.5.5 0 0 1-.75-.43V6a2.5 2.5 0 0 1 2.5-2.5Z"/><path d="m8 10.5 2.75 2.75L16 8"/></svg>

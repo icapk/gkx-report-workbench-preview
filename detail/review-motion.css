@@ -30,7 +30,30 @@
     dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview)[open],
     dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview)[open]::backdrop { opacity: 0; }
   }
-  :is(.rw-edit-bar, .rw-rewrite-card, .rw-proposal, .rw-type-menu, .rw-undo-toast, #rw-kp-return:not([hidden])) { animation: rm-in .14s ease-out; }
+  :is(.rw-edit-bar, .rw-rewrite-card, .rw-type-menu, .rw-undo-toast, #rw-kp-return:not([hidden])) { animation: rm-in .14s ease-out; }
+
+  /* AI 改写（12-29）。点进框：格式按钮原地淡掉，框盖过去变长，提示换成例子，星星亮一下；返回反过来 */
+  .rw-selection-tools.is-leaving, .rw-selection-tools.is-leaving * { animation: none !important; transition: none !important; }
+  .rw-selection-tools[data-step="result"] .rw-direct { transition: none; }
+  .rw-tools { transition: width .2s cubic-bezier(.2, .7, .3, 1), margin .2s cubic-bezier(.2, .7, .3, 1), opacity .14s ease-out .08s, visibility 0s; }
+  .rw-selection-tools[data-step="own"] .rw-tools { transition-delay: 0s, 0s, 0s, .1s; transition-duration: .2s, .2s, .1s, 0s; }
+  .rw-own { transition: border-color .14s, box-shadow .16s ease-out; }
+  .rw-own-hint i:first-child, .rw-selection-tools[data-step="own"] .rw-own-hint i:last-child { transition: opacity .14s ease-out .06s; }
+  .rw-own-hint i:last-child, .rw-selection-tools[data-step="own"] .rw-own-hint i:first-child { transition: opacity .07s ease-out; }
+  .rw-selection-tools .rw-own button { transition: background-color .16s; animation: rm-in .16s ease-out; }
+  .rw-ai-btn svg:last-child { transition: rotate .12s ease-out; }
+  .rw-ai-btn[aria-expanded="true"] svg:last-child { rotate: 180deg; }
+  .rw-selection-tools[data-step="own"] .rw-own .rw-stars { animation: rw-lit .6s ease-out; }
+  @keyframes rw-lit { 35% { color: #86a6ff; filter: drop-shadow(0 0 5px rgb(90 130 255 / 75%)); } }
+  /* AI 在写：亮光扫过；写好了，灰条淡掉、字淡进来，改过的地方再亮起来 */
+  .is-writing .rw-writing { background-image: linear-gradient(100deg, transparent 38%, #d3dfff 50%, transparent 62%); background-size: 260% 100%; animation: rw-sweep .62s linear infinite; }
+  @keyframes rw-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  .is-writing ~ .rw-own .rw-stars { animation: rw-breathe .62s ease-in-out infinite; }
+  @keyframes rw-breathe { 50% { opacity: .4; } }
+  .rw-writing { transition: color .2s ease-out, background-color .2s ease-out; }
+  .is-writing .rw-writing, .rw-proposal.is-writing .rw-rewrite-diff :is(ins, del) { transition: none; }
+  .rw-rewrite-diff ins { transition: color .2s ease-out, background-color .3s ease-out .14s; }
+  .rw-rewrite-diff del { transition: color .3s ease-out .14s, background-color .3s ease-out .14s, text-decoration-color .3s ease-out .14s; }
 
   /* 网页画好再淡进来，不先闪一下白 */
   .mat-web { opacity: 0; transition: opacity .16s ease-out; }
