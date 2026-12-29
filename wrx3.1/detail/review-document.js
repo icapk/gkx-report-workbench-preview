@@ -146,6 +146,9 @@
     function review({q,d}){
       const targets=d?points():[];
       if(d&&!targets.length&&!q)return false;
+      // 换结果前记下这一次的正式分，评分卡用它算“较上次”。没重审的那一项沿用原来的上次分
+      const was={q:db.q?.base??null,d:db.d?.full?db.d.base:null};
+      db.last={q:q?was.q:db.last?.q??null,d:targets.length?was.d:db.last?.d??null,total:engine.total(was.q,was.d)};
       if(q)setQuality(quality.inspect(rows(),{title:report.title,rules:quality.customRules.get()}));
       if(targets.length){
         const items=targets.map(point=>fresh(engine.assess(point,db.accepted))),round=nextRound('d');
@@ -167,8 +170,15 @@
     function scores(){
       const {round2,total,debateScore}=engine;
       const q=db.q?quality.score(db.q.items):null, d=db.d?.full?debateScore(db.d.items):null, all=total(q,d);
-      return {q,d,total:all,qDelta:q==null?0:round2(q-db.q.base),dDelta:d==null?0:round2(d-db.d.base),
-        delta:all==null?0:round2(all-total(db.q.base,db.d.base))};
+      const gap=(now,then)=>now==null||then==null?null:round2(now-then);
+      const qDelta=gap(q,db.q?.base)||0,dDelta=gap(d,db.d?.base)||0,estimated=all!=null&&!!(qDelta||dDelta);
+      // 处理问题后是预估分，和最近一次正式分比；没有预估时，正式分和上一次审查比。没有可比的为 null
+      const last=db.last||{};
+      const change=estimated?{q:qDelta||null,d:dDelta||null,total:gap(all,total(db.q.base,db.d.base))}:
+        {q:qDelta||gap(q,last.q),d:dDelta||gap(d,last.d),total:gap(all,last.total)};
+      // 以前存的数据没有上次分，审过不止一轮的不能写成首次审查
+      const first=all!=null&&last.total==null&&(!!db.last||db.q.round===1&&db.d.round===1);
+      return {q,d,total:all,qDelta,dDelta,estimated,change,first};
     }
 
     /* ---- 处理意见 ---- */

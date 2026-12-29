@@ -41,25 +41,34 @@
 .au-line,.au-footer,.au-tabs,.au-actions,.au-done { display:flex; align-items:center; gap:10px; }
 .au-line,.au-footer { justify-content:space-between; }
 .au-tabs,.au-scorecard { margin-inline:var(--pad); flex:none; }
-/* 评分卡：综合分在上，两项审查各占一行。进度条的长度就是得分。 */
-.au-scorecard { margin-block:3px 0; padding:11px 14px 12px; border-radius:8px; background:#f7f8fa; font-variant-numeric:tabular-nums; }
-.au-total-score { display:flex; align-items:baseline; gap:7px; font-size:13px; color:var(--secondary); }
-.au-total-score strong { margin-left:auto; font-size:25px; line-height:32px; font-weight:600; letter-spacing:-.5px; color:var(--ink); }
-.au-total-score strong small { display:inline; margin-left:4px; font-size:12px; font-weight:400; letter-spacing:0; color:var(--sub); }
-.au-total-score em { order:-1; margin:0; }
-.au-total-score > span:first-child { order:-2; font-weight:600; color:var(--ink); }
-.au-total-score em,.au-tag { padding:0 5px; border-radius:4px; font:400 11px/18px var(--rw-font); color:var(--secondary); background:#e8ebf0; white-space:nowrap; }
-.au-delta { font-size:12px; font-weight:500; color:var(--green); }
+/* 评分卡：左边圆环是综合分，约占四分之一；右边两项审查各一行，进度条的长度就是得分。 */
+.au-scorecard { display:flex; align-items:center; gap:14px; margin-block:3px 0; padding:12px; border-radius:8px; background:#f7f8fa; font-variant-numeric:tabular-nums; }
+.au-total-score { flex:none; width:80px; text-align:center; }
+.au-ring { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; width:80px; height:80px; }
+.au-ring svg { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
+.au-ring circle { fill:none; stroke:#e2e6ed; stroke-width:5; }
+.au-ring .value { stroke:#3d4f6b; stroke-linecap:round; }
+.au-ring strong { position:relative; font-size:21px; line-height:25px; font-weight:600; letter-spacing:-.5px; color:var(--ink); }
+.au-ring span { position:relative; font-size:11px; line-height:15px; color:var(--sub); }
+.au-total-score p { display:flex; justify-content:center; gap:4px; min-height:18px; margin-top:4px; font-size:12px; line-height:18px; color:var(--sub); white-space:nowrap; }
+.au-tag { padding:0 5px; border-radius:4px; font:400 11px/18px var(--rw-font); color:var(--secondary); background:#e8ebf0; white-space:nowrap; }
+.au-delta { font-size:12px; font-weight:500; color:var(--green); white-space:nowrap; }
 .au-delta.down { color:var(--red); }
-.au-part { padding-top:9px; }
-.au-part-head { display:flex; justify-content:space-between; align-items:baseline; font-size:13px; line-height:20px; }
+.au-delta.same { color:var(--sub); font-weight:400; }
+.au-parts { display:grid; flex:1; gap:9px; min-width:0; }
+/* 两行用同样的列宽，进度条才能比长短 */
+.au-part-head { display:grid; grid-template-columns:auto minmax(24px,1fr) minmax(32px,auto); align-items:center; gap:6px; font-size:13px; line-height:20px; white-space:nowrap; }
 .au-part-head small { display:inline; margin-left:5px; font-size:12px; color:var(--sub); }
-.au-part-head > span:last-child { display:flex; align-items:baseline; gap:7px; }
-.au-part-head b { font-size:14px; font-weight:600; }
+.compared .au-part-head { grid-template-columns:auto minmax(24px,1fr) minmax(42px,auto) minmax(32px,auto); }
+.au-part-head .au-bar { justify-self:end; width:100%; max-width:90px; margin:0; }
+.au-part-head .au-delta { text-align:right; }
+.au-part-head b { font-size:14px; font-weight:600; text-align:right; }
+/* 窄栏放不下权重，留给进度条 */
+@container inspector (max-width:360px) { .au-scorecard .au-part-head small { display:none; } }
 .au-scorecard .quiet { color:var(--sub); font-weight:500; }
 .au-bar { height:4px; margin:4px 0 5px; border-radius:2px; background:#e2e6ed; overflow:hidden; }
 .au-bar i { display:block; height:100%; border-radius:inherit; background:#3d4f6b; transition:width .3s ease-out; }
-.au-part-info { display:flex; flex-wrap:wrap; gap:0 14px; font-size:12px; line-height:20px; color:var(--sub); }
+.au-part-info { display:flex; flex-wrap:wrap; gap:0 12px; font-size:12px; line-height:20px; color:var(--sub); }
 .au-part-info > span { display:inline-flex; align-items:center; gap:5px; }
 .au-part-info b { font-weight:500; color:var(--ink); }
 .au-part-info .au-badge { gap:4px; }

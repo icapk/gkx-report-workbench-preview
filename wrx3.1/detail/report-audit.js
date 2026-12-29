@@ -14,12 +14,9 @@
   const section=html=>'<div class="au-body">'+html+'</div>';
   const empty=(pose,heading,text='',action='')=>'<wb-empty pose="'+pose+'" size="compact" heading="'+heading+'"'+(text?' note="'+text+'"':'')+'>'+action+'</wb-empty>';
   const figure=n=>n==null?'—':String(n);
-  // 变化值至少留一位小数：+5.0、+8.75
-  const delta=n=>{
-    if(!n)return '';
-    const text=String(Math.abs(n));
-    return '<span class="au-delta'+(n<0?' down':'')+'" title="较本轮初始得分">'+(n>0?'+':'−')+(text.includes('.')?text:text+'.0')+'</span>';
-  };
+  // 较上次的涨跌。null 是没有可比的分数，0 是持平
+  const delta=(n,title)=>n==null?'':'<span class="au-delta'+(n<0?' down':n?'':' same')+'" title="'+title+'">'+
+    (n?(n>0?'↑ ':'↓ ')+Math.abs(n):'持平')+'</span>';
   const levelText={high:'高',mid:'中',low:'低',none:'无'};     // 对抗审查的卡片和评分卡共用
   const changedText='原文已变更，请重新审查';
   const view=()=>({tab:'pending',type:'',open:null});
@@ -34,22 +31,30 @@
     const shown=new Map();     // 面板上次画出来时，各条的原文是否已变更
 
     /* ---- 评分卡 ---- */
-    function scoreRow(name,weight,score,change,info){
+    // 左边圆环是综合评分，右边两项审查各一行。圆环和进度条的长度就是得分。
+    const shortName={证据可靠性:'证据',逻辑严密性:'逻辑',适用边界:'边界'};
+    function scoreRow(name,weight,score,change,info,compared){
       return '<div class="au-part"><div class="au-part-head"><span>'+name+'<small>'+weight+'</small></span>'+
-        '<span>'+delta(change)+'<b class="'+(score==null?'quiet':'')+'">'+figure(score)+'</b></span></div>'+
         '<div class="au-bar" role="progressbar" aria-label="'+name+'得分" aria-valuemin="0" aria-valuemax="100"'+
         (score==null?' aria-valuetext="未评分"':' aria-valuenow="'+score+'"')+'><i style="width:'+(score??0)+'%"></i></div>'+
+        (change||(compared?'<span></span>':''))+'<b class="'+(score==null?'quiet':'')+'">'+figure(score)+'</b></div>'+
         '<div class="au-part-info">'+info+'</div></div>';
     }
     function scoreCard(){
       const s=data.scores(),open=items('q').filter(x=>x.state==='pending').length;
       const quality=db.q?'<span>待修改 <b>'+open+'</b></span>':'<span>未完成审查</span>';
       const debate=db.d?.full?risks(db.d.items).map(([name,level])=>
-        '<span>'+name+' '+badge(levelText[level],level)+'</span>').join(''):'<span>未做全文审查</span>';
-      return '<section class="au-scorecard" aria-label="评分"><div class="au-total-score"><span>综合评分</span>'+
-        '<strong class="'+(s.total==null?'quiet':'')+'">'+figure(s.total)+'<small>/ 100</small></strong>'+
-        (s.total!=null&&(s.qDelta||s.dDelta)?'<em title="按已处理的条目估算，重新审查后得出正式分">预估</em>':'')+delta(s.delta)+'</div>'+
-        scoreRow('质量审查','40%',s.q,s.qDelta,quality)+scoreRow('对抗审查','60%',s.d,s.dDelta,debate)+'</section>';
+        '<span title="'+name+'：'+levelText[level]+'">'+(shortName[name]||name)+' '+badge(levelText[level],level)+'</span>').join(''):'<span>未做全文审查</span>';
+      const basis=s.estimated?'较最近一次正式分':'较上次审查';
+      const compared=s.change.q!=null||s.change.d!=null;
+      const compare=s.total==null?'未评分':s.estimated?'<span title="按已处理的条目估算，重新审查后得出正式分">预估</span>'+delta(s.change.total,basis):
+        s.first?'首次审查':s.change.total==null?'':'较上次'+delta(s.change.total,basis);
+      return '<section class="au-scorecard" aria-label="评分"><div class="au-total-score"><div class="au-ring">'+
+        '<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36.5"/>'+
+        (s.total?'<circle class="value" cx="40" cy="40" r="36.5" pathLength="100" stroke-dasharray="'+s.total+' 100"/>':'')+'</svg>'+
+        '<strong class="'+(s.total==null?'quiet':'')+'" title="满分 100">'+figure(s.total)+'</strong><span>综合评分</span></div>'+
+        '<p>'+compare+'</p></div><div class="au-parts'+(compared?' compared':'')+'">'+
+        scoreRow('质量审查','40%',s.q,delta(s.change.q,basis),quality,compared)+scoreRow('对抗审查','60%',s.d,delta(s.change.d,basis),debate,compared)+'</div></section>';
     }
 
     /* ---- 条目 ---- */
