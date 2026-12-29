@@ -34,7 +34,7 @@ body :is(button, summary, a):focus-visible { outline: 2px solid var(--rw-primary
 }
 
 /* 顶栏两排（12-28 晚）。上面一排管整份报告：从哪来、看哪一份、版本、导出、保存。
-   下面一排管正在看的这一份：左边开目录，右边开审阅，中间是观点高亮。
+   下面一排管正在看的这一份：左边是读的（目录、观点高亮），右边是审的（报告审阅）。
    样子只有一套：字 14，图标 16、线宽 1.75，按钮高 32。没有底的是工具，描边的是次按钮，只有「保存」是黑的；
    除了亮着的观点灯，这里不用别的颜色。 */
 #workspace-toolbar {
@@ -107,7 +107,7 @@ body :is(button, summary, a):focus-visible { outline: 2px solid var(--rw-primary
 #rw-save-note { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 #rw-toc-size { display: none; font-weight: 400; font-size: 12px; color: var(--rw-muted); font-variant-numeric: tabular-nums; }
-#rw-open-toc[aria-expanded="true"] #rw-toc-size:not(:empty) { display: inline; }
+#rw-toc-size:not(:empty) { display: inline; }   /* 目录开着、收着都写，旁边的开关不会跟着挪 */
 #rw-material-version { white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--rw-muted); }
 
 /* 观点高亮：亮着的时候只有灯是橙的，和正文里的划线同一个颜色 */
@@ -117,6 +117,9 @@ body :is(button, summary, a):focus-visible { outline: 2px solid var(--rw-primary
 .rw-btn-highlight[aria-pressed="true"] svg { color: var(--rw-key); }
 .rw-btn-highlight[aria-pressed="true"] .rw-kp-glass { fill: var(--rw-key-fill); }
 .rw-kp-nav { display: inline-flex; align-items: center; }
+/* 定位、上一条、下一条跟着高亮走：关掉高亮就不出现，也点不到。都长在开关右边，开关自己不挪 */
+.rw-kp-locate, .rw-kp-nav { transition: background-color .12s, color .12s, opacity .16s ease-out, visibility .16s; }
+.workspace:not([data-highlights="on"]) :is(.rw-kp-locate, .rw-kp-nav) { opacity: 0; visibility: hidden; }
 .rw-kp-nav .rw-btn { width: 28px; padding: 0; }
 .rw-kp-count {
   display: inline-flex; align-items: baseline; justify-content: center; gap: 4px; min-width: 40px;
@@ -152,6 +155,7 @@ body :is(button, summary, a):focus-visible { outline: 2px solid var(--rw-primary
 .rw-sub > .rw-menu-item[aria-expanded="true"] { background: var(--rw-hover); }
 .rw-submenu { top: -5px; left: calc(100% + 6px); right: auto; min-width: 74px; }
 .rw-submenu.is-left { left: auto; right: calc(100% + 6px); }
+.rw-submenu.is-over { top: calc(100% - 2px); left: auto; right: 12px; }
 /* 版本菜单（12-28 晚）：上面创建，下面一行一版，左边名称、右边时间。悬停时时间的位置换成重命名、删除 */
 .rw-version-menu { width: 280px; }
 .rw-version-new { justify-content: flex-start; gap: 8px; }
@@ -349,15 +353,17 @@ body :is(button, summary, a):focus-visible { outline: 2px solid var(--rw-primary
 }
 .rw-selection-tools button:hover:enabled { background: #f1f4f9; }
 .rw-selection-tools button:is([aria-pressed="true"], [aria-expanded="true"], [aria-current="true"], :focus-visible),
-.rw-styles button:hover:enabled, .rw-type-menu button:hover:enabled { background: var(--accent-soft); color: #2856e1; }
+.rw-type-menu button:hover:enabled { background: var(--accent-soft); color: #2856e1; }
 .rw-selection-tools button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .rw-selection-tools svg { width: 17px; height: 17px; flex: none; }
 .rw-selection-tools .rw-stars { width: 21px; height: 21px; color: var(--accent); }
-.rw-edit-bar { display: flex; flex-direction: column; width: 364px; max-width: 100%; border-radius: 10px; }
+.rw-edit-bar { display: flex; flex-direction: column; width: max-content; max-width: 100%; border-radius: 10px; }
 .rw-float-bar { display: flex; align-items: center; justify-content: space-between; padding: 5px 7px; }
 .rw-float-bar button { height: 34px; width: 36px; color: #171c25; }
 .rw-float-bar button svg { width: 19px; height: 19px; }
-.rw-float-bar .rw-ai-btn { width: auto; gap: 7px; padding-inline: 7px 8px; font-weight: 600; }
+.rw-float-bar .rw-ai-btn { width: auto; gap: 6px; padding-inline: 7px 8px; font-weight: 600; }
+.rw-float-bar .rw-ai-btn svg { color: var(--accent); }
+.rw-float-bar .rw-ai-btn svg:last-child { width: 14px; height: 14px; margin-left: -2px; color: var(--rw-muted); }
 .rw-float-bar .rw-ai-btn:hover:enabled { color: #2756ee; background: var(--accent-soft); }
 .rw-float-sep { flex: none; height: 16px; width: 1px; background: var(--edge); margin: 0 4px; }
 .rw-type-menu {
@@ -371,35 +377,45 @@ body :is(button, summary, a):focus-visible { outline: 2px solid var(--rw-primary
 .rw-type-menu [aria-pressed="true"] { font-weight: 600; }
 .rw-type-menu button:last-child { padding-inline: 8px; color: #394356; }
 
-.rw-rewrite-card {
-  width: 410px; max-width: 100%; max-height: var(--room); overflow: hidden;
-  display: flex; flex-direction: column;
-}
-.rw-rewrite-choices {
-  display: grid; grid-template-columns: 35% 1fr; position: relative; overflow: auto; overscroll-behavior: contain;
-  margin: 10px 0; min-height: 0;
-}
-.rw-rewrite-choices [role="group"] { min-width: 0; padding-inline: 10px; }
-.rw-actions { border-right: 1px solid var(--edge); }
-.rw-group-title { display: flex; align-items: center; height: 26px; margin: 0 0 4px 10px; font-size: 12px; font-weight: 500; color: #717d91; }
-.rw-rewrite-choices button[data-choice] { width: 100%; height: 35px; padding: 0 10px; justify-content: start; }
-.rw-actions button[aria-current="true"] { font-weight: 600; }
-.rw-actions button[aria-current] svg:last-child { margin-left: auto; width: 14px; }
-.rw-styles button svg { color: #5076f5; }
-.rw-rewrite-choices button[data-op="close"] { position: absolute; top: 0; right: 12px; width: 26px; height: 26px; color: #717d91; }
-.rw-rewrite-choices button[data-op="close"]:hover { color: var(--rw-ink); }
-.rw-prompt {
-  display: flex; align-items: center; flex: none; gap: 8px;
-  min-height: 42px; margin: 0 10px 10px; padding: 5px 7px 5px 12px;
-  border: 1px solid #ced9f3; border-radius: 9px; background: #fff;
-}
-.rw-prompt:focus-within { border-color: #84a2fa; box-shadow: 0 0 0 2px rgb(65 107 250 / 7%); }
-.rw-prompt input { flex: 1; min-width: 0; color: #1e232d; background: transparent; border: none; outline: none; padding: 0; font: 400 14px/22px var(--rw-font); }
-.rw-prompt input::placeholder { color: #929db1; }
-.rw-prompt button { flex: none; width: 28px; height: 28px; border-radius: 50%; color: #fff; background: var(--accent); }
-.rw-prompt button svg { width: 15px; height: 15px; margin-left: -1px; }
-.rw-prompt button:disabled { background: #d1d7e1; color: #fff; }
-.rw-prompt button:hover:enabled { background: #2953e6; }
+/* AI 改写（12-29）：两种用法一眼不一样。「直接改写」是按钮，点开是菜单，和版本、导出一个样；
+   「告诉 AI 怎么改」是工具条上的输入框，点进去变长，右边的格式按钮让开。看结果时工具条收起，换成一张卡片 */
+.rw-tools { display: flex; align-items: center; justify-content: flex-end; flex: none; gap: 2px; width: var(--tools, auto); overflow: hidden; }
+.rw-tools > * { flex: none; }
+.rw-selection-tools[data-step="own"] .rw-tools { width: 0; margin-left: -2px; opacity: 0; visibility: hidden; }
+.rw-edit-bar:not([data-above]) .rw-float-bar { align-items: flex-start; }
+.rw-edit-bar[data-above] .rw-float-bar { align-items: flex-end; }
+.rw-selection-tools .rw-direct { top: calc(100% + 6px); right: auto; left: 0; width: 148px; min-width: 0; }
+.rw-selection-tools .rw-direct[data-up] { top: auto; bottom: calc(100% + 6px); }
+.rw-direct[data-up] .rw-submenu:not(.is-over) { top: auto; bottom: -77px; }
+.rw-selection-tools .rw-styles { min-width: 148px; }
+.rw-selection-tools .rw-menu-item { display: flex; justify-content: flex-start; gap: 8px; width: 100%; padding: 0 12px; border-radius: 0; color: var(--rw-ink); }
+.rw-selection-tools .rw-menu-item svg { width: 16px; height: 16px; color: var(--rw-secondary); }
+.rw-selection-tools .rw-menu-item span + svg { width: 14px; height: 14px; margin-left: auto; color: var(--rw-muted); }
+.rw-selection-tools .rw-menu-item:is(:hover, :focus-visible, [aria-expanded="true"]):enabled { background: var(--rw-hover); color: var(--rw-ink); }
+.rw-rewrite-card:focus { outline: none; }
+.rw-rewrite-card { display: flex; flex-direction: column; width: 410px; max-width: 100%; max-height: var(--room); overflow: hidden; }
+.rw-own { position: relative; display: flex; align-items: flex-start; flex: 1 1 auto; gap: 6px; box-sizing: border-box; width: 206px; min-height: 34px; margin-left: 4px; padding: 5px 5px 5px 8px; border: 1px solid #c9d6f7; border-radius: 6px; background: #fff; cursor: text; transition: border-color .12s; }
+.rw-own:hover { border-color: #9db4f3; }
+.rw-own .rw-stars { width: 18px; height: 18px; margin-top: 2px; }
+.rw-own textarea { flex: 1; min-width: 0; height: 22px; margin: 0; padding: 0; border: 0; outline: 0; resize: none; overflow: hidden; background: transparent; color: var(--rw-ink); font: 400 14px/22px var(--rw-font); cursor: text; }
+.rw-own-hint { position: absolute; top: 5px; left: 32px; right: 8px; height: 22px; overflow: hidden; color: var(--wb-muted, #626d7f); font-size: 14px; line-height: 22px; white-space: nowrap; pointer-events: none; }
+.rw-own-hint i { position: absolute; inset: 0; font-style: normal; }
+.rw-own-hint i:last-child, .rw-selection-tools:is([data-step="own"], [data-step="result"]) .rw-own-hint i:first-child { opacity: 0; }
+.rw-selection-tools:is([data-step="own"], [data-step="result"]) .rw-own-hint i:last-child { opacity: 1; }
+.rw-own textarea:not(:placeholder-shown) ~ .rw-own-hint { display: none; }
+.rw-selection-tools .rw-own button { display: none; align-self: flex-end; flex: none; width: 26px; height: 26px; margin: -2px -2px -2px 0; background: var(--accent); color: #fff; }
+.rw-selection-tools .rw-own button svg { width: 14px; height: 14px; margin-left: -1px; }
+.rw-selection-tools .rw-own button:disabled { background: #d1d7e1; color: #fff; }
+.rw-selection-tools .rw-own button:hover:enabled { background: #2953e6; }
+/* 正在写，或者跟在结果下面 */
+.rw-selection-tools:is([data-step="own"], [data-step="result"]) .rw-own textarea { overflow-y: auto; }
+.rw-selection-tools:is([data-step="own"], [data-step="result"]) .rw-own button { display: inline-flex; }
+.rw-own:focus-within { border-color: #6791f9; box-shadow: 0 0 0 2px rgb(22 93 255 / 9%); }
+.rw-selection-tools[data-step="result"] .rw-own { flex: none; width: auto; margin: 0 12px 12px; }
+/* AI 在写：「改成」那几行先是几道灰条，亮光扫过去，写好了字再出来，改过的地方最后才标 */
+.rw-writing { border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.is-writing .rw-writing { background-color: #eef1f6; color: transparent; }
+.rw-proposal.is-writing .ar-diff :is(ins, del) { background: transparent; color: inherit; text-decoration-color: transparent; }
 .rw-proposal { width: 100%; padding: 0 12px; display: flex; flex-direction: column; min-height: 0; max-height: 365px; }
 .rw-proposal-title, .rw-proposal-bottom { display: flex; align-items: center; gap: 6px; padding-block: 9px; flex: none; }
 .rw-proposal-title strong { font-size: 14px; }
@@ -418,12 +434,16 @@ body :is(button, summary, a):focus-visible { outline: 2px solid var(--rw-primary
 .rw-proposal-bottom button[data-op="apply"] { background: var(--accent); color: #fff; }
 .rw-proposal-bottom button[data-op="apply"]:hover:enabled { color: white; background: #2f54de; }
 .rw-proposal-bottom button[data-op="apply"]:disabled { background: #eef1f6; color: #9098a6; }
-.rw-selection-tools[data-tight] .rw-float-bar button { min-width: 24px; width: auto; flex: 1; }
+.rw-selection-tools[data-tight] .rw-tools button { width: 26px; }
+.rw-selection-tools[data-tiny] .rw-tools button { width: 24px; }
+.rw-selection-tools[data-tiny] .rw-tools { gap: 0; }
 .rw-selection-tools[data-tight] .rw-float-bar .rw-ai-btn { flex: none; padding-inline: 4px; gap: 4px; font-size: 13px; }
-.rw-selection-tools[data-tight] .rw-rewrite-choices { margin: 4px 0; grid-template-columns: 36% 1fr; }
-.rw-selection-tools[data-tight] .rw-rewrite-choices [role="group"] { padding-inline: 6px; }
-.rw-selection-tools[data-tight] .rw-rewrite-choices button[data-choice] { height: 30px; gap: 5px; padding-inline: 6px; font-size: 13px; }
-.rw-selection-tools[data-tight] .rw-prompt { min-height: 38px; margin: 0 8px 8px; padding-block: 4px; }
+.rw-selection-tools[data-tight]:not([data-step="own"], [data-step="result"]) .rw-own { width: 142px; }
+.rw-selection-tools[data-tiny] :is(.rw-ai-btn, .rw-own) .rw-stars { display: none; }   /* 太窄时只留字 */
+.rw-selection-tools[data-tiny]:not([data-step="own"], [data-step="result"]) .rw-own { width: 112px; margin-left: 2px; }
+.rw-selection-tools[data-tiny] .rw-own-hint { left: 9px; }
+.rw-selection-tools[data-tiny] .rw-float-bar { padding-inline: 4px; }
+.rw-selection-tools[data-tiny] .rw-float-sep { margin: 0 2px; }
 
 .rw-undo-toast { position: fixed; bottom: 24px; left: 50%; z-index: 150; display: inline-flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100% - 24px); padding: 5px 5px 5px 14px; border-radius: 8px; font-size: 14px; line-height: 20px; transform: translateX(-50%); }
 .rw-undo-toast > svg { flex: none; width: 16px; height: 16px; color: var(--rw-success); }

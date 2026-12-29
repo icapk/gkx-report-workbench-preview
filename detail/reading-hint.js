@@ -10,7 +10,7 @@
     const paper = editor?.closest('.paper');
     if (!editor || !paper) return;
     try { if (localStorage.getItem(KEY) === '1') return; } catch {}
-    let hint = null, observer = null;
+    let hint = null, observer = null, text = null;
     function done() {
       try { localStorage.setItem(KEY, '1'); } catch {}
       hint?.remove(); hint = null;
@@ -25,7 +25,11 @@
     }
     function place() {
       if (!hint) return;
-      const target = editor.querySelector(':scope > p.rw-key-point') || editor.querySelector(':scope > p');
+      // 高亮开着才提高亮观点，中途开关也跟着变
+      const point = editor.closest('[data-highlights="on"]') && editor.querySelector(':scope > p.rw-key-point');
+      const words = (point ? '点击高亮观点可审查' : '正文可直接编辑') + '，选中文字可改写或排版';
+      if (text.textContent !== words) text.textContent = words;
+      const target = point || editor.querySelector(':scope > p');
       const usable = target && !editor.hidden && target.offsetParent;
       hint.hidden = !usable;
       if (!usable) return;
@@ -41,10 +45,7 @@
       hint = document.createElement('div');
       hint.className = 'rw-first-hint';
       hint.setAttribute('role', 'note');
-      const text = document.createElement('span');
-      text.textContent = editor.closest('[data-highlights="on"]') && editor.querySelector('p.rw-key-point')
-        ? '点击高亮观点可审查，选中文字可改写或排版'
-        : '正文可直接编辑，选中文字可改写或排版';
+      text = document.createElement('span');
       const ok = document.createElement('button');
       ok.type = 'button';
       ok.textContent = '知道了';
@@ -57,7 +58,9 @@
       window.addEventListener('resize', place);
       observer = new ResizeObserver(place);
       observer.observe(editor);
-      new MutationObserver(place).observe(editor, {attributes: true, attributeFilter: ['hidden', 'contenteditable']});
+      const watch = new MutationObserver(place);
+      watch.observe(editor, {attributes: true, attributeFilter: ['hidden', 'contenteditable']});
+      watch.observe(editor.closest('.workspace'), {attributes: true, attributeFilter: ['data-highlights']});
     }, 900);
   });
 })();

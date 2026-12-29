@@ -111,7 +111,7 @@
     const keywords = queryKeywords(report);
     let on = true;
     try { on = localStorage.getItem(key + ':on') !== '0'; } catch {}
-    let points = [], current = null, origin = null, flashTimer = 0;
+    let points = [], current = null, origin = null;
     let activeMark = null;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -168,13 +168,12 @@
       const registry = window.CSS?.highlights;
       registry?.delete('rw-kp-mark');
       registry?.delete('rw-kp-current');
-      if (editor.hidden || !points.length || (!on && !flashTimer)) {
+      if (editor.hidden || !points.length || !on) {
         ink.remove();
         return;
       }
       if (!ink.isConnected) editor.before(ink);
       for (const p of editor.querySelectorAll(':scope > p.rw-key-point')) {
-        if (!on && p !== current) continue;
         const ranges = sentenceRanges(p, keywords);
         if (!ranges.length) continue;
         if (p === current) activeLine = ranges[0];
@@ -241,7 +240,7 @@
     }
 
     function followReading() {
-      if (editor.hidden || !points.length || flashTimer) return;
+      if (editor.hidden || !points.length) return;
       if (origin && Math.abs(reader.scrollTop - returnTop()) < 2) {
         origin = null;
         updateTools();
@@ -272,8 +271,6 @@
     }
 
     function resetNavigation() {
-      clearTimeout(flashTimer);
-      flashTimer = 0;
       origin = null;
       current = null;
       pendingCue = null;
@@ -311,17 +308,9 @@
     }
 
     function jump(i) {
-      if (!points.length) return;
+      if (!on || !points.length) return;      // 高亮关着就没有定位（12-28）
       const previous = current;
       current = points[(i + points.length) % points.length];
-      clearTimeout(flashTimer);
-      // 关闭常驻高亮仍可定位，短暂提示后恢复阅读状态。
-      flashTimer = on ? 0 : setTimeout(() => {
-        flashTimer = 0;
-        if (points.length > 1) current = visiblePoint();
-        updateTools();
-        paint();
-      }, 2000);
       paint();
       const box = reader.getBoundingClientRect();
       const line = activeLine?.getClientRects()[0] || current.getBoundingClientRect();
@@ -422,8 +411,7 @@
     toggle.addEventListener('click', () => {
       hover();
       on = !on;
-      clearTimeout(flashTimer);
-      flashTimer = 0;
+      if (!on) origin = null;                 // 关掉高亮，定位这一趟也结束，再打开从头来
       try { localStorage.setItem(key + ':on', on ? '1' : '0'); } catch {}
       updateTools();
       // 高亮在原地淡入淡出

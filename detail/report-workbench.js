@@ -37,12 +37,13 @@
       const menu = row.nextElementSibling;
       closeSubs(menu);
       row.setAttribute('aria-expanded', 'true');
-      menu.classList.remove('is-left');
+      menu.classList.remove('is-left', 'is-over');
       menu.hidden = false;
       menu.classList.toggle('is-left', menu.getBoundingClientRect().right > document.documentElement.clientWidth - 8);
+      if (menu.getBoundingClientRect().left < 8) { menu.classList.remove('is-left'); menu.classList.add('is-over'); }   // 两边都放不下，盖在这一行下面
       if (focus) menu.querySelector('button').focus({preventScroll:true});
     }
-    for (const menu of document.querySelectorAll('.rw-menu:has(.rw-sub)')) {
+    function multiLevel(menu) {
       const opened = () => menu.querySelector('.rw-submenu:not([hidden])');
       menu.addEventListener('pointerover', event => {
         if (event.pointerType === 'touch') return;
@@ -59,6 +60,7 @@
         if (row) openSub(row, event.detail === 0);
       });
     }
+    document.querySelectorAll('.rw-menu:has(.rw-sub)').forEach(multiLevel);
     document.querySelectorAll('.rw-dropdown-trigger').forEach(btn => {
       btn.addEventListener('click', event => {
         event.stopPropagation();
@@ -71,7 +73,7 @@
     });
     // 从下拉里点开的确认框（删除版本）盖在上面时，下拉留着
     document.addEventListener('click', event => {
-      if (!event.target.closest('.rw-dropdown,dialog')) closeAllMenus();
+      if (!event.target.closest('.rw-dropdown,.rw-selection-tools,dialog')) closeAllMenus();
     });
     // Escape affects only the frontmost control. Do not also close the inspector.
     document.addEventListener('keydown', event => {
@@ -109,13 +111,13 @@
 
     },true);
     document.addEventListener('focusin', e=>{
-      if(!e.target.closest('.rw-dropdown,dialog'))closeAllMenus();
+      if(!e.target.closest('.rw-dropdown,.rw-selection-tools,dialog'))closeAllMenus();
     });
 
     // 同一份报告内切换视图，材料按版本单独保存。
     const formatHost = document.getElementById('format-content');
     let currentFormat = 'word';
-    const editing = window.ReportEditing.init({editor,reader,canEdit:()=>currentFormat==='word'&&!editor.hidden});
+    const editing = window.ReportEditing.init({editor,reader,canEdit:()=>currentFormat==='word'&&!editor.hidden,multiLevel,closeSubs});
     editor.contentEditable = 'true';
     editor.setAttribute('tabindex', '0');
     editor.setAttribute('role', 'textbox');

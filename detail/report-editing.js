@@ -77,6 +77,7 @@
     copy:'<path d="M5 3h12v15H5zM8 7h6M8 10h6M8 13h4M20 6v15H8"/>',
     send:'<path fill="currentColor" stroke="none" d="M2 10.3 21.4 2a.5.5 0 0 1 .7.7L14 22l-3.6-7.5 7.7-8.3-9.4 7z"/>',
     close:'<path d="m6 6 12 12M6 18 18 6"/>',
+    down:'<path d="m6 9 6 6 6-6" stroke-width="2"/>',
     size:'<path d="M5 7V4h14v3M12 4v16m-3 0h6" stroke-width="2.1"/>',
     bold:'<path d="M7.2 4v16h6.4a4.2 4.2 0 0 0 0-8.4H7.2h5.4a3.8 3.8 0 0 0 0-7.6z" stroke-width="2.65"/>',
     italic:'<path d="M11 4h7M6 20h7M14.5 4 9.5 20" stroke-width="2"/>',
@@ -87,50 +88,86 @@
   const stars='<svg class="rw-stars" viewBox="0 0 28 28" aria-hidden="true"><path fill="currentColor" d="M11 0c1.9 7.8 2.8 9 9.4 11C13.8 13 12.9 14.2 11 22 9 14.2 8.2 13 1.6 11 8.2 9 9 7.8 11 0Z"/><path fill="currentColor" d="M21 12c1.2 5.2 1.8 6.2 6.2 7.4-4.4 1.3-5 2.2-6.2 7.5-1.2-5.3-1.8-6.2-6.2-7.5 4.4-1.2 5-2.2 6.2-7.4ZM6 20l1.1 3L10 24l-2.9 1L6 28l-1-3-3-1 3-1Z"/></svg>';
   const formats={bold:'加粗',italic:'斜体',underline:'下划线',strikeThrough:'删除线'};
   const tool=(op,title,attrs='')=>'<button type="button" data-op="'+op+'" aria-label="'+title+'" data-tip="'+title+'" '+attrs+'>'+icon(op)+'</button>';
-  const choice=(label,symbol,attr='')=>'<button type="button" data-choice="'+label+'" '+attr+'>'+icon(symbol)+label+(label==='润色'?icon('right'):'')+'</button>';
+  const choice=(label,symbol,attr='',more='')=>'<button type="button" class="rw-menu-item" role="menuitem" data-choice="'+label+'" '+attr+'>'+icon(symbol)+'<span>'+label+'</span>'+more+'</button>';
   const sep='<span class="rw-float-sep" aria-hidden="true"></span>';
   const toolbar='<div class="rw-float-bar" role="toolbar" aria-label="选区操作">'+
-    '<button type="button" data-op="rewrite" class="rw-ai-btn" aria-haspopup="dialog">'+stars+'AI改写</button>'+sep+
+    '<button type="button" data-op="direct" class="rw-ai-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="rw-direct">'+stars+'直接改写'+icon('down')+'</button>'+
+    '<form class="rw-own">'+stars+'<textarea rows="1" aria-label="告诉 AI 怎么改" placeholder=" "></textarea>'+
+      '<span class="rw-own-hint" aria-hidden="true"><i>告诉 AI 怎么改</i><i>例如：语气再正式一点，数据不要动</i></span>'+
+      '<button type="submit" aria-label="让 AI 改" data-tip="让 AI 改 · Enter" disabled>'+icon('send')+'</button></form>'+
+    '<div class="rw-tools">'+sep+
     tool('size','文字样式','aria-controls="rw-text-sizes" aria-expanded="false"')+
-    Object.entries(formats).map(([op,title])=>tool(op,title,'aria-pressed="false"')).join('')+sep+tool('copy','复制')+'</div>';
+    Object.entries(formats).map(([op,title])=>tool(op,title,'aria-pressed="false"')).join('')+sep+tool('copy','复制')+'</div></div>';
   const typeMenu='<div id="rw-text-sizes" class="rw-type-menu" role="group" aria-label="文字样式" hidden>'+
     '<span>字号</span>'+[14,16,18,20].map((n,i)=>'<button type="button" data-size="'+(2+i)+
       '" aria-label="'+['小号','正文','大号','特大'][i]+' '+n+' px">'+n+'</button>').join('')+
     sep+'<button type="button" data-op="removeFormat">清除格式</button></div>';
-  const rewrite='<section class="rw-rewrite-card" role="dialog" aria-label="AI 改写" hidden>'+
-    '<div class="rw-rewrite-choices report-scrollbar">'+
-    '<div class="rw-actions" role="group" aria-label="改写方式"><div class="rw-group-title">改写方式</div>'+
-    actions.map((a,i)=>choice(a,['polish','expand','shrink'][i],i?'':'aria-controls="rw-styles" aria-current="true"')).join('')+
-    '</div><div class="rw-styles" id="rw-styles" role="group" aria-label="润色风格"><div class="rw-group-title">润色风格</div>'+
-    styles.map((a,i)=>choice(a,['wand','file','case','mic','lines'][i])).join('')+'</div>'+tool('close','关闭改写')+'</div>'+
-    '<div class="rw-proposal" hidden><div class="rw-proposal-title">'+tool('left','重新选择风格')+
+  // 两种用法一眼不一样：直接改写是按钮，点开是菜单，点哪个就改；告诉 AI 怎么改是输入框，写好发送再改
+  const direct='<div id="rw-direct" class="rw-menu rw-direct" role="menu" aria-label="直接改写" hidden><div class="rw-sub">'+
+      choice(actions[0],'polish','aria-haspopup="menu" aria-expanded="false"',icon('right'))+
+      '<div class="rw-menu rw-submenu rw-styles" role="menu" aria-label="润色风格" hidden>'+
+        styles.map((a,i)=>choice(a,['wand','file','case','mic','lines'][i])).join('')+'</div></div>'+
+    choice(actions[1],'expand')+choice(actions[2],'shrink')+'</div>';
+  const rewrite='<section class="rw-rewrite-card" role="dialog" aria-label="AI 改写" tabindex="-1" hidden>'+
+    '<div class="rw-proposal"><div class="rw-proposal-title">'+tool('left','返回')+
       '<strong></strong><small>本地示例</small>'+tool('close','关闭改写')+'</div>'+
       '<div class="rw-proposal-content report-scrollbar"><div class="rw-rewrite-diff" aria-live="polite"></div>'+
       '<textarea hidden aria-label="编辑建议稿"></textarea></div>'+
       '<div class="rw-proposal-bottom"><small role="status"></small><button type="button" data-op="edit">编辑建议</button>'+
-      '<button type="button" data-op="apply">采纳并替换</button></div></div>'+
-    '<form class="rw-prompt">'+stars+'<input aria-label="改写指令" placeholder="请输入优化文本的指令" autocomplete="off">'+
-    '<button type="submit" aria-label="发送改写指令" disabled>'+icon('send')+'</button></form></section>';
+      '<button type="button" data-op="apply">采纳并替换</button></div></div></section>';
 
-  function init({editor,reader,canEdit}) {
+  function init({editor,reader,canEdit,multiLevel,closeSubs}) {
     const root=document.createElement('div');
     root.className='rw-selection-tools';
-    root.innerHTML='<div class="rw-edit-bar">'+toolbar+typeMenu+'</div>'+rewrite;
+    root.innerHTML='<div class="rw-edit-bar">'+toolbar+typeMenu+'</div>'+direct+rewrite;
     root.hidden=true;
     document.body.append(root);
     const get=sel=>root.querySelector(sel);
     const bar=get('.rw-edit-bar'), sizes=get('.rw-type-menu'), sizeBtn=get('[data-op="size"]');
-    const card=get('.rw-rewrite-card'), groups=get('.rw-rewrite-choices'), styleMenu=get('.rw-styles');
-    const polishBtn=get('[data-choice="润色"]'), prompt=get('.rw-prompt'), input=get('input'), send=get('[type="submit"]');
-    const proposal=get('.rw-proposal'), diff=get('.rw-rewrite-diff'), area=get('textarea');
+    const card=get('.rw-rewrite-card'), menu=get('.rw-direct'), polishBtn=get('[data-choice="润色"]');
+    const own=get('.rw-own'), input=get('.rw-own textarea'), send=get('[type="submit"]');
+    const directBtn=get('[data-op="direct"]'), tools=get('.rw-tools');
+    const calm=matchMedia('(prefers-reduced-motion: reduce)'), still=()=>calm.matches||document.hidden;
+    const proposal=get('.rw-proposal'), diff=get('.rw-rewrite-diff'), area=get('.rw-proposal textarea');
     const apply=get('[data-op="apply"]'), edit=get('[data-op="edit"]'), count=get('.rw-proposal-bottom small');
     const notify=(msg,tone='info')=>window.reportActions.notify(msg,tone);
-    let range, source, target, formatting=false, frame, side;
+    let range, source, target, formatting=false, frame, side, edge=0, from='direct';
+    let writing=0;                         // AI 在写的那一小会儿
+    let step='bar';                        // bar 只有工具条；direct 直接改写的菜单；own 正在写要求；result 看结果
+    multiLevel(menu);
     const valid=()=>range&&!range.collapsed&&editor.contains(range.commonAncestorContainer)&&range.toString()===source&&canEdit();
     const focus=el=>el?.focus({preventScroll:true});
+    function go(next) {
+      step=root.dataset.step=next;
+      clearTimeout(writing);writing=0;
+      proposal.classList.remove('is-writing');
+      edit.disabled=false;
+      if(next==='bar'||next==='direct'){input.style.height='';input.scrollTop=0;}   // 平时只露第一行，写过的留着
+      bar.hidden=next==='result';
+      menu.hidden=next!=='direct';
+      card.hidden=next!=='result';
+      // 点出来的结果下面没有输入框；写要求的，框跟到结果下面，改一改能再发
+      if(next==='result'&&from==='own'){if(own.parentElement!==card)card.append(own);}
+      else if(own.parentElement===card)directBtn.after(own);
+      directBtn.setAttribute('aria-expanded',String(next==='direct'));
+      closeSubs();
+    }
+    // 换成卡片、返回、关掉时，原来那样在原地淡掉，不是一下没了
+    function leave() {
+      if(root.hidden||still()||root.style.visibility==='hidden')return;
+      const shade=root.cloneNode(true);
+      shade.classList.add('is-leaving');
+      shade.inert=true;
+      document.body.append(shade);
+      shade.querySelector('.rw-proposal-content').scrollTop=get('.rw-proposal-content').scrollTop;
+      shade.animate([{opacity:1},{opacity:0}],{duration:100,easing:'ease-out',fill:'forwards'});
+      setTimeout(()=>shade.remove(),110);
+    }
     function hide() {
       if(root.hidden)return;
+      leave();
       root.hidden=true;
+      go('bar');
       root.style.visibility='';
       window.CSS?.highlights?.delete('rw-rewrite-selection');
       range=target=side=null;
@@ -139,6 +176,15 @@
       diff.replaceChildren();
       send.disabled=true;
       setSizeMenu(false);
+    }
+    // 记住工具条和格式按钮的自然宽度：写要求时一个收、一个长，总宽不变
+    function measure() {
+      bar.style.width='';
+      root.style.removeProperty('--tools');
+      position();
+      if(root.hidden||bar.hidden)return;
+      root.style.setProperty('--tools',tools.offsetWidth+'px');
+      bar.style.width=bar.offsetWidth+'px';
     }
     function restore() {
       if(!valid()){ hide();notify('选中文字已变化，请重新选择。');return false; }
@@ -159,7 +205,7 @@
       const rect=range.getBoundingClientRect(),box=reader.getBoundingClientRect();
       if(!box.width||!box.height)return;
       if(rect.bottom<=box.top||rect.top>=box.bottom){
-        if(card.hidden)return hide();
+        if(step==='bar'||step==='direct')return hide();
         // 保留指令与未提交的修改，滚回所选文字后继续。
         root.style.visibility='hidden';
         return;
@@ -171,21 +217,32 @@
       const above=rect.top-box.top-gap-gutter, below=box.bottom-rect.bottom-gap-gutter;
       const room=Math.max(above,below);
       root.style.maxWidth=available+'px';
-      root.toggleAttribute('data-tight',available<380||room<260);
+      root.toggleAttribute('data-tight',available<(step==='result'?380:610)||room<(step==='result'?260:90));
+      root.toggleAttribute('data-tiny',available<430);
       // 给建议稿独立的滚动区域，操作和指令框保持可见。优先沿用当前一侧，避免切换风格时跳动。
       const minHeight=Math.min(236,box.height-2*gutter);
-      if(!card.hidden&&(!side||(side==='above'?above:below)<minHeight))side=above>=below?'above':'below';
-      const space=card.hidden?room:side==='above'?above:below;
+      if(step==='result'&&(!side||(side==='above'?above:below)<minHeight)){
+        // 工具条在哪边，结果就在哪边；那边放不下整张卡片，再挑宽敞的一边
+        root.style.setProperty('--room','999px');
+        const near=bar.hasAttribute('data-above');
+        side=((near?above:below)>=root.offsetHeight?near:above>=below)?'above':'below';
+      }
+      const space=step!=='result'?room:side==='above'?above:below;
       root.style.setProperty('--room',Math.max(minHeight,Math.floor(space))+'px');
       const w=root.offsetWidth,h=root.offsetHeight;
       const start=Math.max(box.left+gutter,Math.min(text.left,box.right-w-gutter));
       const end=Math.max(start,Math.min(text.right-w,box.right-w-gutter));
-      const left=Math.max(start,Math.min(end,rect.left+(rect.width-w)/2));
-      const up=card.hidden ? above>=h||(below<h&&above>below) : side==='above';
+      // 结果从工具条的左边长出来，不跳到别处
+      const left=Math.max(start,Math.min(end,step==='result'?rect.left+edge:rect.left+(rect.width-w)/2));
+      const up=step!=='result' ? above>=h||(below<h&&above>below) : side==='above';
       const top=Math.max(box.top+gutter,Math.min(box.bottom-h-gutter,up?rect.top-h-gap:rect.bottom+gap));
       root.style.left=Math.round(left)+'px';
       root.style.top=Math.round(top)+'px';
       bar.toggleAttribute('data-above',up);
+      // 菜单挂在工具条外侧，工具条自己不动；外侧放不下再换到另一边
+      if(step!=='direct')return;
+      const b=bar.getBoundingClientRect(), need=menu.offsetHeight+gap, over=b.top-box.top, under=box.bottom-b.bottom;
+      menu.toggleAttribute('data-up',up ? over>=need||over>under : under<need&&over>under);
     }
     function updateTools(){
       for(const cmd of Object.keys(formats)){
@@ -206,9 +263,9 @@
       if(![...editor.querySelectorAll(':scope > p')].some(p=>selected.intersectsNode(p)))return hide();
       hide();
       range=selected.cloneRange();source=range.toString();
-      root.hidden=bar.hidden=false;
-      card.hidden=true;
-      updateTools();position();
+      root.hidden=false;
+      go('bar');
+      updateTools();measure();
     }
     function format(command,value) {
       if(!restore())return;
@@ -234,22 +291,27 @@
         hide();notify('已复制选中文字','success');
       } catch {notify('请使用键盘快捷键复制选中文字。');}
     }
-    function choices(){
-      groups.hidden=false;
-      proposal.hidden=true;
-      send.disabled=!input.value.trim();
-      groups.scrollTop=0;
-      focus(input);position();
+    function fit(){                        // 写多了自己长高，最多四行
+      input.style.height='auto';
+      input.style.height=Math.min(input.scrollHeight,88)+'px';
     }
-    function open(){
+    // 点开直接改写的菜单（再点一下收起），或者点进框里开始写
+    function start(op,byKey){
       if(!valid())return hide();
+      if(step===op){ if(op==='direct'){go('bar');position();} return; }
       target=window.CounterReport.rewriteTarget(range);
-      if(!target)return;
+      if(!target)return op==='own'?restore():undefined;
       setSizeMenu(false);
-      bar.hidden=true;
-      card.hidden=false;
       if(window.CSS?.highlights&&window.Highlight)CSS.highlights.set('rw-rewrite-selection',new Highlight(range.cloneRange()));
-      choices();
+      if(op==='direct'&&root.contains(document.activeElement)&&!byKey)restore();   // 从框里换过来，光标还给正文
+      go(op);
+      if(op==='own'){send.disabled=!input.value.trim();fit();}
+      else if(byKey)focus(polishBtn);
+      position();
+    }
+    function back(){                       // 从结果退回到刚才那种用法
+      leave();go(from);position();
+      if(from==='own'){fit();focus(input);}else focus(polishBtn);
     }
     const lines=()=>area.value.split('\n').map(s=>s.trim());
     function updatePreview(){
@@ -268,16 +330,43 @@
       if(original.length>1 && /^(?:改为|改成|替换为|替换成|写成)[：:]/.test(q)){
         notify('直接替换时请每次选择一段正文。');return;
       }
-      groups.hidden=true;
-      proposal.hidden=false;
-      proposal.querySelector('strong').textContent=q?'按指令改写':mode;
+      if(step!=='result')edge=root.getBoundingClientRect().left-range.getBoundingClientRect().left;
+      from=q?'own':'direct';
+      if(step!=='result')leave();
+      go('result');
+      if(q)fit();
+      proposal.querySelector('strong').textContent=q?'按要求改写':mode;
       area.value=values.join('\n');
       const same=values.every((t,i)=>t===original[i]);
       area.hidden=!same;diff.hidden=same;
       edit.textContent=same?'查看对比':'编辑建议';
       updatePreview();
       proposal.querySelector('.rw-proposal-content').scrollTop=0;
-      position();focus(same?area:apply);
+      position();
+      if(same||still())focus(same?area:apply);
+      else write();
+    }
+    // AI 在写：先有「原来」，「改成」那几行一道亮光扫过，写好了字淡进来，改过的地方再亮起来。
+    // 大小从一开始就定好，卡片不跳。正式接上模型以后，亮光一直扫到写完为止
+    function write(){
+      for(const p of diff.querySelectorAll('.is-after p')){
+        const line=document.createElement('span');
+        line.className='rw-writing';
+        line.append(...p.childNodes);p.append(line);
+      }
+      proposal.classList.add('is-writing');
+      const done=count.textContent;
+      count.textContent='AI 正在改';
+      apply.disabled=edit.disabled=true;
+      focus(card);
+      writing=setTimeout(()=>{
+        writing=0;
+        proposal.classList.remove('is-writing');
+        count.textContent=done;
+        window.ReviewMotion?.appear(count,200);
+        apply.disabled=edit.disabled=false;
+        if(document.activeElement===card)focus(apply);
+      },620);
     }
     function commit(){
       if(apply.disabled||!target)return;
@@ -285,25 +374,33 @@
       if(!result.ok){notify(result.message,'warning');return;}
       hide();
     }
-    prompt.addEventListener('submit',e=>{
+    own.addEventListener('submit',e=>{
       e.preventDefault();
-      if(input.value.trim())preview('',input.value.trim());
+      const q=input.value.trim().replace(/\s*\n\s*/g,' ');
+      if(q)preview('',q);
     });
-    input.addEventListener('input',()=>{send.disabled=!input.value.trim()});
-    input.addEventListener('keydown',e=>{if(e.isComposing&&e.key==='Enter')e.preventDefault()});
+    input.addEventListener('focus',()=>{if(step!=='own'&&step!=='result')start('own')});
+    own.addEventListener('mousedown',e=>{if(!e.target.closest('textarea,button')){e.preventDefault();focus(input);}});   // 点到星星、边上也算点进框里
+    input.addEventListener('input',()=>{send.disabled=!input.value.trim();fit();position()});
+    // 回车发送，Shift + 回车换行；拼音没选完的回车不算
+    input.addEventListener('keydown',e=>{
+      if(e.key!=='Enter'||e.shiftKey||e.isComposing||e.keyCode===229)return;
+      e.preventDefault();own.requestSubmit();
+    });
     area.addEventListener('input',updatePreview);
     root.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
     root.addEventListener('click',e=>{
       const b=e.target.closest('button');
       if(!b||b.disabled)return;
-      if(b===polishBtn)return focus(styleMenu.querySelector('button'));
+      if(b===polishBtn)return;             // 有下一级，开合归多级菜单管
       if(b.dataset.choice)return preview(b.dataset.choice);
-      if(b.dataset.size)return format('fontSize',b.dataset.size);
       const op=b.dataset.op;
+      if(op==='direct')return start(op,e.detail===0);
+      if(bar.contains(b)&&step!=='bar')go('bar');
+      if(b.dataset.size)return format('fontSize',b.dataset.size);
       if(op==='size')return setSizeMenu(sizes.hidden);
       if(op==='copy')return copy();
-      if(op==='rewrite')return open();
-      if(op==='left')return choices();
+      if(op==='left')return back();
       if(op==='close')return hide();
       if(op==='apply')return commit();
       if(op==='edit'){
@@ -314,21 +411,19 @@
       if(op==='removeFormat'||Object.hasOwn(formats,op))format(op);
     });
     root.addEventListener('keydown',e=>{
-      if(e.isComposing)return;
+      if(e.isComposing||e.defaultPrevented)return;
       const b=e.target.closest('button');
-      const group=b?.closest('.rw-type-menu,.rw-float-bar,.rw-actions,.rw-styles');
-      const controls=group?[...group.querySelectorAll('button:enabled')]:[];
+      const group=b?.closest('.rw-type-menu,.rw-float-bar');
+      if(b===directBtn&&e.key==='ArrowDown'){e.preventDefault();if(step==='direct')focus(polishBtn);else start('direct',true);return;}
+      const controls=group?[...group.querySelectorAll('button:enabled,textarea')].filter(el=>el.offsetWidth):[];
       let next;
       if(b===sizeBtn&&['ArrowDown','ArrowUp'].includes(e.key)){
         setSizeMenu(true);
         next=sizes.querySelector('[aria-pressed="true"]')||sizes.querySelector('button');
       }
       else if(group===sizes&&['ArrowDown','ArrowUp'].includes(e.key))next=sizeBtn;
-      else if(e.target===input&&e.key==='ArrowUp'&&!groups.hidden)next=polishBtn;
-      else if(group===polishBtn.parentElement&&e.key==='ArrowRight')next=styleMenu.querySelector('button');
-      else if(group===styleMenu&&e.key==='ArrowLeft')next=polishBtn;
       else if(group){
-        const keys=bar.contains(group)?['ArrowLeft','ArrowRight']:['ArrowUp','ArrowDown'];
+        const keys=['ArrowLeft','ArrowRight'];
         if(keys.includes(e.key))next=controls[(controls.indexOf(b)+(e.key===keys[0]?-1:1)+controls.length)%controls.length];
       }
       if(next){e.preventDefault();focus(next);}
@@ -338,8 +433,12 @@
       if(e.key==='Escape'){
         e.preventDefault();e.stopPropagation();
         if(!sizes.hidden){setSizeMenu(false);focus(sizeBtn);}
-        else if(!card.hidden&&!proposal.hidden)choices();
-        else if(!card.hidden&&restore())offer();
+        else if(step==='result')back();
+        else if(step!=='bar'){
+          const btn=menu.contains(document.activeElement)&&directBtn;
+          go('bar');position();
+          if(btn)focus(btn);else restore();
+        }
         else {restore();hide();}
       } else if(e.key==='Tab'&&!e.shiftKey&&e.target===editor&&!bar.hidden){
         e.preventDefault();focus(bar.querySelector('button'));
@@ -365,7 +464,7 @@
     });
     const track=()=>{if(!root.hidden){cancelAnimationFrame(frame);frame=requestAnimationFrame(position)}};
     reader.addEventListener('scroll',track,{passive:true});
-    new ResizeObserver(track).observe(reader);
+    new ResizeObserver(()=>{if(!root.hidden&&step==='bar')measure();else track()}).observe(reader);
     window.addEventListener('report-view-change',hide);
     return {hide};
   }
