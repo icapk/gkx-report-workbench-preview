@@ -1,6 +1,7 @@
 // Register each published homepage here. All versions use this same list.
 const versions = [
   { label: "UI稿", directory: "./" },
+  { label: "wrx3.1", directory: "./wrx3.1/" },
   { label: "原型稿", directory: "./prototype/" },
   { label: "S1", directory: "./v2/" },
   { label: "T1", directory: "./t1/" },

@@ -1,0 +1,12 @@
+.expert-avatar {
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  background: #f2f5fa url("../icons/experts.jpg?v=c5521322f792") no-repeat;
+  background-size: 201% 201%;
+  box-shadow: inset 0 0 0 1px rgb(27 55 96 / 4%);
+}
+.expert-avatar[data-portrait="industry"] { background-position: left top; }
+.expert-avatar[data-portrait="policy"] { background-position: right top; }
+.expert-avatar[data-portrait="risk"] { background-position: left bottom; }
+.expert-avatar[data-portrait="compete"] { background-position: right bottom; }
