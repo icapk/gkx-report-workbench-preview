@@ -453,7 +453,6 @@ body .au-modal .au-export p { font-size: 14px; line-height: 1.75; }
 .strategy-workspace [data-node-id="1:76"] [data-node-id="1:79"] { color: #526078; }
 .strategy-workspace .prompt-input::placeholder, body .lib-field::placeholder,
 body .skill-picker-search input::placeholder { color: var(--wb-muted); opacity: 1; }
-.strategy-workspace [data-node-id="7:25"]:focus-within { border-color: var(--text-field-focus-border); }
 body .skill-detail-dialog { --detail-inset: var(--wb-gutter); }
 body .skill-detail-dialog .skill-detail-body { padding: var(--wb-gutter); }
 body .skill-detail-dialog .skill-detail-title { font-size: 16px; line-height: 24px; }
