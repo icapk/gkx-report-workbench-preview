@@ -5,6 +5,10 @@
   --wb-muted: #626d7f;
   --wb-search-icon: #86909c;
   --wb-line: #e5e6eb;
+  --wb-field-line: #c9cdd4;
+  --wb-field-height: 32px;
+  --wb-field-radius: 6px;
+  --text-field-focus-border: var(--wb-ink);
   --wb-fill: #f2f3f5;
   --wb-hover: #f7f8fa;
   --wb-blue: #165dff;
@@ -17,7 +21,7 @@
   --wb-option-height: 36px;
 }
 ::selection { color: #102d65; background: #cfe3ff; }
-:where(input, textarea, [contenteditable="true"]) { caret-color: var(--wb-blue); }
+:where(input, textarea, [contenteditable="true"]) { caret-color: var(--wb-ink); }
 :where(input, textarea)::placeholder { color: var(--wb-muted); opacity: 1; }
 body :is(button, a, summary, [role="button"], [role="tab"], [role="switch"], [role="menuitem"]):focus-visible {
   outline: 2px solid var(--wb-blue);
@@ -107,7 +111,6 @@ body .prototype-dialog[open] {
   flex-direction: column;
   overflow: hidden;
 }
-body .prototype-dialog:has(#workspace-name) { width: min(456px, 100% - 32px); }
 body :is(.dialog-header, .skill-detail-header, .ra-head, .au-modal > header, .rw-version-preview > header, .lib-dialog > .lib-head, .rte-header) {
   box-sizing: border-box;
   flex: none;
@@ -171,30 +174,7 @@ body :is(.dialog-footer, .ra-foot, .au-modal > footer, .mat-dialog-actions) butt
   padding-inline: 14px;
 }
 body :is(.dialog-note, .au-note, .lib-note, .lib-dialog small, .ra-dialog small) { color: var(--wb-muted); }
-body dialog :is(input:not([type]), input[type="text"], textarea, select, .lib-field, .ra-field):not([type="checkbox"]):not([type="radio"]) {
-  box-sizing: border-box;
-  min-width: 0;
-  border-radius: 4px;
-  border: 1px solid var(--wb-line);
-  background-color: var(--wb-hover);
-  color: var(--wb-ink);
-  font-size: 14px;
-  line-height: 22px;
-  scroll-margin-block: 12px;
-}
-body dialog input:is(.lib-field, .ra-field)[type="search"]:not(:disabled) { background-color: white; }
-body dialog :is(input:not([type]), input[type="text"], textarea, select, .lib-field, .ra-field):not(:disabled):hover { border-color: #c9cdd4; }
-body dialog :is(input:not([type]), input[type="text"], textarea, select, .lib-field, .ra-field):not(:disabled):focus {
-  border-color: var(--wb-blue);
-  outline: 0;
-  background-color: #fff;
-  box-shadow: 0 0 0 2px rgb(22 93 255 / 12%);
-}
-body dialog[open] :is(input, textarea, select)[aria-invalid="true"]:not(:disabled) {
-  background-color: #fff8f7;
-  border-color: #f53f3f;
-  box-shadow: none;
-}
+body dialog :is(input, textarea, select, .lib-select-trigger) { scroll-margin-block: 12px; }
 body dialog :is([role="alert"], .lib-error, .au-error) { color: var(--wb-red); overflow-wrap: anywhere; }
 body dialog :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--wb-blue); }
 @media (max-height: 700px) {
@@ -278,26 +258,11 @@ body .kb-scope-tabs, body .rtl-tabs {
 body .kb-library .kb-scope-tab { margin-bottom: -1px; }
 body .kb-library .kb-scope-tab, body .rtl-tabs > button { min-height: 36px; }
 body .lib-panel :is(.metric-toolbar, .kb-material-toolbar, .rtl-toolbar) { column-gap: 12px; }
-body :is(.metric-search-field, .kb-search-field, .skill-gallery-search, .rtl-search, .rt-search, .skill-picker-search, .composer-add-search, .wm-query-field) input[type="search"] {
-  min-height: 34px;
-  box-sizing: border-box;
-  border: 1px solid var(--wb-line);
-  border-radius: 4px;
-  background-color: white;
-  color: var(--wb-ink);
-  font-size: 14px;
-  box-shadow: none;
+/* Keep the neighboring sort controls aligned with their search field. */
+body .activity-sort { height: var(--wb-field-height); padding: 2px; }
+@media not (any-pointer: coarse) {
+  body .kb-library { --kb-toolbar-control-height: var(--wb-field-height); }
 }
-body :is(.lib-panel, .skill-gallery, .rt-sheet, .wm-toolbar) input[type="search"]:is(:hover,:focus) { border-color: #c9cdd4; }
-body :is(.lib-panel, .skill-gallery, .rt-sheet, .wm-toolbar) input[type="search"]:focus {
-  border-color: var(--wb-blue);
-  box-shadow: 0 0 0 2px rgb(22 93 255 / 10%);
-  outline: none;
-}
-/* The template panel draws its frame on the wrapper; the inner input must not cover it. */
-body .rt-search { background-color: white; }
-body .rt-search input[type="search"] { min-height: 0; background-color: transparent; }
-body .rt-search input[type="search"]:focus { background-color: transparent; box-shadow: none; }
 body :is(.metric-search-field, .kb-search-field, .skill-gallery-search) input[type="search"]::-webkit-search-cancel-button {
   cursor: pointer;
   -webkit-appearance: searchfield-cancel-button;
@@ -422,7 +387,7 @@ body .rw-selection-tools .rw-group-title { color: var(--wb-muted); font-weight: 
 body .rw-selection-tools .rw-prompt input::placeholder { color: var(--wb-muted); }
 body .rw-selection-tools .rw-prompt:focus-within { border-color: #6791f9; box-shadow: 0 0 0 2px rgb(22 93 255 / 9%); }
 body .rw-rewrite-choices, body .rw-proposal-content { overscroll-behavior: contain; }
-body .rw-proposal-content textarea:focus { border-color: var(--wb-blue); }
+body .rw-proposal-content textarea:focus { border-color: var(--text-field-focus-border); }
 body .rw-proposal-bottom { font-variant-numeric: tabular-nums; }
 
 #report-inspector .ins-header .rw-action-group { border-radius: 6px; background: var(--wb-fill); }
@@ -450,7 +415,6 @@ body .au-modal .au-modal-body > :first-child { margin-top: 0; }
 body .au-modal .au-modal-body > :last-child { margin-bottom: 0; }
 body .au-modal .au-standards { display: grid; grid-template-columns: repeat(auto-fit,minmax(118px,1fr)); gap: 10px; padding: 12px 14px; border-radius: 4px; }
 body .au-modal .au-field { margin-bottom: 16px; font-size: 14px; }
-body .au-modal .au-field input, body .au-modal .au-field select { height: 36px; padding-block: 5px; }
 body .au-modal .au-field textarea { line-height: 1.75; }
 body .au-modal .au-rule { padding: 14px 0; }
 body .au-modal .au-rule:last-child { padding-bottom: 0; }
@@ -492,7 +456,7 @@ body .au-modal .au-export p { font-size: 14px; line-height: 1.75; }
 .strategy-workspace [data-node-id="1:76"] [data-node-id="1:79"] { color: #526078; }
 .strategy-workspace .prompt-input::placeholder, body .lib-field::placeholder,
 body .skill-picker-search input::placeholder, body .rw-rewrite-card input::placeholder { color: var(--wb-muted); opacity: 1; }
-.strategy-workspace [data-node-id="7:25"]:focus-within { border-color: #719bff; }
+.strategy-workspace [data-node-id="7:25"]:focus-within { border-color: var(--text-field-focus-border); }
 body .skill-detail-dialog { --detail-inset: var(--wb-gutter); }
 body .skill-detail-dialog .skill-detail-body { padding: var(--wb-gutter); }
 body .skill-detail-dialog .skill-detail-title { font-size: 16px; line-height: 24px; }
@@ -512,8 +476,9 @@ body .skill-detail-footer button, body .skill-card-footer button, body .expert-s
   }
 }
 /* Arco Select and Dropdown. Closed fields stay outlined even with a placeholder. */
-body :is(select, button.lib-select-trigger, button[data-slot="select-trigger"], button[data-slot="dropdown-menu-trigger"],
-  .olx-ver, .olx-lnk[data-act="skill"]):not([multiple],[size],[aria-hidden="true"]):not([aria-invalid="true"]):not(.tree-more, .kb-material-card-more, .rtl-more-trigger, [data-node-id="1:260"]),
+body :is(select, button[data-slot="dropdown-menu-trigger"]:where(:not(.lib-select-trigger)),
+  .olx-ver, .olx-lnk[data-act="skill"]):not([multiple], [size], [aria-hidden="true"], [aria-invalid="true"]):not(
+    .tree-more, .kb-material-card-more, .rtl-more-trigger, [data-node-id="1:260"]),
 body .qa-arco .arco-select .arco-select-view {
   box-sizing: border-box;
   border: 1px solid var(--wb-line);
@@ -626,6 +591,100 @@ body [data-slot="select-item"][data-state="checked"], body .olx-pop-v.on {
   color: var(--wb-ink);
   font-weight: 500;
 }
+/* Project forms use the outlined Arco controls and the workspace ink palette. */
+body .prototype-dialog[open]:has(#workspace-name) {
+  width: min(456px, 100% - 24px);
+  max-width: calc(100vw - 24px);
+  border-radius: 12px;
+  box-shadow: 0 24px 72px rgb(0 0 0 / 20%);
+  &::backdrop { background: rgb(24 35 60 / 30%); }
+  & .dialog-header { min-height: 48px; padding-block: 7px 8px; }
+  & .close-button { width: 32px; height: 32px; margin-right: -8px; border-radius: 6px; }
+  & [data-slot="field"] { gap: 8px; }
+  & [data-slot="field-label"] { font-size: 14px; font-weight: 500; line-height: 22px; }
+  & [data-slot="field-error"] { margin-top: -4px; color: #c7262f; font-size: 12px; line-height: 20px; }
+  & .dialog-footer { gap: 8px; padding-block: 13px 14px; }
+  & .dialog-footer button {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    min-width: 0;
+    padding: 0 16px;
+    border: 1px solid #c9cdd4;
+    border-radius: 6px;
+    color: var(--wb-ink);
+    background: white;
+    &:hover { background: var(--wb-fill); }
+    &:active { background: var(--wb-line); }
+    &.primary-button {
+      border-color: transparent;
+      background: var(--wb-ink);
+      color: white;
+      &:hover { background: #3b404a; }
+      &:active { background: #000; }
+    }
+  }
+  & button:focus-visible { outline-color: var(--wb-ink); }
+}
+/* One outline for form fields, library filters and portaled search controls.
+   In compound searches the wrapper owns the border and the icon spacing. */
+body :is(
+  dialog[open] input:is(:not([type]), [type="text"], [type="url"], [type="email"], [type="password"], [type="number"]),
+  dialog[open] textarea, dialog[open] select, input.lib-field, textarea.lib-field, input.ra-field,
+  .tpl-field input[type="search"], .tpl-field textarea,
+  input[data-project-search], input.composer-add-search, .wm-fields input, .wm-filters :is(input,select),
+  .lib-select-trigger, button[data-slot="select-trigger"], .library-filter-controls select,
+  .metric-search-field input, .skill-picker-search input, .change-search input, .rt-search, .rte-search
+):not([aria-hidden="true"]):not([multiple], [size]) {
+  box-sizing: border-box;
+  border: 1px solid var(--wb-field-line);
+  border-radius: var(--wb-field-radius);
+  background-color: white;
+  box-shadow: none;
+  color: var(--wb-ink);
+  caret-color: var(--wb-ink);
+  font-size: 14px;
+  line-height: 22px;
+  &:not(button) { min-width: 0; }
+  &:not(textarea) {
+    height: var(--wb-field-height);
+    min-height: 0;
+    padding-block: 0;
+    padding-inline: var(--field-start, 12px) var(--field-end, 12px);
+  }
+  &::placeholder { color: var(--wb-muted); font-size: 14px; }
+  &:hover { border-color: #86909c; }
+  &:is(:focus-within, :open, [data-state="open"], [aria-expanded="true"]) {
+    border-color: var(--text-field-focus-border);
+    outline: none;
+    box-shadow: none;
+  }
+  &[aria-invalid="true"] { border-color: #c7262f; }
+  &:disabled { background-color: var(--wb-fill); border-color: var(--wb-line); color: #a9aeb8; }
+  @media (forced-colors: active) {
+    &:focus-within { outline: 2px solid Highlight; }
+  }
+}
+body :is(.metric-search-field, .kb-search-field, .skill-gallery-search, .composer-add-search-wrap, .change-search) input,
+body input[data-project-search] { --field-start: 34px; }
+body .rtl-search:has(button) input { --field-end: 32px; }
+body .rtl-search button { top: 2px; }
+body .wm-filters input { --field-end: 60px; }
+body .ra-kb-name input { --field-end: 66px; }
+body :is(.rtu-name, .rte-name) input { --field-end: 56px; }
+body :is(.prototype-dialog, .assignment-dialog) form :is(input, select, .lib-select-trigger) { width: 100%; }
+body :is(.rt-search, .rte-search) input[type="search"],
+body :is(.rt-search, .rte-search) input[type="search"]:focus {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
 /* Project picker: spacing between groups, two fills for hover and selection. */
 body [data-slot="dropdown-menu-content"][role="menu"]:has([data-project-search]) {
   padding: 6px;
@@ -644,14 +703,6 @@ body [data-slot="dropdown-menu-content"][role="menu"]:has([data-project-search])
     pointer-events: none;
     background: var(--wb-search-icon);
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='7.5'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E") center / contain no-repeat;
-  }
-  & input[data-project-search] {
-    padding-inline: 32px 10px;
-    border: 1px solid var(--wb-line);
-    background: white;
-    box-shadow: none;
-    &:hover { border-color: #c9cdd4; }
-    &:focus { border-color: var(--text-field-focus-border, var(--wb-blue)); }
   }
   & [data-project-actions] { margin-top: 6px; }
   & [role^="menuitem"] {
@@ -695,8 +746,8 @@ body .clarification-app.cf-home-flow .cf-dock-option kbd { border-radius: 3px; }
 body .clarification-app :is(.cf-dock-hint, .cf-field-note, .cf-step-detail, .cf-result-meta) { color: var(--wb-muted); }
 body .clarification-app .cf-field-row:focus-within .cf-field-edit { opacity: 1; }
 body :is(.cf-field-input, .outline-name, .outline-advanced input):focus {
-  border-color: var(--wb-blue);
-  box-shadow: 0 0 0 2px rgb(22 93 255 / 10%);
+  border-color: var(--text-field-focus-border);
+  box-shadow: none;
 }
 body .outline-card .outline-node-actions { gap: 2px; }
 body .outline-card :is(.outline-footer, .outline-card-head) { border-color: var(--wb-line); }
@@ -803,7 +854,7 @@ body .wm-settings .wm-dialog form { display: flex; flex-direction: column; max-h
 body .wm-settings .wm-dialog h2 { font-weight: 600; font-size: 16px; line-height: 24px; padding: 14px var(--wb-gutter); }
 body .wm-settings .wm-dialog .wm-fields { min-height: 0; overflow: auto; padding: var(--wb-gutter); overscroll-behavior: contain; }
 body .wm-settings .wm-dialog footer { gap: 12px; padding: 14px var(--wb-gutter); }
-body .wm-settings :is(.wm-button, .wm-fields input, .wm-table-scroll) { border-radius: 4px; }
+body .wm-settings :is(.wm-button, .wm-table-scroll) { border-radius: 4px; }
 body .wm-settings .wm-fields input::placeholder { color: var(--wb-muted); }
 @media (max-height: 700px) {
   body .rt-full-preview[open] { padding: 12px 16px; gap: 10px; }
@@ -884,7 +935,6 @@ body .rte-picker .rte-search-row {
 body .rte-picker .rte-body { scroll-padding-top: 64px; }
 body .rte-picker .rte-skill-card { border-radius: 6px; }
 body .rte-picker .rte-skill-card[aria-checked="true"] { border-color: var(--wb-blue); background: #f4f8ff; }
-body .rte-picker .rte-search { border-radius: 4px; }
 body .rte-picker .rte-skill-grid .rte-no-result { grid-column: 1 / -1; }
 body .rte-editor .rte-body :is(.rte-config, .rte-skill-remove) { border-radius: 4px; }
 body .rte-dialog .rte-header p { color: var(--wb-muted); }
