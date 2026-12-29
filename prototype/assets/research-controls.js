@@ -1,4 +1,4 @@
-import {getKnowledgeFileFormat, getKnowledgeFileState, knowledgeBackChevron, knowledgeFileIcon, knowledgeFileFacts, knowledgeFileStateTag, knowledgeFileMetadata, knowledgeDocumentPreview, downloadKnowledgeOriginal, listOfficialCollections, listOfficialCollectionsWithUploads, listPersonalCollections} from "./knowledge-library.js?v=37e9312b4999";
+import {getKnowledgeFileFormat, getKnowledgeFileState, knowledgeBackChevron, knowledgeFileIcon, knowledgeFileFacts, knowledgeFileStateTag, knowledgeFileMetadata, knowledgeDocumentPreview, downloadKnowledgeOriginal, listOfficialCollections, listOfficialCollectionsWithUploads, listPersonalCollections} from "./knowledge-library.js?v=ab10122d9734";
 import {canUseKnowledgeFile, isKnowledgeAdmitted, knowledgeAdmissionEvent, knowledgeAdmissionStoragePrefix, knowledgeCovered, knowledgeMembership, originalKnowledgeFileId, toggleKnowledge} from "./knowledge-scope.js?v=a0b0a5076cda";
 
 const formats = ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "csv"];
@@ -240,6 +240,7 @@ export function createResearchControls(React, createPortal) {
     const treeId=useId(),activeCollection=useRef(null);
     const selected={...data,...pending};
     const hasChanges=selectionSignature(data)!==selectionSignature(selected);
+    const [readRequest,retryRead]=React.useReducer(value=>value+1,0);
     const [catalogs,setCatalogs]=useState(()=>({
       official:{items:listOfficialCollections(),ready:false,loading:false,error:false},
       personal:{items:[],ready:false,loading:false,error:false}
@@ -335,7 +336,7 @@ export function createResearchControls(React, createPortal) {
       const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("gkx-knowledge-updated") : null;
       if (channel) channel.onmessage = refresh;
       return () => {alive=false; window.removeEventListener("gkx-knowledge-updated", refresh); channel?.close();};
-    }, [open, scope]);
+    }, [open, scope, readRequest]);
 
     function publishUploads() {
       const rows=Array.from(uploads.current.values(), task=>task.row);
@@ -496,9 +497,9 @@ export function createResearchControls(React, createPortal) {
     // The candidate list follows admission. Existing references still resolve against the full catalog.
     const base=bases.find(item=>item.id===fileView?.baseId);
     const inspectedBase=bases.find(item=>item.id===inspectedBaseId);
-    const readOnlyBase=null;
+    const readOnlyBase=inspectedBase && !isKnowledgeAdmitted(scope,inspectedBase.id) ? inspectedBase : null;
     const preview=base?.files.find(file=>file.id===fileView?.fileId);
-    const selectablePreview=Boolean(preview && (scope==="official" || canUseKnowledgeFile(preview)));
+    const selectablePreview=Boolean(preview && isKnowledgeAdmitted(scope,base.id));
     const needle=query.trim().toLocaleLowerCase();
     function revealCollection(id) {
       setExpanded(previous=>previous.includes(id)?previous:[...previous,id]);
@@ -516,7 +517,7 @@ export function createResearchControls(React, createPortal) {
       setInspectedBaseId(null);
       requestAnimationFrame(()=>listFocus.current?.focus({preventScroll:true}));
     }
-    const empty=label=>h("p",{className:"lib-empty"},label);
+    const empty=heading=>h("wb-empty",{pose:"listen",size:"rail",heading});
     useLayoutEffect(()=>{
       if(!open||scope==="upload")return;
       if(!fileView && returnFile.current) {
@@ -600,7 +601,8 @@ export function createResearchControls(React, createPortal) {
     }
     function knowledgeList() {
       const waiting=!catalog.error && (!catalog.ready || catalog.loading);
-      if(waiting && ((scope==="personal" && !catalog.ready) || (fileView && !preview)))return empty("正在读取"+scopeName+"…");
+      const loading=h("wb-skeleton",{layout:"rows",role:"status","aria-label":"正在读取"+scopeName});
+      if(waiting && ((scope==="personal" && !catalog.ready) || (fileView && !preview)))return loading;
       if(preview) {
         const covered=knowledgeCovered(selected,scope,base,preview);
         const checked=knowledgeMembership(selected,scope,base,preview)||covered;
@@ -630,7 +632,7 @@ export function createResearchControls(React, createPortal) {
       }
       const search=h("input",{ref:listFocus,className:"lib-field research-search",type:"search",value:query,
         onChange:event=>{setQuery(event.target.value);setCollapsedSearch([]);},placeholder:"搜索知识库或文件","aria-label":"搜索知识库或文件"});
-      const candidates=bases;
+      const candidates=bases.filter(collection=>isKnowledgeAdmitted(scope,collection.id));
       const matches=name=>!needle || String(name||"").toLocaleLowerCase().includes(needle);
       const matching=candidates.flatMap(collection=>{
         const full=matches(collection.name);
@@ -639,26 +641,19 @@ export function createResearchControls(React, createPortal) {
       });
       function emptyCatalog() {
         const noMatch=candidates.length>0 && !!needle;
-        return h("div",{className:"research-empty-state"},
-          h("span",{className:"research-empty-art","aria-hidden":true},
-            noMatch ? h("svg",{viewBox:"0 0 54 46",width:54,height:46,fill:"none",strokeLinecap:"round",strokeLinejoin:"round"},
-              h("path",{d:"M10 6h24v31H10z",fill:"#dce7f9",transform:"rotate(-8 22 21)"}),
-              h("rect",{x:13,y:5,width:25,height:32,rx:3,fill:"#f9fbff",stroke:"#a4b5ce",strokeWidth:1.4}),
-              h("path",{d:"M19 13h13m-13 5h9",stroke:"#c1cde0",strokeWidth:2}),
-              h("circle",{cx:35,cy:29,r:7.5,fill:"#e2ecfc",stroke:"#6686b4",strokeWidth:2}),
-              h("path",{d:"m41 35 6 6",stroke:"#6686b4",strokeWidth:3}))
-            : h("img",{src:new URL("./knowledge-folder-artwork.png?v=9d58c242b852",import.meta.url).href,width:52,height:40,alt:"",draggable:false})),
-          h("div",{className:"research-empty-copy",role:"status"},
-            h("h3",null,noMatch?"未找到匹配的资料":"暂无可引用的知识库"),
-            h("p",null,noMatch?"试试其他知识库或文件名称。":scope==="official"?"官方资料可用后会显示在这里。":"在个人知识库中添加资料后，会显示在这里。")),
-          noMatch&&button("清空搜索",()=>{setQuery("");setCollapsedSearch([]);listFocus.current?.focus();},
-            {className:"research-link research-search-clear"}));
+        return h("wb-empty",{pose:noMatch?"seek":"listen",size:"compact",
+          heading:noMatch?"未找到匹配的资料":"暂无可引用的知识库",
+          note:noMatch?"试试其他知识库或文件名称。":scope==="official"?"官方资料可用后会显示在这里。":"在个人知识库中点击「入库」，即可在这里选择资料。"},
+          noMatch&&h("button",{type:"button",onClick:()=>{setQuery("");setCollapsedSearch([]);listFocus.current?.focus();}},"清除搜索"));
       }
       return h(React.Fragment,null,search,
         fileView && !preview && !catalog.error && h("p",{role:"status",className:"lib-muted"},"此文件已不在知识库中。"),
-        catalog.error && h("p",{role:"status",className:"lib-muted"},scope==="official"?"暂时无法读取本机补充的文件。":"暂时无法读取本机知识库。"),
-        matching.length ? h("ul",{className:"research-reference-list"},matching.map(({collection,files})=>groupRow(collection,files)))
-          : !catalog.error && (waiting?empty("正在读取"+scopeName+"…"):emptyCatalog()));
+        matching.length>0&&h("ul",{className:"research-reference-list"},matching.map(({collection,files})=>groupRow(collection,files))),
+        catalog.error?h("wb-empty",{pose:"cut",size:matching.length?"inline":"compact",
+          heading:matching.length?"刷新失败，已保留现有资料":"暂时无法读取"+scopeName},
+          h("button",{type:"button",onClick:retryRead},"重新加载")):
+          waiting?(matching.length?h("wb-empty",{size:"inline",pose:"roll",heading:"正在更新资料…"}):loading):
+          !matching.length&&emptyCatalog());
     }
 
     function uploadPane() {

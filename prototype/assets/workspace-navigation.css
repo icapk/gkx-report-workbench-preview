@@ -32,6 +32,15 @@
   cursor: pointer;
 }
 .workspace-project-toggle img { width: 16px; height: 16px; }
+.workspace-project-toggle:has(> span) {
+  width: auto;
+  gap: 5px;
+  padding-inline: 8px 10px;
+  color: #37435a;
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+}
 .workspace-project-toggle:hover { background: white; }
 .workspace-project-toggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
 .strategy-workspace .writing-library-link[aria-current="page"] {

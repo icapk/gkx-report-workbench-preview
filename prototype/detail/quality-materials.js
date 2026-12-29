@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const dbName = 'gkx-quality-files-v1-prototype';
+  const dbName = 'gkx-quality-files-v1-ui';
   const pending = new WeakMap();
   const list = value => Array.isArray(value) ? value : [];
   const label = f => typeof f === 'string' ? f : f?.name || f?.title || '';
@@ -82,7 +82,7 @@
       if (!ref.collectionId || !ref.fileId) return null;
       let group;
       if (!catalog) {
-        const kb=await import('../assets/knowledge-library.js?v=aa104a6d4ff7');
+        const kb=await import('../assets/knowledge-library.js?v=ab10122d9734');
         const scope=await import('../assets/knowledge-scope.js?v=a0b0a5076cda');
         catalog=[...(await kb.listPersonalCollections()).filter(c=>scope.isKnowledgeAdmitted('personal',c.id)),
           ...await kb.listOfficialCollectionsWithUploads()];

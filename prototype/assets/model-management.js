@@ -129,12 +129,20 @@
       return row;
     }
 
-    function showEmpty(message) {
+    function showEmpty(pose, message, label, action) {
       const row = document.createElement("tr");
       const cell = row.insertCell();
       cell.colSpan = 4;
-      cell.className = "wm-empty";
-      cell.textContent = message;
+      const empty = document.createElement("wb-empty");
+      empty.setAttribute("pose", pose);
+      empty.setAttribute("heading", message);
+      empty.setAttribute("size", "compact");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.action = action;
+      button.textContent = label;
+      empty.append(button);
+      cell.append(empty);
       body.replaceChildren(row);
     }
 
@@ -146,13 +154,16 @@
           (appliedStatus === "" || appliedStatus === (model.online ? "online" : "offline"))
         );
         if (matches.length) body.replaceChildren(...matches.map(modelRow));
-        else showEmpty(models.length ? "未找到匹配的模型" : "暂无模型");
+        else if (!models.length) showEmpty("listen", "暂无模型", "新增模型", "new");
+        else if (appliedKeyword && models.some(model=>model.name.toLowerCase().includes(appliedKeyword)))
+          showEmpty("seek", "当前状态下没有匹配的模型", "查看全部状态", "allStatus");
+        else showEmpty(appliedKeyword?"seek":"sift", appliedKeyword?"未找到匹配的模型":"当前状态下暂无模型", "清除筛选", "reset");
         if (focusId) {
           const row = [...body.rows].find(item => item.dataset.id === focusId);
           (row?.querySelector("button") || statusFilter).focus({ preventScroll: true });
         }
       } catch (cause) {
-        showEmpty("暂时无法读取模型");
+        showEmpty("cut", "暂时无法读取模型", "重新加载", "retry");
         feedback(cause.message || "读取模型失败。", true);
       }
     }
@@ -178,6 +189,12 @@
       const action = button.dataset.action;
       if (action === "home") {
         window.location.hash = "";
+        return;
+      }
+      if (action === "retry" || action === "allStatus") {
+        if (action === "allStatus") statusFilter.value = "";
+        applyFilters();
+        nameFilter.focus();
         return;
       }
       if (action === "reset") {

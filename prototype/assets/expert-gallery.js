@@ -37,12 +37,6 @@ export function createExpertGallery(React, h, SkillCategoryStrip) {
       style:{width:size, height:size}});
   }
 
-  function SkillBolt() {
-    return h.jsx("svg", {width:16, height:16, viewBox:"0 0 24 24", stroke:"currentColor",
-      strokeWidth:1.7, strokeLinejoin:"round", fill:"none", "aria-hidden":true,
-      children:h.jsx("path", {d:"M13.5 2.5a.7.7 0 0 0-1.2-.5L3.7 12.4a1 1 0 0 0 .8 1.6h6v7.5a.7.7 0 0 0 1.2.5l8.6-10.4a1 1 0 0 0-.8-1.6h-6Z"})});
-  }
-
   function ExpertHelp() {
     const [dismissed, setDismissed] = React.useState(false);
     return h.jsxs("div", {className:"expert-help", onMouseEnter:() => setDismissed(false), children:[
@@ -74,20 +68,28 @@ export function createExpertGallery(React, h, SkillCategoryStrip) {
       },
       children:[
         h.jsxs("div", {className:"expert-card-top", children:[
-          h.jsx(ExpertAvatar, {expert}),
+          h.jsx(ExpertAvatar, {expert, size: 36}),
           h.jsx("button", {type:"button", ref:title, className:"expert-card-name", onClick:openDetails,
-            "aria-haspopup":"dialog", "aria-label":expert.name+"详情", children:expert.name})
+            "aria-haspopup":"dialog", "aria-label":expert.name+"详情", children:expert.name}),
+          h.jsxs("span", {className:"skill-card-category expert-card-count", children:[
+            h.jsx("svg", {className:"expert-count-icon", width:13, height:13, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:1.7, strokeLinecap:"round", strokeLinejoin:"round", "aria-hidden":true,
+              children:h.jsx("path", {d:"M10 3.5a2 2 0 1 1 4 0v1h3.5A1.5 1.5 0 0 1 19 6v3.5h-1a2 2 0 1 0 0 4h1V17a1.5 1.5 0 0 1-1.5 1.5H14v-1a2 2 0 1 0-4 0v1H6.5A1.5 1.5 0 0 1 5 17v-3.5h1a2 2 0 1 0 0-4H5V6a1.5 1.5 0 0 1 1.5-1.5H10Z"})}),
+            expert.skills.length+" 个技能"
+          ]})
         ]}),
         h.jsx("p", {className:"expert-card-intro", title:expert.intro, children:expert.pos}),
         h.jsxs("div", {className:"expert-card-meta", children:[
-          h.jsxs("span", {className:"skill-card-category expert-card-count", children:[h.jsx(SkillBolt,{}),expert.skills.length+"个技能"]}),
           h.jsx("span", {className:"expert-card-usage", children:expert.usage.toLocaleString("zh-CN")+" 次使用"}),
           h.jsxs("button", {type:"button", className:"expert-summon", "aria-label":"召唤专家："+expert.name,
             onClick:event => {
               setQuiet(event.detail > 0);
               onSummon(expert.id);
             }, children:[
-              h.jsx("img", {src:"./icons/sidebar/experts.svg", width:16, height:16, alt:""}),
+              h.jsxs("svg", {width:14, height:14, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:1.8, strokeLinecap:"round", strokeLinejoin:"round", "aria-hidden":true, children:[
+                h.jsx("path", {d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"}),
+                h.jsx("circle", {cx:9, cy:7, r:4}),
+                h.jsx("path", {d:"M19 8v6M16 11h6"})
+              ]}),
               "召唤专家"
             ]})
         ]})
@@ -143,14 +145,15 @@ export function createExpertGallery(React, h, SkillCategoryStrip) {
       visible.length
         ? h.jsx("section", {className:"expert-grid", "aria-label":"专家列表",
             children:visible.map(expert => h.jsx(ExpertCard, {expert,onDetails,onSummon}, expert.id))})
-        : h.jsxs("div", {className:"skill-search-empty expert-empty", children:[
-            h.jsx("p", {role:"status", children:term ? "没有找到匹配的专家" : "该分类下暂无专家"}),
-            h.jsx("button", {type:"button", onClick:() => {
-              clearSearch();
-              setCategory("全部");
-              strip.current.scrollLeft = 0;
-            }, children:"清空筛选"})
-          ]})
+        : h.jsxs("wb-empty", {pose:term?"seek":"sift",
+            heading:term?"当前分类没有匹配的专家":"该分类下暂无专家",
+            note:term&&matches.length?"全部分类中有 "+matches.length+" 位匹配的专家。":"",
+            children:[
+              h.jsx("button", {type:"button", "data-primary":"", onClick:() => {
+                setCategory("全部");strip.current.scrollLeft = 0;search.current.focus({preventScroll:true});
+              }, children:term?"查看全部分类":"清除筛选"}),
+              term&&h.jsx("button",{type:"button","data-link":"",onClick:clearSearch,children:"清除搜索"})
+            ]})
     ]});
   }
 

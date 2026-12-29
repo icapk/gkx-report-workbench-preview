@@ -120,12 +120,12 @@
   background: #f5f8fc;
   border-bottom: 1px solid #e4eaf2;
   color: #4d5f78;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 550;
 }
 .wm-settings tbody tr + tr td { border-top: 1px solid #e8edf4; }
 .wm-settings .wm-name { font-weight: 550; overflow-wrap: anywhere; }
-.wm-settings .wm-address { color: #52657d; font-size: 13px; overflow-wrap: anywhere; }
+.wm-settings .wm-address { color: #52657d; font-size: 14px; overflow-wrap: anywhere; }
 .wm-settings .wm-default {
   display: inline-block;
   margin-left: 7px;
@@ -134,7 +134,7 @@
   border-radius: 4px;
   background: #edf3ff;
   color: #235ec6;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 17px;
   font-weight: 500;
 }
@@ -152,7 +152,7 @@
 .wm-settings .wm-state::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .wm-settings .wm-state.wm-online { background: #eaf6ee; color: #26774b; }
 .wm-settings .wm-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
-.wm-settings .wm-action { padding: 2px 0; background: none; border: 0; color: #1859ce; font-size: 13px; white-space: nowrap; }
+.wm-settings .wm-action { padding: 2px 0; background: none; border: 0; color: #1859ce; font-size: 14px; white-space: nowrap; }
 .wm-settings .wm-action:hover { text-decoration: underline; }
 .wm-settings .wm-empty { padding: 34px 16px; text-align: center; color: var(--wm-muted); }
 .wm-settings .wm-result { margin: 12px 2px 0; color: #276742; }
@@ -178,7 +178,7 @@
 .wm-settings .wm-dialog form { margin: 0; }
 .wm-settings .wm-dialog h2 { padding: 19px 22px 14px; border-bottom: 1px solid #e8edf4; }
 .wm-settings .wm-fields { display: grid; gap: 14px; padding: 17px 22px 20px; }
-.wm-settings .wm-fields label { display: grid; gap: 6px; color: #344861; font-size: 13px; }
+.wm-settings .wm-fields label { display: grid; gap: 6px; color: #344861; font-size: 14px; }
 .wm-settings .wm-fields b { color: #bd4552; }
 .wm-settings .wm-fields small { margin-left: 4px; color: var(--wm-muted); font-size: 12px; }
 .wm-settings .wm-fields input {
@@ -194,5 +194,5 @@
 }
 .wm-settings .wm-fields input::placeholder { color: #8895a8; }
 .wm-settings .wm-fields input:focus-visible { border-color: #6998ff; outline: 2px solid #e5eeff; outline-offset: 0; }
-.wm-settings .wm-error { margin: 0; font-size: 13px; }
+.wm-settings .wm-error { margin: 0; font-size: 12px; }
 .wm-settings .wm-dialog footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 22px; border-top: 1px solid #e8edf4; }

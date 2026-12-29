@@ -88,7 +88,7 @@ body:has([data-docked-clarification=true]) .cf-controls-host .cf-demo-panel {
   display: block;
   margin-bottom: 4px;
   color: #4e5969;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -104,7 +104,7 @@ body:has([data-docked-clarification=true]) .cf-controls-host .cf-demo-panel {
 }
 
 .cf-history-host .cf-clarification-submitted {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 22px;
 }
 
@@ -325,7 +325,7 @@ body:has([data-docked-clarification=true]) .cf-controls-host .cf-demo-panel {
 
   .cf-dock-nav {
     gap: 0;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .cf-dock-nav button {
@@ -536,7 +536,7 @@ body:has([data-docked-clarification=true]) .cf-controls-host .cf-demo-panel {
   border-color: #8fb7f5;
 }
 
-@keyframes cf-card-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes cf-card-in{from{opacity:0}to{opacity:1}}
 .clarification-app.cf-history-host .cf-result-head {
   --cf-result-padding: 12px;
   position: relative;
@@ -566,7 +566,7 @@ body:has([data-docked-clarification=true]) .cf-controls-host .cf-demo-panel {
 .clarification-app.cf-history-host .cf-result-download svg{width:16px;height:16px}
 .clarification-app.cf-history-host .cf-result-download[data-done]{color:#00B42A}
 .clarification-app.cf-history-host .cf-result-download[data-done] svg{animation:cf-pop-in 200ms var(--cf-ease) both}
-@keyframes cf-pop-in{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+@keyframes cf-pop-in{from{opacity:0}to{opacity:1}}
 .clarification-app.cf-history-host .cf-result-progress{position:absolute;left:0;right:0;bottom:0;height:2px;opacity:1;transition:opacity 300ms var(--cf-ease) 300ms}
 .clarification-app.cf-history-host .cf-result-progress>span{display:block;width:0;height:100%;background:#165DFF;transition-property:width;transition-timing-function:cubic-bezier(.22,1,.36,1)}
 .clarification-app.cf-history-host .cf-result-card:not([data-generating]) .cf-result-progress{opacity:0}
@@ -580,7 +580,7 @@ body:has([data-docked-clarification=true]) .cf-controls-host .cf-demo-panel {
 .clarification-app.cf-history-host .cf-system-event::after{content:"";flex:1;height:1px;background:#E5E6EB}
 /* 新消息入场 */
 .clarification-app.cf-history-host .cf-msg{animation:cf-msg-in 180ms var(--cf-ease) both}
-@keyframes cf-msg-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes cf-msg-in{from{opacity:0}to{opacity:1}}
 @keyframes cf-fade-in{from{opacity:0}to{opacity:1}}
 
 /* ---------- 进入澄清的编排：光晕/背景先淡出 → 内容上移、输入框变形 ---------- */

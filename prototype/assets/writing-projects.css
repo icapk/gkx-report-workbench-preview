@@ -51,7 +51,7 @@
   border-radius: 6px;
   min-height: 28px;
   color: var(--color-secondary);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 20px;
   text-align: center;
   white-space: nowrap;
@@ -75,7 +75,7 @@
 .writing-project-lists .tree-folder-reports { margin-top: 2px; }
 .writing-project-lists .report-row {
   height: 32px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 20px;
 }
 .writing-project-lists .report-row-open {
@@ -136,7 +136,7 @@
   margin: 0 0 6px;
   padding-inline-start: 6px;
   color: #65758c;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 22px;
 }
@@ -156,7 +156,7 @@
 .writing-pinned h3 {
   padding: 4px;
   color: var(--color-secondary);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 20px;
 }

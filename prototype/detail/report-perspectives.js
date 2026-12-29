@@ -2,8 +2,9 @@
 (() => {
   'use strict';
   const modes = [
-    {id:'full', label:'全文编辑', download:'正文'},
-    {id:'brief', label:'决策简报', download:'简报'}
+    {id:'full', label:'全文', download:'正文'},
+    {id:'brief', label:'决策简报', download:'简报'},
+    {id:'research', label:'研究版', download:'研究版'}
   ];
   const viewFor = id => modes.find(view=>view.id===id);
   const node = (tag,cls,text)=>{
@@ -17,7 +18,13 @@
     return values.filter(value=>{const key=by(value);if(!key||seen.has(key))return false;seen.add(key);return true;});
   }
   const sentences=text=>(text.match(/[^。！？]+[。！？]?/g)||[]).map(s=>s.trim()).filter(Boolean);
-  const textOf=el=>el.textContent.trim();
+  // Citation badges are buttons inside the paragraph. Their numbers are not part of the sentence.
+  const textOf=el=>{
+    if(!el.querySelector('[data-source]'))return el.textContent.trim();
+    const copy=el.cloneNode(true);
+    copy.querySelectorAll('[data-source]').forEach(badge=>badge.remove());
+    return copy.textContent.trim();
+  };
   function collect(editor, report, entries, cycle) {
     const records=[],tables=[],meta={};
     let path=[];
@@ -50,11 +57,13 @@
       const match=records.find(rec=>{r.selectNodeContents(editor);r.setEndBefore(rec.el===editor?editor.firstChild:rec.el);const start=r.toString().length;return start<=m.a&&start+rec.el.textContent.length>=m.b;});
       return match?{...match,text:m.text}:null;
     }).filter(Boolean);
-    const judgments=unique([...author.filter(i=>i.text.length>=8),...bySection(/核心结论|主要发现|摘要|战略判断|研判|建议|结论/)]);
+    const keyPoints=records.filter(r=>r.el.classList?.contains('rw-key-point'));
+    const highlights=keyPoints.map(r=>({...r,text:window.ReportHighlights.excerpt(r.el,report)||r.text}));
+    const judgments=unique([...highlights,...author.filter(i=>i.text.length>=8),...bySection(/核心结论|主要发现|摘要|战略判断|研判|建议|结论/).filter(r=>!keyPoints.includes(r))]);
     const actions=unique([...bySection(/落地|行动|建议|措施|实施|后续/),...records.filter(r=>/建议|应先|先检查|可先|优先|下一步/.test(r.text))]);
     const methods=unique([...bySection(/方法|口径|证据|信号|现状|数据|分析方法/),...records.filter(r=>/对照|计时|指标|样本|方法/.test(r.text))]).filter(r=>!gaps.some(g=>g.el===r.el));
     const review=cycle.get();
-    return {title:editor.querySelector('h1')?.textContent.trim()||report.title,meta,judgments,actions,methods,gaps,tables,records,entries,review,
+    return {title:editor.querySelector('h1')?.textContent.trim()||report.title,meta,highlights,judgments,actions,methods,gaps,tables,records,entries,review,
       issues:review.issues.filter(i=>!i.resolved)};
   }
   function item(text,record){return {type:'text',text,record};}
@@ -65,11 +74,10 @@
     const scope=m.meta['研究范围'];
     const lead=m.judgments[0];
     const action=m.actions.find(r=>r.text!==lead?.text)||m.actions[0];
-    const method=m.methods.find(r=>r.text!==lead?.text&&r.text!==action?.text)||m.methods[0];
     const table=m.tables[0];
     const remaining=m.issues.map(x=>({type:'review',text:x.title,detail:x.needed||x.suggestion||'',section:x.location,version:m.review.version}));
     const sections=[];
-    const section=(kind,title,blocks,question)=>{if(blocks.length)sections.push({kind,title,blocks,question});};
+    const section=(kind,title,blocks,question)=>{if(mode==='brief' && !blocks.length) blocks=[item('正文暂未涉及，待补充。')];if(blocks.length)sections.push({kind,title,blocks,question});};
     if(mode==='brief'){
       const boundary=m.gaps.find(r=>/待验证|不足以|无法比较/.test(r.text))||m.gaps[0];
       const findings=take([...bySection(/核心发现|主要发现|研究发现|现状分析|发现/),...m.methods],3);
@@ -93,47 +101,27 @@
       section('background','背景与研究目的',background,'为什么要做这件事？');
       section('findings','核心发现',findings.length?findings:take(m.records,3),'研究发现了什么？');
       section('problems','重点问题与差距',problems.length?problems:remaining.slice(0,2),'当前主要问题是什么？');
-      if(compare.length||suggestions.length)section('compare','方案比较与决策建议',[...compare,...suggestions],'应该选择什么方案？');
-      section('action','实施路径与行动计划',steps.length?steps:[item('正文暂未包含明确的实施安排，补充后自动同步。')],'下一步怎么落地？');
-      if(risks.length)section('limits','风险与保障条件',risks,'落地有什么风险？');
+      section('compare','方案比较与决策建议',[...compare,...suggestions],'应该选择什么方案？');
+      section('action','实施路径与行动计划',steps.length?steps:[item('正文暂未包含明确的实施安排，可补充后重新生成。')],'下一步怎么落地？');
+      section('limits','风险与保障条件',risks,'落地有什么风险？');
       section('decision','需要领导决策的事项',decision,'需要领导协调或拍板什么？');
-    }
-    const slides=[];
-    const slide=(role,headline,rows,tableRows)=>{
-      const bullets=unique(rows.filter(r=>r?.text)).slice(0,3);
-      if(headline && (bullets.length||tableRows?.length))slides.push({role,headline,bullets,table:tableRows});
-    };
-    if(mode==='slides'){
-      const context=[goal,scope].filter(Boolean).map(r=>item(r.text,r));
-      slide('汇报议题',m.title,context.length?context:take(m.records,1));
-      if(lead){
-        const headline=sentences(lead.text)[0];
-        const sourceBody=m.records.find(r=>r.el===lead.el);
-        const support=sentences(sourceBody?.text||lead.text).filter(t=>t!==headline).map(t=>item(t,lead));
-        const second=m.judgments.find(r=>r.el!==lead.el && r.el!==action?.el);
-        if(second)support.push(item(second.text,second));
-        // A single supported conclusion is sufficient for an outline page.
-        slides.push({role:'关键判断',headline,bullets:unique(support).slice(0,3),origin:lead});
-      }
-      if(table?.rows.length>1)slide('比较依据',table.rows[0].filter(Boolean).join('与').replace('场景与','场景比较：'),method?[item(method.text,method)]:[],table.rows.slice(0,4).map(row=>row.slice(0,3)));
-      else if(method)slide('分析依据',method.trail.at(-1)||'分析依据',[item(method.text,method),...take(m.methods.filter(r=>r.el!==method.el),1)]);
-      if(action && action.el!==lead?.el) {
-        const actionPoints=sentences(action.text);
-        if(actionPoints.length>1)slide('实施建议',actionPoints[0],actionPoints.slice(1).map(t=>item(t,action)));
-        else slide('实施建议',action.trail.at(-1)||'下一步建议',[item(action.text,action)]);
-      }
-      if(remaining.length||m.gaps.length)slide('待决事项','需要补齐哪些依据',remaining.length?remaining:take(m.gaps,3));
-      for(const [i,s] of slides.entries())section('slide',s.headline,[{type:'slide',index:i+1,slide:s}]);
+    } else if(mode==='research'){
+      section('scope','研究问题与范围',[[goal,'研究问题'],[scope,'分析范围'],[m.meta['目标读者']||m.meta['目标受众'],'使用对象']]
+        .filter(([r])=>r).map(([r,label])=>({type:'field',label,text:r.text,record:r})));
+      section('method','分析口径与对照方法',take(m.methods,3));
+      section('data','原文图表',m.tables.map(t=>({type:'table',rows:t.rows,record:t})));
+      section('claims','判断与证据出处',unique(m.judgments.filter(r=>r.trail.some(t=>/结论|摘要|判断|建议/.test(t))).concat(m.judgments.slice(0,1))).slice(0,4).map(r=>({type:'claim',text:r.text,record:r,refs:r.refs||[]})));
+      section('limits','证据缺口与审查意见',[...take(m.gaps,2),...remaining]);
     }
     if(!sections.length)section('body','正文要点',take(m.records,3));
-    return {mode,label:viewFor(mode)?.label || (mode==='slides' ? 'PPT 演示' : mode),title:m.title,sections,slides,entries:m.entries,version:m.review.version};
+    return {mode,label:viewFor(mode).label,title:m.title,sections,entries:m.entries,version:m.review.version};
   }
   function renderProjection(doc,live,openSource) {
     const root=node('article','pv-article pv-'+doc.mode);root.append(node('h1','pv-title',doc.title));
     function origin(parent,record){
       if(!record)return;
       if(live){
-        const b=node('button','pv-origin','原文 · '+record.section);b.type='button';b.setAttribute('aria-label','预览原文：'+record.section);b.onclick=()=>openSource(record.el,b);parent.append(b);
+        const b=node('button','pv-origin','原文 · '+record.section);b.type='button';b.setAttribute('aria-label','预览原文：'+record.section);b.onclick=()=>openSource(record.el, b, record);parent.append(b);
       }else parent.append(node('small','pv-origin','原文 · '+record.section));
     }
     function grid(rows){
@@ -146,7 +134,7 @@
       const div=node('div','pv-block pv-'+b.type);parent.append(div);
       if(b.type==='review'){div.append(node('strong','',b.text));if(b.detail)div.append(node('p','',b.detail));div.append(node('small','pv-origin','审查稿 '+b.version+(b.section?' · '+b.section:'')));return;}
       if(b.type==='boundary'||b.type==='field')div.append(node('small','pv-field-label',b.type==='boundary'?'决策边界':b.label));
-      div.append(node('p','',b.text));if(b.type!=='field' && b.type!=='question' && !parent.classList.contains('pv-section-action'))origin(div,b.record);
+      div.append(node('p','',b.text));if(!parent.classList.contains('pv-section-action') && (doc.mode==='brief'||(b.type!=='field'&&b.type!=='question')))origin(div,b.record);
       if(b.type==='claim'){
         const refs=[...new Set(b.refs)].map(k=>doc.entries.find(e=>e?.id!=null&&String(e.id)===k)||doc.entries[Number(k)-1]).filter(Boolean);
         if(refs.length||doc.entries.length)div.append(node('small','pv-citation',refs.length?'引用材料 · '+refs.map(e=>typeof e==='string'?e:e.title||e.name).join('、'):'本段未标注具体引用'));
@@ -154,22 +142,11 @@
     }
     for(const section of doc.sections){
       const el=node('section','pv-section pv-section-'+section.kind);root.append(el);
-      if(section.kind==='slide'){
-        const {index,slide}=section.blocks[0];
-        el.append(node('div','pv-slide-meta',String(index).padStart(2,'0')+' / '+String(doc.slides.length).padStart(2,'0')+'　'+slide.role));
-        el.append(node('h2','',section.title));
-        const list=node('ul','pv-points');for(const b of slide.bullets){const li=node('li','',b.text);list.append(li);}el.append(list);
-        if(slide.table)el.append(grid(slide.table));
-        const sources=unique([slide.origin,...slide.bullets.map(b=>b.record)].filter(Boolean),r=>r.section);
-        for(const source of sources)origin(el,source);
-        if(slide.bullets.some(b=>b.type==='review'))el.append(node('small','pv-origin','审查稿 '+doc.version));
-      }else{
         el.append(node('h2','',section.title));
         if(section.question)el.append(node('p','pv-section-question',section.question));
         if(section.kind==='claims' && !doc.entries.length)el.append(node('p','pv-evidence-note','当前稿未附可回查的来源材料。'));
         for(const b of section.blocks)body(el,b);
         if(section.kind==='action')origin(el,section.blocks[0].record);
-      }
     }
     return root;
   }

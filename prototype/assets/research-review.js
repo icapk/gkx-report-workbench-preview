@@ -1,4 +1,4 @@
-import {listOfficialCollections, listOfficialCollectionsWithUploads, listPersonalCollections} from "./knowledge-library.js?v=37e9312b4999";
+import {listOfficialCollections, listOfficialCollectionsWithUploads, listPersonalCollections} from "./knowledge-library.js?v=ab10122d9734";
 import {canUseKnowledgeFile, knowledgeAvailability, knowledgeFileKey, originalKnowledgeFileId, readMatchingScope} from "./knowledge-scope.js?v=a0b0a5076cda";
 
 export const focusDomainOptions = [
@@ -169,7 +169,8 @@ export function createResearchReview(React) {
         h("section", {key:index, id:baseId + "-section-" + index, tabIndex:-1, className:"research-review-copy"}, text.trim())))
     );
     const evidence = h("div", {className:"kb-stack"},
-      h("p", {className:"lib-muted"}, "暂无可核验引用。"),
+      h("wb-empty",{pose:"listen",size:libraries.length||files.length?"inline":"compact",
+        heading:"暂无可核验引用",note:files.length?"":"本次任务未添加文件。"}),
       domains.length > 0 && h("p", null, "专注领域", " · ", domains.join("、")),
       research.autoScopes && h("p", null, "补充匹配", " · ",
         [research.autoScopes.official && "官方知识库", research.autoScopes.personal && "个人知识库"].filter(Boolean).join("、") || "仅使用已加入资料"),
@@ -181,7 +182,7 @@ export function createResearchReview(React) {
             h("summary", null, item.name),
             item.text ? h("p", {className:"research-review-copy"}, item.text)
               : h("p", {className:"lib-muted"}, "暂无可预览的正文。"))))
-        : h("p", {className:"lib-muted"}, "本次任务未添加文件。")
+        : null
     );
 
     return h(React.Fragment, null,
