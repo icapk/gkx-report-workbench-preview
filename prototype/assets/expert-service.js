@@ -54,7 +54,7 @@ export function judge({expertId,query="",answer="",force=false,skills=[],templat
     high:invoke ? "已按你的选择使用"+name+"，仅在适用范围内参与。"
       : "需求是"+description+"，与"+name+"的能力高度相关。将按专家流程执行：先问清需求，再盘点数据，大纲给你确认后逐章写作。",
     partial:tasks.join("和")+"由专家负责；"+(outside==="政策解读" && text.includes("影响")?"政策影响评估":outside)+"不在专家范围内，按通用流程处理。",
-    unrelated:"需求是"+(other==="会议纪要"?"整理会议纪要":outside)+"，和"+expert.group+"关系不大，已按通用流程处理。如果确实需要专家参与，可以继续使用。",
+    unrelated:"需求是"+(other==="会议纪要"?"整理会议纪要":outside)+"，和"+expert.group+"关系不大，已按通用流程处理。",
     unclear:"还不能确定要研究的"+(expertId==="industry"?"产业":"对象")+"和范围。回答下方的问题后，会重新判断。"
   })[relevance];
   return {relevance,invoke_expert:high||partial,applicable_tasks:partial?tasks:high?[description]:[],

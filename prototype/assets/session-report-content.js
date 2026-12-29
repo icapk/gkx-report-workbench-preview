@@ -265,6 +265,27 @@
     return seen.size === 4;
   }
 
+  function groupSupplements(messages, outline) {
+    const general = [], byChapter = new Map();
+    const prefix = '在「', suffix = '」中，';
+    for (const raw of list(messages)) {
+      const message = text(raw);
+      if (!message) continue;
+      const matches = message.startsWith(prefix)
+        ? outline.filter(section => message.startsWith(prefix + section.title + suffix)) : [];
+      if (matches.length !== 1) {
+        general.push(message);
+        continue;
+      }
+      const title = matches[0].title;
+      const preference = text(message.slice(prefix.length + title.length + suffix.length));
+      if (!preference) continue;
+      if (!byChapter.has(title)) byChapter.set(title, new Set());
+      byChapter.get(title).add(preference);
+    }
+    return {general, byChapter};
+  }
+
   window.buildSessionReportContent = function buildSessionReportContent(context = {}) {
     const report = context.report || context;
     const draft = context.draft || report.draft || {};
@@ -301,7 +322,7 @@
     const logisticsTopic = task.topic === '深圳低空物流示范场景研究';
     const compareLogistics = logisticsTopic && task.goal.includes('医疗急送') && task.goal.includes('园区配送');
     const seed = !logisticsTopic || compareLogistics ? exampleNotes[task.topic] : null;
-    const metadata = [text(context.project) || text(draft.project) || text(launch.project), type].filter(Boolean).map(escape).join(' · ');
+    const metadata = [text(context.project) || text(draft.project) || text(launch.project), type, '本地草稿'].filter(Boolean).map(escape).join(' · ');
     const lead = seed?.[3] || seed?.[0] || (fieldSentence('研究主题', task.topic) + (fieldSentence('研究目标', task.goal) || '当前首先需要明确观察对象、比较条件和判断依据。'));
     const hasSummary = chapters.some(section => /^(?:摘要|执行摘要|内容摘要)$/.test(section.title));
     const html = [heading(1,title,definition.outlineSettings?.titleConfig), '<blockquote><p>' + metadata + '</p></blockquote>'];
@@ -309,6 +330,8 @@
     if (seed && task.goal) html.push(paragraph(fieldSentence('研究目标', task.goal)));
     if (task.scope) html.push(paragraph(fieldSentence('研究范围', task.scope)));
     if (task.reader) html.push(paragraph(fieldSentence('目标读者', task.reader)));
+    const supplements = groupSupplements(definition.supplements, definition.outlineConfirmed ? confirmedOutline || [] : []);
+    if (supplements.general.length) html.push(paragraph('写作补充要求：' + supplements.general.join('\n')));
     if (prompt && prompt !== task.topic && !promptAlreadyShown(prompt, task)) html.push(paragraph('本次委托：' + prompt));
     const unresolved = [...fields.values()].map(f => text(f.unresolved)).filter(Boolean);
     if (unresolved.length) html.push(paragraph('仍需明确：' + unresolved.join('；') + '。'));
@@ -320,6 +343,8 @@
       const commentary = isSummary ? lead : sectionText(section.title, task, seed);
       const body = section.body || commentary;
       html.push(styledBody(paragraph(!hasSummary && body === lead ? '本节围绕“' + task.topic + '”界定观察对象。应先明确比较单位和样本范围，再展开后续分析。' : body), section.config));
+      const preferences = supplements.byChapter.get(section.title);
+      if (preferences) html.push(styledBody(paragraph('本节分析重点：' + [...preferences].join('\n')), section.config));
       if (isSummary) html.push(materialObservation(files));
       section.children.forEach((child, index) => {
         const options = section.childDetails?.[index];

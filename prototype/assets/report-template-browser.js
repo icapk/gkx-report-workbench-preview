@@ -1,10 +1,10 @@
 import {cardInteractions,createTemplateUI} from './report-template-ui.js?v=1229f3ebe44e';
 import {skillNodes} from './report-template-data.js?v=dfea1727ba97';
-import {createPreviewParts} from './report-template-preview.js?v=a2cac036b0df';
+import {createPreviewParts} from './report-template-preview.js?v=25d656f6d3ab';
 import {TEMPLATE_CATEGORIES, WORD_ENDING} from './report-template-data.js?v=dfea1727ba97';
 import {favoriteTemplates, sortPanelMine} from './report-template-state.js?v=a5e2ca6f135b';
 
-const stages = ['上传中','解析文档结构','生成大纲','配置 Skill','生成提示词'];
+const stages = ['上传中','解析文档结构','生成大纲','配置技能','生成提示词'];
 const numbers = '零一二三四五六七八九';
 function ordinal(n) {
   if (n<10) return numbers[n];
@@ -128,9 +128,7 @@ export function createTemplateBrowser(React) {
     }
     return h('div',{className:'rt-carousel','data-left':edges.left,'data-right':edges.right},
       h('div',{className:'rt-thumbnail-list',ref:track},visibleItems.length ? visibleItems.map(card) :
-        h('div',{className:'rt-mine-empty'},h('span',{'aria-hidden':true},h('i',{className:'rt-file'})),
-          h('div',null,h('b',null,'还没有自己的模板'),'往期报告、标准范文可在 ',
-            h('button',{type:'button',onClick:model.openLibrary},'模板库'),' 上传，生成后会出现在这里'))),
+        h('wb-empty',{pose:'listen',size:'inline',heading:'还没有自己的模板'},h('button',{type:'button',onClick:model.openLibrary},'去模板库上传'))),
       ['left','right'].map(dir=>edges[dir]&&h('button',{key:dir,type:'button',className:'rt-page-arrow','data-dir':dir,
         'aria-label':dir==='left'?'向左':'向右',onClick:()=>page(dir==='left'?-1:1)},h(Icon,{type:'next'}))));
   }
@@ -161,7 +159,7 @@ export function createTemplateBrowser(React) {
     let excerpt = prompt.endsWith(WORD_ENDING) ? prompt.slice(0,-WORD_ENDING.length) : prompt;
     if (review) {
       const nodes=skillNodes(outline);
-      excerpt='解析完成：'+outline.chapters.length+' 个章节｜'+nodes.filter(n=>n.skill).length+' 个 Skill，确认后即可使用';
+      excerpt='解析完成：'+outline.chapters.length+' 个章节｜'+nodes.filter(n=>n.skill).length+' 个技能，确认后即可使用';
     } else if (status==='processing') excerpt=phase(item)+' '+(item.pct || 0)+'%';
     else if (status==='failed') excerpt='未能识别文档结构';
     const use = event=>selected?onCancel():onApply(item,event.currentTarget.closest('.rt-row').querySelector('.rt-outline'));
@@ -235,12 +233,17 @@ export function createTemplateBrowser(React) {
       section('off','官方模板',official.length,h(React.Fragment,null,
         h('div',{className:'rt-categories','aria-label':'官方模板分类'},['全部',...TEMPLATE_CATEGORIES].map(name=>
           h('button',{type:'button',key:name,'aria-pressed':category===name,onClick:()=>{setCategory(name);setShowAll(false);setExpanded(null);}},name))),
-        rows('off',showAll?filtered:filtered.slice(0,5)),filtered.length>5&&h('button',{type:'button',className:'rt-show-more','aria-expanded':showAll,
+        filtered.length?rows('off',showAll?filtered:filtered.slice(0,5)):
+          h('wb-empty',{pose:'sift',size:'rail',heading:'该分类暂无模板'},
+            h('button',{type:'button',onClick:()=>setCategory('全部')},'清除筛选')),filtered.length>5&&h('button',{type:'button',className:'rt-show-more','aria-expanded':showAll,
           onClick:()=>setShowAll(!showAll)},showAll?'收起':'展开其余 '+(filtered.length-5)+' 个',h(Icon,{type:'down'}))))];
     return h('div',{ref:host},h('div',{className:'rt-search-bar'},h('div',{className:'lib-field rt-search'},h(Icon,{type:'search'}),
       h('input',{ref:searchRef,type:'search',placeholder:'搜索模板名称','aria-label':'搜索模板',value:query,onKeyDown:keydown,onChange:e=>change(e.target.value)}),
       query&&h('button',{type:'button',className:'rt-clear-search','aria-label':'清空搜索',onClick:()=>{change('');searchRef.current.focus();}},h(Icon,{type:'clear'})))),
-      groups.length?groups:h('div',{className:'rt-no-matches'},h(Icon,{type:'search'}),h('strong',null,'没有找到“'+query.trim()+'”相关的模板'),
-        h('span',null,'换个关键词')));
+      model.loadError&&h('wb-empty',{pose:'cut',size:model.loaded?'inline':'compact',heading:model.loaded?'刷新失败，已保留上次结果':'模板列表加载失败'},
+        h('button',{type:'button',onClick:model.retry},'重新加载')),
+      !model.loaded?!model.loadError&&h('wb-skeleton',{layout:'rows',role:'status','aria-label':'正在加载模板'}):
+        groups.length?groups:h('wb-empty',{pose:'seek',size:'compact',heading:'没有找到与「'+query.trim()+'」相关的模板'},
+          h('button',{type:'button',onClick:()=>{change('');searchRef.current.focus();}},'清除搜索')));
   };
 }

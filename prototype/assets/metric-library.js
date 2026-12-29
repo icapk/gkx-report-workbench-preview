@@ -454,6 +454,16 @@ export function createMetricLibrary(React) {
     const [pageSize, setPageSize] = useState(10);
     const [selected, setSelected] = useState(null);
     const search = useRef(null);
+    const table = useRef(null);
+    function changePage(next) {
+      if (next === page) return;
+      setPage(next);
+      requestAnimationFrame(()=>{
+        const first=table.current?.querySelector('tbody .metric-detail-action');
+        first?.focus({preventScroll:true});
+        table.current?.scrollIntoView({block:'start'});
+      });
+    }
     const results = metrics.filter(metric => metric.name.toLocaleLowerCase().includes(query));
     const pageCount = Math.max(1, Math.ceil(results.length / pageSize));
     const start = (page - 1) * pageSize;
@@ -474,13 +484,19 @@ export function createMetricLibrary(React) {
     return h('section', {className: 'lib-panel metric-library', 'aria-label': '指标库'},
       h('div', {className: 'lib-toolbar metric-toolbar'},
         h('form', {className: 'metric-search-actions', role: 'search', 'aria-label': '指标查询', onSubmit: submit},
-          h('input', {ref: search, className: 'lib-field', type: 'search', value: draft, placeholder: '搜索指标名称',
-            'aria-label': '搜索指标名称', onChange: event => setDraft(event.target.value)}),
-          h('button', {type: 'submit', className: 'lib-btn lib-primary'}, '查询'),
-          h('button', {type: 'button', className: 'lib-btn', onClick: reset}, '重置')),
+          h('div', {className: 'metric-search-field'},
+            h('svg', {width: 16, height: 16, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', 'aria-hidden': true},
+              h('circle', {cx: 8.5, cy: 8.5, r: 6}), h('path', {d: 'm13 13 4.5 4.5'})),
+            h('input', {ref: search, className: 'lib-field', type: 'search', value: draft, placeholder: '搜索指标名称',
+              'aria-label': '搜索指标名称', onChange: event => {
+                const value = event.target.value;
+                setDraft(value);
+                setQuery(value.trim().toLocaleLowerCase());
+                setPage(1);
+              }}))),
         h('span', {className: 'lib-muted', role: 'status'}, '共 ' + results.length + ' 条指标')),
       h('div', {className: 'metric-table-wrap'},
-        h('table', {className: 'metric-table', 'aria-label': '指标列表'},
+        h('table', {ref: table, className: 'metric-table', 'aria-label': '指标列表，第 '+page+' 页'},
           h('thead', null, h('tr', null,
             h('th', {scope: 'col'}, '指标名称'), h('th', {scope: 'col', className: 'metric-topic'}, '相关'),
             h('th', {scope: 'col', className: 'metric-definition'}, '主要计算什么'), h('th', {scope: 'col', className: 'metric-source'}, '来源系统'),
@@ -494,17 +510,18 @@ export function createMetricLibrary(React) {
                 type: 'button', className: 'metric-detail-action', onClick: () => setSelected(metric),
                 'aria-label': '查看指标详情：' + metric.name
               }, '详情')))) :
-            h('tr', null, h('td', {colSpan: 5, className: 'lib-empty'}, '未找到匹配的指标'))))),
+            h('tr', null, h('td', {colSpan: 5}, h('wb-empty', {pose:'seek', heading:'没有找到与「'+draft.trim()+'」相关的指标',
+              note:'请试试指标名称中的其他关键词。'}, h('button', {type:'button', onClick:reset}, '清除搜索'))))))),
       results.length > 0 && h('nav', {className: 'kb-pages metric-pages', 'aria-label': '指标分页'},
         h('select', {className: 'lib-field', 'aria-label': '每页条数', value: pageSize,
           onChange: event => { setPageSize(Number(event.target.value)); setPage(1); }},
           [10, 20, 50].map(size => h('option', {key: size, value: size}, size + ' 条/页'))),
-        h('button', {type: 'button', className: 'lib-btn', disabled: page === 1, onClick: () => setPage(page - 1)}, '上一页'),
+        h('button', {type: 'button', className: 'lib-btn', disabled: page === 1, onClick: () => changePage(page - 1)}, '上一页'),
         Array.from({length: pageCount}, (_, index) => index + 1).map(number => h('button', {
           key: number, type: 'button', className: 'lib-btn metric-page-number', 'aria-label': '第 ' + number + ' 页',
-          'aria-current': page === number ? 'page' : undefined, onClick: () => setPage(number)
+          'aria-current': page === number ? 'page' : undefined, onClick: () => changePage(number)
         }, number)),
-        h('button', {type: 'button', className: 'lib-btn', disabled: page === pageCount, onClick: () => setPage(page + 1)}, '下一页')),
+        h('button', {type: 'button', className: 'lib-btn', disabled: page === pageCount, onClick: () => changePage(page + 1)}, '下一页')),
       selected && h(MetricDetail, {metric: selected, dismiss: () => setSelected(null)}));
   };
 }

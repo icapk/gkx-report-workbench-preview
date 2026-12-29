@@ -106,7 +106,7 @@
   padding: 0 10px 0 30px;
   border: 1px solid #e5e6eb;
   border-radius: 7px;
-  background: #f7f8fa;
+  background: #fff;
   color: #1d2129;
   font: inherit;
   font-size: 14px;
@@ -127,10 +127,3 @@
   .composer-add-trigger { width: 36px; height: 36px; }
   .composer-add-row { min-height: 44px; }
 }
-
-/* 与 T1 一致：加号按钮样式覆盖 report-composer-layout.css 中的原型稿样式 */
-.composer-pick-tools .composer-add-trigger { display: inline-flex; align-items: center; justify-content: center; min-width: var(--tool-size); min-height: var(--tool-size); padding: 0; border: 1px solid #e5e6eb; border-radius: 8px; background: #f7f8fa; color: #4e5969; cursor: pointer; }
-.composer-pick-tools .composer-add-trigger svg { width: 17px; height: 17px; }
-.composer-pick-tools .composer-add-trigger:hover { border-color: #d0d5dd; background: #f2f3f5; color: #1d2129; }
-.composer-pick-tools .composer-add-trigger:is([aria-expanded="true"], [data-state="open"]) { border-color: #c9cdd4; background: #e8eaed; color: #1d2129; }
-.composer-pick-tools .composer-add-trigger:focus-visible { outline: 2px solid rgb(29 33 41 / 22%); outline-offset: 2px; }

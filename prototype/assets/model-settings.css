@@ -32,10 +32,10 @@
   border-radius: 4px;
   color: #285dc5;
   background: #edf3ff;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 16px;
   white-space: nowrap;
 }
-.workbench-model-empty { padding: 8px; font-size: 13px; color: #65758b; }
+.workbench-model-empty { padding: 8px; font-size: 12px; color: #65758b; }
 #model-management-view { min-width: 0; min-height: 0; height: 100%; }
 .workbench-model-option-name { min-width: 0; overflow-wrap: anywhere; }
