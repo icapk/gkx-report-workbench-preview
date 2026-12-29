@@ -1,0 +1,37 @@
+/* 审阅界面的反馈（2026-12-27，脚本在 review-motion.js）：只在原地淡入淡出，不移动。
+   黄是正在看的，绿是改好的，橙是观点。系统设了减少动态效果时，直接给结果。 */
+.review-ink.rm-changed span { background: var(--rw-success-soft); box-shadow: 0 0 0 1px var(--rw-success-soft), 0 2px 0 #1fa463; }
+.au-panel { position: relative; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 定位到的原句、改好的字：淡出来，留到收起卡片或继续编辑 */
+  .review-ink { animation: rm-in .18s ease-out; }
+  @keyframes rm-in { from { opacity: 0; } }
+
+  /* 悬停、按下 */
+  .review-row { transition: background-color .12s; }
+  :is(.review-toggle svg, .rw-dropdown-trigger .rw-caret) { transition: transform .12s ease-out, rotate .12s ease-out; }
+  .rw-dropdown-trigger[aria-expanded="true"] .rw-caret { rotate: 180deg; }
+  :is(.au-panel, .au-modal) button { transition: background-color .12s, border-color .12s, color .12s; }
+  .ins-header .rw-panel-btn { transition: background-color .15s, box-shadow .15s, color .15s; }
+
+  /* 菜单、弹窗、选中文字的工具条、改写卡片、撤销条 */
+  .rw-menu { transition: opacity .12s ease-out, display .12s allow-discrete; }
+  .rw-menu[hidden] { opacity: 0; transition-duration: .08s; pointer-events: none; }
+  @starting-style { .rw-menu:not([hidden]) { opacity: 0; } }
+  dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview),
+  dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview)::backdrop {
+    opacity: 0; transition: opacity .1s ease-out, overlay .1s allow-discrete, display .1s allow-discrete;
+  }
+  dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview)[open],
+  dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview)[open]::backdrop { opacity: 1; transition-duration: .16s; }
+  @starting-style {
+    dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview)[open],
+    dialog:is(.au-modal, .ra-dialog, .mat-dialog, .rw-version-preview)[open]::backdrop { opacity: 0; }
+  }
+  :is(.rw-edit-bar, .rw-rewrite-card, .rw-proposal, .rw-type-menu, .rw-undo-toast, #rw-kp-return:not([hidden])) { animation: rm-in .14s ease-out; }
+
+  /* 网页画好再淡进来，不先闪一下白 */
+  .mat-web { opacity: 0; transition: opacity .16s ease-out; }
+  .mat-web.is-ready { opacity: 1; }
+}
