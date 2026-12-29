@@ -191,7 +191,7 @@
     function batchPreview(items,commit){
       show('批量采纳',note('勾选要采纳的改写，一次写入正文。')+
         items.map((item,i)=>'<section class="au-change">'+
-          '<label><input data-pick="'+i+'" type="checkbox" checked>'+'<b>'+esc(item.title)+'</b><small>'+esc(item.type)+' · '+esc(item.chapter)+'</small></label>'+
+          '<label><input data-pick="'+i+'" type="checkbox" checked>'+'<b>'+esc(item.type)+'</b><small>'+esc(item.chapter)+'</small></label>'+
           '<h4>原文</h4><blockquote>'+esc(item.before)+'</blockquote>'+
           '<h4>推荐改写</h4><p class="au-replacement">'+esc(item.after)+'</p></section>').join(''),
         cancel+confirm('批量采纳'),()=>{
