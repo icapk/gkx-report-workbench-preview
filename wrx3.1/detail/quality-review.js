@@ -180,7 +180,7 @@
               jump.className='qa-issue-link';
               jump.type='button';
               jump.title='定位原文';
-              jump.textContent=item.title+(item.location?' · '+item.location:'');
+              jump.textContent=(item.type||item.title)+(item.location?' · '+item.location:'');
               jump.addEventListener('click',()=>locate(task,item.id));
               point.append(jump);
               list.append(point);

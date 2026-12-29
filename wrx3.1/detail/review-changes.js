@@ -18,9 +18,9 @@
   }
   function row(entry,i,mixed){
     const {item:x,kind}=entry;
-    return btn('change:'+i,'<span class="change-lines"><span class="change-title"><strong>'+esc(x.title)+'</strong>'+stamp(x,true)+'</span>'+
+    return btn('change:'+i,'<span class="change-lines"><span class="change-title"><strong>'+esc(x.type)+'</strong>'+stamp(x,true)+'</span>'+
       '<span class="change-context">'+(mixed?'<span class="change-type">'+types[kind]+'</span>':'')+
-      '<span class="change-chapter">'+esc(x.chapter)+'</span><small>'+status(x)+'</small></span></span>','change-row','data-review-kind="'+kind+'"');
+      '<span class="change-chapter">'+esc([x.chapter,x.before].filter(Boolean).join(' · '))+'</span><small>'+status(x)+'</small></span></span>','change-row','data-review-kind="'+kind+'"');
   }
   function detail(entry){
     const {item:x,kind,moved}=entry;
@@ -28,7 +28,7 @@
     const actions=(applied&&!moved?btn('jump','定位正文'+ui.ArrowUpRight,'change-jump'):moved?'<small>'+blocked+'</small>':'<span></span>')+
       (x.undone?'':btn('reverse',ui.Undo2+(x.action==='ignored'?'恢复处理':'撤回'),'au-outline',moved?'disabled':''));
     return '<div class="change-content" data-review-kind="'+kind+'">'+
-      '<div class="au-line"><h3>'+esc(x.title)+'</h3><span class="change-status'+(x.undone?' reverted':'')+'">'+status(x)+'</span></div>'+
+      '<div class="au-line"><h3>'+esc(x.type)+'</h3><span class="change-status'+(x.undone?' reverted':'')+'">'+status(x)+'</span></div>'+
       '<div class="change-meta"><span class="change-type">'+types[kind]+'</span><span>'+
         [window.reportActions.versionTitle(x.version),x.single?'单条审查':''].filter(Boolean).map(esc).join(' · ')+'</span>'+stamp(x)+'</div>'+
       '<div class="change-place"><span>'+esc(x.chapter)+'</span>'+(x.updatedAt?'<small>'+when(x.updatedAt)+' 撤回</small>':'')+'</div>'+
@@ -72,7 +72,7 @@
       const visible=[...entries.keys()].filter(i=>{
         const entry=entries[i],x=entry.item;
         return (kind==='all'||entry.kind===kind)&&(filter==='all'||(filter==='undone')===!!x.undone)&&
-          (!query||[x.title,x.chapter,x.type,x.before,x.applied].some(text=>text?.toLowerCase().includes(query)));
+          (!query||[x.chapter,x.type,x.before,x.applied].some(text=>text?.toLowerCase().includes(query)));
       });
       main.hidden=!visible.length;empty.hidden=!!visible.length;
       if(!visible.length){

@@ -20,8 +20,7 @@
     const text=String(Math.abs(n));
     return '<span class="au-delta'+(n<0?' down':'')+'" title="较本轮初始得分">'+(n>0?'+':'−')+(text.includes('.')?text:text+'.0')+'</span>';
   };
-  const levels={高:'high',中:'mid',低:'low'};
-  const levelText={high:'高',mid:'中',low:'低',none:'无'};     // 两种审查的卡片和评分卡共用
+  const levelText={high:'高',mid:'中',low:'低',none:'无'};     // 对抗审查的卡片和评分卡共用
   const changedText='原文已变更，请重新审查';
   const view=()=>({tab:'pending',type:'',open:null});
 
@@ -43,9 +42,8 @@
         '<div class="au-part-info">'+info+'</div></div>';
     }
     function scoreCard(){
-      const s=data.scores(),open=items('q').filter(x=>x.state==='pending');
-      const fixes=open.filter(x=>x.after).length;
-      const quality=db.q?'<span>待修正 <b>'+fixes+'</b></span><span>待核验 <b>'+(open.length-fixes)+'</b></span>':'<span>未完成审查</span>';
+      const s=data.scores(),open=items('q').filter(x=>x.state==='pending').length;
+      const quality=db.q?'<span>待修改 <b>'+open+'</b></span>':'<span>未完成审查</span>';
       const debate=db.d?.full?risks(db.d.items).map(([name,level])=>
         '<span>'+name+' '+badge(levelText[level],level)+'</span>').join(''):'<span>未做全文审查</span>';
       return '<section class="au-scorecard" aria-label="评分"><div class="au-total-score"><span>综合评分</span>'+
@@ -74,13 +72,15 @@
       return textLink('ignore:'+id,'忽略')+btn('handled:'+id,'已处理','au-outline')+
         btn('adopt:'+id,'采纳改写','au-outline',!x.after||data.moved(x)?'disabled':'');
     }
+    // 标题就是问题类型；同类型的卡片靠第二行的章节和原文区分，展开后原文在下方，不重复。
     function card(k,x){
       const open=views[k].open===x.id;
-      const level=k==='q'?levels[x.level]:x.risk, mark=badge(levelText[level],level);
+      // 对抗审查一直标风险等级；质量审查只标「待修改」，处理后消失
+      const mark=k==='d'?badge(levelText[x.risk],x.risk):x.state==='pending'?badge('待修改'):'';
       const flags=(data.moved(x)?tag('原文已变更'):'')+(x.single?tag('单条审查'):'')+
         (x.state==='applied'?tag('已采纳'):x.state==='handled'?tag('已处理'):x.state==='ignored'?tag('已忽略'):'');
-      const head='<div class="review-row">'+btn('expand:'+x.id,'<span class="review-copy"><strong>'+esc(x.title)+'</strong>'+
-        '<span class="review-caption">'+flags+'<span>'+esc([x.type,x.chapter].filter(Boolean).join(' · '))+'</span></span></span>'+
+      const head='<div class="review-row">'+btn('expand:'+x.id,'<span class="review-copy"><strong>'+esc(x.type)+'</strong>'+
+        '<span class="review-caption">'+flags+'<span>'+esc([x.chapter,open?'':x.before].filter(Boolean).join(' · '))+'</span></span></span>'+
         mark+'<span class="review-toggle" aria-hidden="true">'+icon('down',16)+'</span>','review-jump au-card-head','aria-expanded="'+open+'"')+'</div>';
       if(!open)return '<article class="review-entry au-compact" data-key="'+x.id+'">'+head+'</article>';
       const applied=x.state==='applied';

@@ -38,7 +38,25 @@
       '良率按直通率计算，经额外筛选才合格的产品单独列示。若良率改善依赖额外筛选，或可靠性问题反复出现，应暂停扩大批量，先复核异常原因及整改效果。'],
     ['2026 年 8 月，央视网报道了国内首例公开的硫化物全固态电池装车运行。','S3','低','缺少可回查的测试记录',
       '来源是公开报道摘录，没有给出车型、测试条件和原始记录，无法回查。','',
-      '补充企业披露的测试报告，或第三方检测记录。']
+      '补充企业披露的测试报告，或第三方检测记录。'],
+    ['准固态样品与全固态样品的测试条件不同，应分别列出。','S1','低','同一类电池的名称前后不统一',
+      '前文把这类电池称为“半固态”，这里写成“准固态”，容易被看成另一类产品。应统一名称。',
+      '半固态样品与全固态样品的测试条件不同，应分别列出。'],
+    ['示例样本共 20 家企业，其中材料企业 8 家、电芯企业 7 家、设备企业 6 家。','S2','高','分项合计与总数不符',
+      '三类企业合计 21 家，与总数 20 家不符。可能是总数有误，也可能有企业被重复计入。','',
+      '核对企业名单，确认总数和各类企业的数量。'],
+    ['示例样本的专利申请由 400 件增至 500 件，增长 20%。','S2','中','增长率计算有误',
+      '按 400 件增至 500 件计算，增长率应为 25%。',
+      '示例样本的专利申请由 400 件增至 500 件，增长 25%。'],
+    ['示例产线本批交付 2 MWh，上一批交付 1500 kWh。','S2','低','同一指标的单位不统一',
+      '两批交付量分别使用 MWh 和 kWh，不便于直接比较。应统一单位。',
+      '示例产线本批交付 2 MWh，上一批交付 1.5 MWh。'],
+    ['该电池已通过全工况耐久验证。','S3','高','引用内容与正文说法不符',
+      '所引报道只介绍了装车运行，并写明没有提供全工况耐久复验记录，不能支持“已通过”的说法。',
+      '该电池已完成装车运行，公开报道未提供全工况耐久复验记录。'],
+    ['据行业机构统计，全固态电池的平均单位成本已连续三年下降。','S3','中','外部数据没有标注来源',
+      '这句话引用了行业统计，但没有写明机构名称、统计年份，也没有加引用，无法回查。','',
+      '补充统计机构、报告名称和发布时间，并在句末加上引用。']
   ];
 
   /* 审查一份正文。rows：[{p,chapter,text}]，引用按钮等不可改的内容由调用方换成等长的换行。
@@ -59,6 +77,7 @@
 
     if(rows.some(row=>row.text.includes('固态电池'))) for(const [before,rule,level,name,reason,after,needed,anchor] of battery) {
       const row=rows.find(r=>r.text.includes(anchor||before));
+      if(row && after && row.text.includes(after))continue;     // 改写稿里可能包含原句，已经改好的不再报
       if(row && (!anchor || first && !row.text.includes(before)))add(row,before,rule,level,name,reason,after,needed);
     }
     if(rows.some(row=>row.text.includes('医疗急送')&&row.text.includes('园区配送'))) {
@@ -166,7 +185,7 @@
           s.phase='skipped';
         } else {
           found||=inspect(rowsOf(doc.content),{title:report.title,rules:saved.rules||[],first:true}).map((x,i)=>({...x,
-            id:'ISS-0'+(i+1),resolved:false,location:x.chapter,locations:[x.chapter],quote:x.before,
+            id:'ISS-'+String(i+1).padStart(2,'0'),resolved:false,location:x.chapter,locations:[x.chapter],quote:x.before,
             suggestion:x.after||x.needed,evidence:x.reason,summary:x.title,impact:''}));
           s.phase='done';s.issues=found;s.score=score(found);
         }

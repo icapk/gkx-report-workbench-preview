@@ -39,7 +39,7 @@
         if (text.length >= 20) rows.push({ el, text, heading, chapter });
       }
     }
-    const limit = Math.max(3, Math.min(8, Math.round(rows.length * 0.1)));
+    const limit = Math.max(3, Math.min(8, Math.round(rows.length * 0.15)));
     const conclusions = rows.filter(row => /结论|建议|总结|结语|下一步|提请|决策/.test(row.chapter.split(/[（(]/)[0]));
     // 有结论章节就只从该章节选。没有时才从全文选，每个小节最多两段。
     const candidates = conclusions.length ? conclusions : rows;
