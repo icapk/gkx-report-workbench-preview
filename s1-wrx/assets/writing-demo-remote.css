@@ -1,0 +1,70 @@
+.writing-demo-remote {
+  position:fixed;
+  z-index:2400;
+  width:128px;
+  height:40px;
+  color:#f8f4ff;
+  font:13px/1.45 system-ui,sans-serif;
+  color-scheme:dark;
+}
+.writing-demo-remote button,
+.writing-demo-remote select { font:inherit; }
+.writing-demo-remote-launcher {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  width:100%;
+  height:100%;
+  padding:0 10px;
+  border:1px solid #5a4471;
+  border-radius:999px;
+  background:#2d2040;
+  box-shadow:0 4px 16px #2216314d;
+  color:#f8f4ff;
+  font-weight:650;
+  white-space:nowrap;
+  cursor:grab;
+  touch-action:none;
+  user-select:none;
+}
+.writing-demo-remote-launcher:hover { background:#3b2a53; }
+.writing-demo-remote-launcher:active { cursor:grabbing; }
+.writing-demo-remote-grip {
+  width:10px;
+  height:15px;
+  background:radial-gradient(circle, #ffcb7e 1px, transparent 1.3px) 0 0 / 5px 5px;
+}
+.writing-demo-remote-panel {
+  position:absolute;
+  box-sizing:border-box;
+  overflow:auto;
+  padding:13px;
+  border:1px solid #5a4471;
+  border-radius:12px;
+  background:#2d2040;
+  box-shadow:0 8px 28px #22163159;
+}
+.writing-demo-remote-panel[hidden] { display:none; }
+.writing-demo-remote-panel header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.writing-demo-remote-panel strong { color:#ffe0af; font-weight:650; }
+.writing-demo-remote-panel p { margin:2px 0 11px; color:#d6c9e2; font-size:12px; }
+.writing-demo-remote-panel label { display:grid; gap:4px; }
+.writing-demo-remote-panel select,
+.writing-demo-remote-panel button {
+  min-height:30px;
+  padding:0 8px;
+  border:1px solid #6a557f;
+  border-radius:6px;
+  background:#3c2c50;
+  color:inherit;
+}
+.writing-demo-remote-panel button { cursor:pointer; }
+.writing-demo-remote-panel button:hover:enabled { background:#523d69; }
+.writing-demo-remote-panel button:disabled { opacity:.5; cursor:default; }
+.writing-demo-remote button:focus-visible,
+.writing-demo-remote select:focus-visible { outline:2px solid #ffcb7e; outline-offset:2px; }
+.writing-demo-remote-panel .writing-demo-remote-close { min-height:24px; background:transparent; font-size:16px; line-height:1; }
+.writing-demo-remote-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.writing-demo-remote-actions .writing-demo-remote-locate { border-color:#ffcb7e; background:#ffcb7e; color:#271b35; font-weight:650; }
+.writing-demo-remote-actions .writing-demo-remote-locate:hover:enabled { background:#ffe0af; }

@@ -1,0 +1,55 @@
+.composer-add-trigger {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-secondary, #4e5969);
+  cursor: pointer;
+}
+.composer-add-trigger svg { width: 19px; height: 19px; }
+.composer-add-trigger:is(:hover,[data-state="open"]) { background: #f2f3f5; color: var(--color-text, #1d2129); }
+.composer-add-trigger:focus-visible { outline: 1px solid #86909c; outline-offset: -1px; }
+
+.composer-add-panel {
+  box-sizing: border-box;
+  width: min(176px, calc(100vw - 16px));
+  max-height: min(340px, var(--radix-dropdown-menu-content-available-height, 100dvh));
+  padding: 4px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border, #e5e6eb);
+  border-radius: 7px;
+  background: white;
+  color: var(--color-text, #1d2129);
+  box-shadow: 0 4px 12px rgb(29 33 41 / 12%);
+  scrollbar-width: thin;
+}
+.composer-add-sub { width: min(218px, calc(100vw - 16px)); }
+.composer-add-panel [data-slot="dropdown-menu-separator"] { margin: 3px 0; background: var(--color-border, #e5e6eb); }
+.composer-add-row {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  gap: 8px;
+  padding: 4px 8px;
+  text-align: start;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.composer-add-row > svg { flex: none; color: var(--color-secondary, #4e5969); }
+.composer-add-row:is(:hover,[data-highlighted],[data-state="open"]) { background: #f2f3f5; }
+.composer-add-row:focus-visible { outline: 1px solid #86909c; outline-offset: -1px; }
+.composer-add-caret { display: inline-flex; margin-inline-start: auto; color: var(--color-secondary,#4e5969); }
+.composer-add-back { font-weight: 600; }
+.composer-domain-search { width: 100%; font: inherit; font-size: 14px; }
+.composer-domain-choice[aria-checked="true"] > svg:last-child { color: var(--color-primary,#165dff); }
+@media (any-pointer: coarse) {
+  .composer-add-trigger { width: 36px; height: 36px; }
+  .composer-add-row { min-height: 44px; }
+}

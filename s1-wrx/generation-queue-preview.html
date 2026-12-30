@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>待处理消息 · 交互预览</title>
+  <style>
+    :root { color-scheme:light; --line:#dedede; --t1:#252525; --t2:#555; --t3:#777; --pri:#252525; --ease:ease; }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    body { margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center; padding:16px; background:#f4f4f4; color:var(--t1); font:14px/1.55 "PingFang SC",-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif; }
+    button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
+    button:focus-visible { outline:2px solid var(--t2); outline-offset:2px; }
+    .chat { width:min(100%,430px); height:min(554px,calc(100dvh - 32px)); min-height:280px; display:flex; flex-direction:column; border:1px solid var(--line); border-radius:14px; background:white; box-shadow:0 8px 30px #0000000b; }
+    .chat header { display:flex; align-items:center; gap:6px; padding:13px 16px; border-bottom:1px solid var(--line); }
+    h1 { margin:0 auto 0 0; font-size:16px; font-weight:600; }
+    .tool { display:grid; place-items:center; width:28px; height:28px; border-radius:5px; color:var(--t2); }
+    .tool:hover { background:#f2f2f2; }
+    .tool:disabled { color:#aaa; cursor:default; }
+    .conversation { flex:1; min-height:0; padding:22px 20px 12px; overflow-y:auto; scrollbar-width:thin; }
+    .bubble { margin:0 0 12px auto; padding:8px 12px; width:fit-content; max-width:88%; border-radius:10px 3px 10px 10px; background:#f2f2f2; overflow-wrap:anywhere; white-space:pre-wrap; }
+    .activity { display:flex; align-items:baseline; gap:8px; margin:12px 0 18px; color:var(--t2); }
+    .activity::before { content:""; flex:none; width:6px; height:6px; border-radius:50%; background:#777; align-self:flex-start; margin-top:8px; }
+    footer { padding:0 16px 16px; }
+    @media(max-width:420px) { body { padding:8px; } footer { padding-inline:10px; } }
+    /* The composer and queue styles below are taken from the local workbench. */
+.composer{display:flex;align-items:flex-end;gap:12px;padding:12px 12px 12px 20px;border:1px solid var(--line);border-radius:12px;background:#fff;transition:border-color 140ms var(--ease)}
+.composer:focus-within{border-color:var(--pri)}      /* 聚焦变蓝，照现有工作台输入框的做法 */
+.composer textarea{flex:1;min-width:0;height:28px;max-height:112px;padding:3px 0;border:0;outline:0;resize:none;background:none;font:inherit;color:var(--t1)}
+.composer textarea::placeholder{color:var(--t3)}
+.send{position:relative;display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:8px;background:#2A2A2A;color:#fff;transition:background-color 140ms var(--ease)}
+.send:hover{background:#111}
+.send.off,.send.busy,.send.off:hover,.send.busy:hover{background:#c9c9c9;cursor:default}
+.send:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+
+.generation-composer-group {
+  --line:#dedede;
+  --t1:#252525;
+  --t2:#555;
+  --t3:#777;
+  --pri:#333;
+  min-width:0;
+  border:1px solid var(--line,#dedede);
+  border-radius:12px;
+  background:#fff;
+  transition:border-color 140ms ease;
+}
+.generation-composer-group:focus-within { border-color:var(--t2,#555); }
+.generation-composer-group > :is(.composer,.generation-composer) { border:0; border-radius:inherit; }
+.generation-queue {
+  margin:0;
+  border-bottom:1px solid var(--line,#dedede);
+  border-radius:11px 11px 0 0;
+  background:#f7f7f7;
+  color:#555;
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+}
+.generation-queue:not([hidden]) + :is(.composer,.generation-composer) { border-radius:0 0 11px 11px; }
+.generation-queue[hidden] { display:none; }
+.gq-heading { padding:7px 10px 2px; font-size:12px; font-weight:500; color:#666; }
+.gq-list { list-style:none; margin:0; padding:0 6px 5px; max-height:min(24vh,192px); overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.gq-row { display:flex; align-items:center; gap:3px; padding:4px 0; min-width:0; }
+.gq-row[data-drop="before"] { box-shadow:inset 0 2px #333; }
+.gq-row[data-drop="after"] { box-shadow:inset 0 -2px #333; }
+.gq-query { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#333; }
+.gq-action { flex:none; display:inline-flex; align-items:center; justify-content:center; border:0; background:transparent; color:#555; min-width:24px; height:26px; padding:0 4px; border-radius:5px; font:inherit; font-size:12px; cursor:pointer; }
+.gq-action:hover,.gq-action:focus-visible { background:#e8e8e8; color:#222; }
+.gq-action:disabled { opacity:.45; cursor:default; }
+.gq-action[data-action="move"] { cursor:grab; touch-action:none; color:#777; }
+.gq-action:focus-visible,.generation-composer-group .gq-editor:focus-visible { outline:2px solid #555; outline-offset:-2px; }
+.generation-composer-group .send.off,.generation-composer-group .send.busy { background:#c9c9c9; }
+.gq-tip {
+  position:fixed;
+  z-index:10000;
+  pointer-events:none;
+  padding:4px 8px;
+  border-radius:5px;
+  background:#262626;
+  color:white;
+  white-space:nowrap;
+  font:12px/18px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+}
+.gq-tip[hidden] { display:none; }
+.gq-row:has(.gq-editor) { display:block; }
+.gq-editor { box-sizing:border-box; width:100%; min-height:46px; resize:vertical; border:1px solid #ccc; border-radius:6px; background:white; color:#252525; padding:5px 8px; font:inherit; }
+.gq-edit-actions { display:flex; justify-content:flex-end; gap:4px; }
+.generation-column { min-width:0; min-height:0; display:flex; flex-direction:column; }
+.generation-column > .generation-thread { flex:1; }
+.generation-input { flex:none; width:min(100%,760px); margin-inline:auto; padding:8px 16px 14px; }
+.generation-composer { display:flex; align-items:flex-end; gap:8px; padding:8px 10px; background:white; }
+.generation-composer textarea { flex:1; min-width:0; max-height:90px; resize:vertical; padding:4px; border:0; outline:0; background:transparent; color:#252525; font:inherit; }
+.generation-composer button { display:grid; place-items:center; flex:none; width:28px; height:28px; padding:0; border:0; border-radius:8px; background:#2a2a2a; color:white; cursor:pointer; }
+.generation-composer button:hover { background:#111; }
+.generation-composer button:disabled { background:#c9c9c9; cursor:default; }
+  </style>
+</head>
+<body>
+  <main class="chat">
+    <header>
+      <h1>对话</h1>
+      <button type="button" class="tool" id="next" aria-label="执行下一条" data-gq-tip><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m6 5 11 7-11 7zM20 5v14"/></svg></button>
+      <button type="button" class="tool" id="reset" aria-label="重置示例" data-gq-tip><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a8.5 8.5 0 1 1 1.8 7M3 4v6h6"/></svg></button>
+    </header>
+    <div class="conversation" id="log" role="log" aria-label="示例会话" aria-live="polite"></div>
+    <footer>
+      <div class="generation-composer-group">
+        <section id="queue" hidden></section>
+        <form class="composer" id="composer">
+          <textarea rows="1" id="query" aria-label="补充写作要求" placeholder="补充写作要求…"></textarea>
+          <button class="send off" id="send" type="submit" disabled aria-label="加入队列" data-gq-tip>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7M12 19V5"/></svg>
+          </button>
+        </form>
+      </div>
+    </footer>
+  </main>
+  <script>
+/* Shared queue controls for the report generation views. */
+(() => {
+  'use strict';
+  const icons = {
+    grip: '<circle cx="8" cy="5" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="8" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="8" cy="19" r="1"/><circle cx="15" cy="19" r="1"/>',
+    edit: '<path d="m4 16 12-12 4 4L8 20l-5 1zM13 7l4 4"/>',
+    now: '<path d="m13 2-9 12h7l-1 8 10-13h-7z"/>',
+    save: '<path d="m4 12 5 5L20 6"/>',
+    cancel: '<path d="m6 6 12 12M18 6 6 18"/>',
+    remove: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/>'
+  };
+  const element = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text) el.textContent = text;
+    return el;
+  };
+  let tip, anchor, showTimer;
+  function hideTip() {
+    clearTimeout(showTimer);
+    if (tip) tip.hidden = true;
+    anchor = null;
+  }
+  function showTip(button) {
+    if (!button || button === anchor) return;
+    hideTip();
+    anchor = button;
+    showTimer = setTimeout(() => {
+      if (!button.isConnected) return hideTip();
+      if (!tip) {
+        tip = element('div', 'gq-tip');
+        tip.setAttribute('aria-hidden', 'true');
+        document.body.append(tip);
+      }
+      tip.textContent = button.dataset.gqTip || button.getAttribute('aria-label');
+      tip.hidden = false;
+      const box = button.getBoundingClientRect();
+      const x = box.left + (box.width - tip.offsetWidth) / 2;
+      tip.style.left = Math.max(4, Math.min(innerWidth - tip.offsetWidth - 4, x)) + 'px';
+      tip.style.top = (box.top >= tip.offsetHeight + 8 ? box.top - tip.offsetHeight - 5 : box.bottom + 5) + 'px';
+    }, 180);
+  }
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'touch') showTip(e.target.closest?.('[data-gq-tip]'));
+  });
+  document.addEventListener('focusin', e => showTip(e.target.closest?.('[data-gq-tip]')));
+  function leaveTip(e) {
+    if (anchor?.contains(e.target) && !anchor.contains(e.relatedTarget)) hideTip();
+  }
+  document.addEventListener('pointerout', leaveTip);
+  document.addEventListener('focusout', leaveTip);
+  document.addEventListener('pointerdown', hideTip);
+  document.addEventListener('scroll', hideTip, true);
+  window.addEventListener('resize', hideTip);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+
+  function control(label, action, icon = action) {
+    const button = element('button', 'gq-action');
+    button.type = 'button';
+    button.dataset.action = action;
+    button.setAttribute('aria-label', label);
+    button.dataset.gqTip = action === 'move' ? '拖动排序' : label;
+    button.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[icon] + '</svg>';
+    return button;
+  }
+
+  window.createGenerationQueue = function(root, {initial = [], onChange, onImmediate}) {
+    let items = initial.slice(), editId = null, draft = '', drag = null;
+    root.classList.add('generation-queue');
+    root.setAttribute('aria-label', '待处理消息');
+    const heading = element('div', 'gq-heading');
+    const list = element('ol', 'gq-list');
+    root.replaceChildren(heading, list);
+
+    function render() {
+      if (anchor && root.contains(anchor)) hideTip();
+      root.hidden = !items.length;
+      heading.textContent = '待处理消息 · ' + items.length;
+      const nodes = items.map(item => {
+        const row = element('li', 'gq-row');
+        row.dataset.id = item.id;
+        if (editId === item.id) {
+          const editor = element('textarea', 'gq-editor');
+          editor.setAttribute('aria-label', '编辑消息');
+          editor.value = draft;
+          editor.rows = 2;
+          const actions = element('div', 'gq-edit-actions');
+          const save = control('保存', 'save');
+          save.disabled = !draft.trim();
+          actions.append(control('取消', 'cancel'), save);
+          row.append(editor, actions);
+        } else {
+          const grip = control('拖动排序，上下方向键也可移动', 'move', 'grip');
+          const content = element('span', 'gq-query', item.text);
+          content.title = item.text;
+          row.append(grip, content, control('立即执行', 'now'), control('编辑', 'edit'), control('删除', 'delete', 'remove'));
+        }
+        return row;
+      });
+      list.replaceChildren(...nodes);
+    }
+    function changed() { render(); onChange(items.slice()); }
+    function remove(id) {
+      items = items.filter(item => item.id !== id);
+      if (editId === id) editId = null;
+      changed();
+    }
+    function move(id, to) {
+      const from = items.findIndex(item => item.id === id);
+      if (from < 0 || from === to || to < 0 || to >= items.length) return;
+      items.splice(to, 0, items.splice(from, 1)[0]);
+      changed();
+    }
+    function refocus(id, action) {
+      const row = Array.from(list.children).find(el => el.dataset.id === id);
+      row?.querySelector('[data-action="' + action + '"]')?.focus({preventScroll:true});
+    }
+    function finishEdit(save) {
+      const id = editId, item = items.find(item => item.id === id);
+      if (save && (!item || !draft.trim())) return;
+      editId = null;
+      if (save) { item.text = draft.trim(); changed(); }
+      else render();
+      refocus(id, 'edit');
+    }
+    list.addEventListener('click', e => {
+      const btn = e.target.closest('button'), row = btn?.closest('li');
+      if (!row) return;
+      const item = items.find(item => item.id === row.dataset.id);
+      if (!item) return;
+      switch (btn.dataset.action) {
+        case 'now': if (onImmediate(item)) remove(item.id); break;
+        case 'delete': remove(item.id); break;
+        case 'edit':
+          editId = item.id; draft = item.text; render();
+          list.querySelector('textarea').focus(); break;
+        case 'cancel': finishEdit(false); break;
+        case 'save': finishEdit(true); break;
+      }
+    });
+    list.addEventListener('input', e => {
+      if (!e.target.matches('.gq-editor')) return;
+      draft = e.target.value;
+      list.querySelector('[data-action="save"]').disabled = !draft.trim();
+    });
+    list.addEventListener('keydown', e => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.target.matches('.gq-editor')) {
+        if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey)) {
+          e.preventDefault(); e.stopPropagation(); finishEdit(e.key === 'Enter');
+        }
+      } else if (e.target.closest('[data-action="move"]') && ['ArrowUp','ArrowDown'].includes(e.key)) {
+        e.preventDefault(); e.stopPropagation();
+        const id = e.target.closest('li').dataset.id;
+        move(id, items.findIndex(item => item.id === id) + (e.key === 'ArrowUp' ? -1 : 1));
+        refocus(id, 'move');
+      }
+    });
+    list.addEventListener('pointerdown', e => {
+      const grip = e.target.closest('[data-action="move"]');
+      if (!grip || !e.isPrimary || e.button !== 0) return;
+      e.preventDefault();
+      drag = {id:grip.closest('li').dataset.id, pointer:e.pointerId, to:null};
+      list.setPointerCapture(e.pointerId);
+    });
+    list.addEventListener('pointermove', e => {
+      if (drag?.pointer !== e.pointerId) return;
+      const bounds = list.getBoundingClientRect();
+      if (e.clientY < bounds.top + 20) list.scrollTop -= 12;
+      else if (e.clientY > bounds.bottom - 20) list.scrollTop += 12;
+      const row = document.elementFromPoint(e.clientX, e.clientY)?.closest('.gq-row');
+      list.querySelector('[data-drop]')?.removeAttribute('data-drop');
+      drag.to = row && list.contains(row) ? row.dataset.id : null;
+      if (drag.to && drag.to !== drag.id) row.dataset.drop = items.findIndex(i=>i.id===drag.to) > items.findIndex(i=>i.id===drag.id) ? 'after' : 'before';
+    });
+    function endDrag(e) {
+      if (drag?.pointer !== e.pointerId) return;
+      const {id,to} = drag; drag = null;
+      list.querySelector('[data-drop]')?.removeAttribute('data-drop');
+      if (e.type === 'pointerup' && to) move(id, items.findIndex(item => item.id === to));
+    }
+    list.addEventListener('pointerup', endDrag);
+    list.addEventListener('lostpointercapture', endDrag);
+    list.addEventListener('pointercancel', endDrag);
+    render();
+    return {
+      get first() { return items[0]; },
+      get items() { return items.slice(); },
+      get held() { return !!drag || (editId !== null && editId === items[0]?.id); },
+      add(text) { if (!text.trim()) return; items.push({id:crypto.randomUUID(),text:text.trim()}); changed(); },
+      remove,
+      reset(next = []) { items = next.slice(); editId = null; drag = null; render(); }
+    };
+  };
+})();
+  </script>
+  <script>
+    const get = id => document.getElementById(id);
+    const input = get('query'), log = get('log');
+    const initial = ['补充医疗急送的时效约束','加入园区配送成本对比','标出数据来源和统计年份'];
+    function message(style, text) {
+      const row = document.createElement('p');
+      row.className = style; row.textContent = text;
+      log.append(row); log.scrollTop = log.scrollHeight;
+    }
+    function consume(item, immediate) {
+      message('bubble', item.text);
+      message('activity', immediate ? '已中断当前步骤，按这条要求调整计划后继续。' : '已按队列顺序接收这条要求，继续写作。');
+    }
+    const queue = window.createGenerationQueue(get('queue'), {
+      onChange(items) { get('next').disabled = !items.length; },
+      onImmediate(item) { consume(item, true); return true; }
+    });
+    function syncInput() {
+      input.style.height = '28px';
+      input.style.height = Math.min(112, Math.max(28, input.scrollHeight)) + 'px';
+      const off = !input.value.trim(); get('send').disabled = off; get('send').classList.toggle('off',off);
+    }
+    function reset() {
+      log.replaceChildren();
+      message('bubble','比较深圳低空物流的两种示范场景。');
+      message('activity','正在撰写「场景分析」');
+      queue.reset(initial.map((text,i) => ({id:String(i),text})));
+      get('next').disabled = false; input.value = ''; syncInput();
+    }
+    get('next').addEventListener('click', () => {
+      if (!queue.first || queue.held) return;
+      consume(queue.first, false); queue.remove(queue.first.id);
+    });
+    get('reset').addEventListener('click', reset);
+    input.addEventListener('input', syncInput);
+    get('composer').addEventListener('submit', e => {
+      e.preventDefault(); if (!input.value.trim()) return;
+      queue.add(input.value); input.value = ''; syncInput(); input.focus();
+    });
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+        e.preventDefault(); get('composer').requestSubmit();
+      }
+    });
+    reset();
+  </script>
+</body>
+</html>
