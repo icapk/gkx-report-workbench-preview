@@ -22,9 +22,8 @@
     return;
   }
   var linked = !!host;
-  if (linked) window.QualityCycle = window.parent.QualityCycle;
+  // 图谱和评分卡使用本页配套的审查模块。长时间打开的工作台可能仍在运行旧版多轮审查。
   var quality = null, qualityUI = null, qualityStepAt = 0, qualityChapters = [], qualityExpanded = false;
-  var reviewNodeRound = null, reviewNodeStart = 0;
   var saved = linked ? host.visualizationSnapshot(launch) : null;
   var example = !linked || launch.agentVisualization === 'outline-example';
   var painted = false, doneAt2 = -9;      /* painted：第一帧画好没有；doneAt2：审完的那一刻，图上各章一起亮一下再淡掉 */
@@ -285,10 +284,6 @@
     C.CHAPTERS.forEach(function (c) { ND[c.id] = mkNode(host, c.id, 'ch', 30); ND[c.id].num.textContent = c.n; });
     Object.keys(DETN).forEach(function (id) { ND[id] = mkNode(host, id, 'det', 18); });
     ND['in'] = mkNode(host, 'in', 'in', 24); C.REQS.forEach(function (r) { ND[r.id] = mkNode(host, r.id, 'req', 22); });
-    if (linked) {
-      ND.rv = mkNode(host, 'rv', 'rv', 28);
-      ND.rv.el.hidden = true;
-    }
     ND.rep = mkNode(host, 'rep', 'rep', 34); ND.x = mkNode(host, 'x', 'ext', 24); ND.r1 = mkNode(host, 'r1', 'bud', 22);
     if (hasRoundtable) {
       ND.rt = mkNode(host, 'rt', 'hub', 26); RT.seats.forEach(function (s) { ND[s.id] = mkNode(host, s.id, 'seat', 24); });
@@ -299,7 +294,7 @@
     /* 交给画布的只有“有什么”：几项研究需求、哪几类资料、按找到的先后排的资料、几章各几节、外部系统、测算结果、待核查挂在哪一章、圆桌上有谁说过什么。
        摆在哪由画布按排布的规则算。wide（横着还是竖着）和 view（内容区多大）在建画布的时候填 */
     return {
-      wide: false, view: null, reqs: C.REQS.length, tail:linked ? {review:"rv"} : null,
+      wide: false, view: null, reqs: C.REQS.length, tail: null,
       groups: DEND.map(function (d) { return { id: d.id, name: d.name }; }),
       sources: ['s1', 's2', 's3'].concat(FOUND_ORDER, ['f1']).map(function (id) { return { id: id, group: TIPD[id], given: id === 's1' || id === 's2' || id === 's3', late: id === 'f1' }; }),
       chapters: C.CHAPTERS.map(function (c) { return { id: c.id, sections: c.sections.length }; }),
@@ -1924,7 +1919,7 @@
       const elapsed = S.T - C.PRE_T + C.EV.recog.dur;
       const meta = reviewing ? (shown + 1) + ' 个步骤' : S.atEnd ? shown + ' 个步骤 · ' + fmtDur(elapsed, true) : fmtDur(elapsed);
       if (c.meta !== meta) { G.meta.textContent = meta; c.meta = meta; }
-      const nowText = reviewWorking ? '第 '+quality.round+' 轮' : live ? S.ev.title : '';
+      const nowText = reviewWorking ? '质量审查 '+quality.percent+'%' : live ? S.ev.title : '';
       if (c.now !== nowText) { G.now.textContent = nowText; c.now = nowText; }
       const open = pgOv?.state === state ? pgOv.open : live || state === 'quality' || state === 'stopped';
       if (c.open !== open) { toggleAttr(G.pg, 'data-open', open); G.head.setAttribute('aria-expanded', String(open)); c.open = open; }
@@ -2435,35 +2430,16 @@
       var reviewed = quality && window.QualityCycle.delivered(quality);
       age = wall - doneAt2;
       if (age < .9) { C.CHAPTERS.forEach(function (c) { node[c.id].glint = 1 - age / .9; }); node.rep.glint = 1 - age / .9; dirty = true; }
-      const reviewing = quality?.phase === 'reviewing' || quality?.phase === 'rewriting';
-      const round = reviewing ? quality.task + ':' + quality.round : null;
-      if (round !== reviewNodeRound) {
-        reviewNodeRound = round;
-        reviewNodeStart = wall;
-        if (!reviewing) {
-          if (TIP.id === 'rv') hideTip();
-          if (hov.node === 'rv') setHov(null,null,null,null);
-          if (MAG === 'rv') { MAG=null; stage.removeAttribute('data-near'); }
-          if (document.activeElement === ND.rv.el) ND.rv.el.blur();
-        }
-      }
-      const growth = reviewing ? (reduce ? 1 : C.clamp((wall-reviewNodeStart)/.45,0,1)) : 0;
-      if (reviewing && growth<1) dirty=true;
-      node.rv = {g:pop(growth), lg:growth, st:2, on:reviewing};
-      if (ND.rv.el.hidden === reviewing) ND.rv.el.hidden = !reviewing;
+      const reviewing = quality?.phase === 'reviewing';
       node.rep.st = reviewed ? 3 : 1;
       if (quality) {
         qualityChapters.forEach(id => { if(node[id]) node[id].flag=1; });
         const age=wall-qualityStepAt;
-        if (!reduce && reviewing) {
-          const fromDraft=quality.checked===0 && age<.5;
-          flows.push({n:viz.chain(fromDraft?'rep':'rv',fromDraft?'rv':'rep'),u:C.clamp(age/1.2,0,1)});
-        }
         if (!reduce && reviewing && qualityChapters.length && age<1.2) {
           flows.push({n:viz.chain('rep',qualityChapters[0]),warn:true,u:C.clamp((age-.25)/.9,0,1)});
         }
-        if (reviewing && (qualityExpanded || hov.node==='rv')) {
-          marks.push({n:viz.chain('rep','rv'),nodot:true});hl.rv=hl.rep=1;
+        if (reviewing && qualityExpanded) {
+          hl.rep=1;
           qualityChapters.forEach(id => {marks.push({n:viz.chain('rep',id),c:1,dash:true,nodot:true});hl[id]=1;});
         }
       }
@@ -2801,12 +2777,6 @@
     applyNode(ND.x, { state: node.x.on ? 'active' : 'done', b: '科技专题服务系统', small: '', name: '科技专题服务系统', label: node.x.g > .5, hl: !!hl.x }, pz.x.x, pz.x.y, node.x.g); P.x = pz.x;
     applyNode(ND.r1, { state: 'done', b: '复合增长率', small: pc >= 1 ? '18.2%' : '测算中', name: '测算结果：复合增长率', label: !!mark.r1 || (byHl && !!hl.r1), hl: !!hl.r1 }, pz.r1.x, pz.r1.y, node.r1.g); P.r1 = pz.r1;
     applyNode(ND.rep, { state: (quality ? reviewed : mode === 'done') ? 'final' : 'feed', b: reviewed ? '成稿' : '报告初稿', small: quality ? quality.version : '', name: reviewed ? '成稿' : '报告初稿', label: node.rep.g > .5, hl: !!hl.rep }, pz.rep.x, pz.rep.y, node.rep.g); P.rep = pz.rep;
-    if (linked && pz.rv) {
-      const note=quality?.phase==='rewriting'?'退回修改':node.rv.on ? '已查 '+quality.checked+' / '+window.GkxQR2Data.rules.length+' 项' : '';
-      applyNode(ND.rv,{state:'active', b:'质量审查',small:note,name:'质量审查',label:node.rv.g>.45,hl:!!hl.rv},pz.rv.x,pz.rv.y,node.rv.g);
-      if (node.rv.g>.3) P.rv=pz.rv;
-      else delete P.rv;
-    }
     if (hasRoundtable) {
       /* 圆桌：平时只有下面一行小灰字的名字（谁在说什么，下方那句话已经说了，这里不重复）；下钻以后，主持、各个 Agent 和说过的话才各自带上名字。
          在右边的发言记录里指到某个 Agent，它临时带上名字，这时那行小灰字先让开 */
@@ -2933,7 +2903,6 @@
     return null;
   }
   function tipFor(id) {
-    if (id==='rv') return quality && window.QualityCycle.running(quality) ? ['质量审查','第 '+quality.round+' 轮 · '+quality.version+' · '+window.GkxQR2Data.status[quality.phase]] : null;
 
     var m, ci, c, q, s;
     if ((m = /^c(\d+)$/.exec(id))) {
@@ -2981,10 +2950,6 @@
     if (!t || !P[id]) return hideTip();
     more = tipMore(id);
     html = '<b>' + esc(t[0]) + '</b>' + (t[1] ? '<span>' + esc(t[1]) + '</span>' : '') + (more ? '<em>' + esc(more) + '</em>' : '');
-    if(id==='rv' && quality?.phase==='reviewing') {
-      html += '<div class="qr-tip-checks">'+window.GkxQualityUI.reviewChecks(quality).map(c=>
-        '<div data-state="'+c.status+'">'+esc(c.name)+'<em>'+esc(c.label)+'</em></div>').join('')+'</div>';
-    }
     if (TIP.html !== html) { tipEl.innerHTML = html; TIP.html = html; TIP.w = 0; toggleAttr(tipEl, 'data-warn', /^w:/.test(id) || id === 'f1'); }
     tipEl.setAttribute('data-on', ''); TIP.id = id;
     placeTip();
@@ -3116,7 +3081,6 @@
     if (n) activate(n.getAttribute('data-id'));
   });
   function activate(id) {      /* 点一个点：直接点中它，或者点在它附近（见下面“无限画布”那一段的就近吸附） */
-    if (id==='rv') {if (quality && window.QualityCycle.running(quality)) qualityUI?.inspect();return;}
     if (id === 'in') return flashInput('i:need');
     if (/^s\d+$/.test(id)) return setSel({ kind: 'src', id: id });
     if (/^c\d+$/.test(id)) return setSel({ kind: 'ch', id: id });
@@ -3477,7 +3441,7 @@
       },(next,expanded)=>{
         if (!quality || quality.phase!==next.phase || quality.round!==next.round || quality.checked!==next.checked || quality.task!==next.task) qualityStepAt=wall;
         if (expanded && !qualityExpanded) stick=true;
-        if (quality?.task===next.task && window.QualityCycle.running(quality) && (next.phase==='passed' || next.phase==='failed')) { doneAt2=wall; group.card.classList.add('handed'); }      /* 审完了：图上各章亮一下，卡片上的字淡出来；用户自己终止的不演 */
+        if (quality?.task===next.task && window.QualityCycle.running(quality) && next.phase==='done') { doneAt2=wall; group.card.classList.add('handed'); }      /* 审完了：图上各章亮一下，卡片上的字淡出来；用户自己停止的不演 */
         quality=next;qualityExpanded=expanded;
         group.card.dataset.reviewPhase=next.phase;
         $('task').dataset.reviewPhase=next.phase;

@@ -42,17 +42,6 @@ export function reportModel(report, html, writing) {
   return {title, chapters, sources:[...sources.values()], groups:[...groups.values()], fields};
 }
 
-const resultText={wait:'待审查',run:'检查中',pass:'通过',fail:'未通过'};
-export function reviewChecks(review) {
-  return window.GkxQR2Data.rules.map(([id,name,description],index)=>{
-    const issues=review.issues.filter(item=>item.rule===id && !item.resolved);
-    let status;
-    if (index < review.checked) status=issues.length?'fail':'pass';
-    else status=review.phase==='reviewing' && index===review.checked?'run':'wait';
-    return {id,name,description,status,label:review.phase==='skipped'&&status==='wait'?'已跳过':resultText[status],issues};
-  });
-}
-
 export function affectedChapters(model, review) {
   const names=new Set(review.issues.filter(issue=>!issue.resolved).flatMap(issue=>[issue.location,...(issue.locations||[])]));
   return model.chapters.filter(ch=>names.has(ch.name)||ch.children.some(name=>names.has(name))).map(ch=>ch.id);

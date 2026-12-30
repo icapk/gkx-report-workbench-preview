@@ -4,9 +4,7 @@
 .au-panel { position: relative; }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* 定位到的原句、改好的字：淡出来，停一下，再淡掉 */
-  .review-ink { animation: rm-in .18s ease-out, review-ink-out .45s ease-out 3.15s forwards; }
-  .review-ink.rm-changed { animation: rm-in .18s ease-out, review-ink-out .5s ease-out 2.05s forwards; }
+  .review-ink { animation: rm-in .18s ease-out; }
   @keyframes rm-in { from { opacity: 0; } }
 
   /* 悬停、按下 */

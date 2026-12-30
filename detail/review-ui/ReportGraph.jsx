@@ -2,7 +2,7 @@ import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'reac
 import {ArchiveConversation, ArchiveTabs, ArchiveFile, Icon} from './ArchiveConversation.jsx';
 import {NeuralCanvas} from './NeuralCanvas.jsx';
 import {useReviewControls} from './ReviewProgress.jsx';
-import {reportModel, reviewChecks, affectedChapters} from './reviewModel.js';
+import {reportModel, affectedChapters} from './reviewModel.js';
 
 export function ReviewTask({review,expanded,toggle,retry}) {
   const trigger=useRef(null);
@@ -22,10 +22,9 @@ export function ReviewTask({review,expanded,toggle,retry}) {
     list.addEventListener('transitionend',reveal);
     return ()=>list.removeEventListener('transitionend',reveal);
   },[expanded]);
-  const checks=reviewChecks(review);
   const status=window.GkxQR2Data.status[review.phase];
-  const summary=expanded ? '第 '+review.round+' 轮 · '+review.version
-    : review.phase==='reviewing' ? window.GkxQR2Data.rules[review.checked][3] : status;
+  const summary=review.phase==='reviewing' ? '已完成 '+review.percent+'%'
+    : review.phase==='done' ? review.score+' 分 · '+review.issues.length+' 项待更正问题' : status;
   return <>
     <button type="button" className="l3-row" ref={trigger} data-review-toggle="" aria-expanded={expanded} onClick={toggle}>
       <span className="ico ti"><Icon name="shield" size={14}/></span>
@@ -34,10 +33,11 @@ export function ReviewTask({review,expanded,toggle,retry}) {
       </span></span>
     </button>
     {expanded&&<div className="l4-wrap"><div className="l4"><div className="l4-in">
-      {review.phase==='incomplete'&&<><p>{review.reason}</p><button type="button" className="qr-text-btn" onClick={retry}>重试本轮</button></>}
-      <ul className="qr-results" aria-label="本轮检查结果">{checks.map(check=><li key={check.id} data-state={check.status}><span>{check.name}</span><span>{check.label}</span></li>)}</ul>
-      {review.issues.filter(i=>!i.resolved).map(issue=><p key={issue.id} className="qr-issue">{issue.title}{issue.location?' · '+issue.location:''}</p>)}
-      {review.history.length>0&&<ul className="qr-history" aria-label="逐轮审查记录">{review.history.map(round=><li key={round.round}>第 {round.round} 轮 · {round.version} · {round.verdict}</li>)}</ul>}
+      {review.phase==='reviewing'&&<p>审查完成后，在这里列出待更正的问题。</p>}
+      {review.phase==='skipped'&&<p>审查已停止，成稿沿用当前初稿。</p>}
+      {review.phase==='incomplete'&&<><p>{review.reason}</p><button type="button" className="qr-text-btn" onClick={retry}>重新审查</button></>}
+      {review.phase==='done'&&!review.issues.length&&<p>没有待更正的问题。</p>}
+      {review.issues.map(issue=><p key={issue.id} className="qr-issue">{issue.title}{issue.location?' · '+issue.location:''}</p>)}
     </div></div></div>}
   </>;
 }
@@ -105,18 +105,23 @@ export function ReportGraph({report,cycle,openReport,writing}) {
   const chapter=model.chapters.find(ch=>ch.id===selected),source=model.sources.find(s=>s.id===selected) || materials.find(s=>s.id===attachment);
   const group=model.groups.find(g=>'D:'+g.id===selected);
   function choose(id) {
-    setSelected(id==='rv' && !window.QualityCycle.running(review)?null:id);setAttachment(null);
-    if(id==='rv'){follow.current=true;setTasksOpen(true);}
+    setSelected(id);setAttachment(null);
     if (!id) return;
     const material=id==='materials'||model.sources.some(s=>s.id===id)||model.groups.some(g=>'D:'+g.id===id);
-    setPanel(true);setTab(material?'materials':'chat');setExpanded(id==='rv');
-    const target=id==='rv'||id==='rep'?'.card':'.qr-inspect';
+    setPanel(true);setTab(material?'materials':'chat');setExpanded(false);
+    const target=id==='rep'?'.card':'.qr-inspect';
     requestAnimationFrame(()=>side.current?.querySelector('[role="tabpanel"]:not([hidden]) '+target)?.scrollIntoView({block:'nearest'}));
   }
-  const controls=useReviewControls(review,cycle,openReport,()=>choose('rv'));
+  // 质量审查不在图上，从任务记录里看
+  function inspect() {
+    setSelected(null);setAttachment(null);
+    follow.current=true;setTasksOpen(true);setExpanded(true);
+    setPanel(true);setTab('chat');
+  }
+  const controls=useReviewControls(review,cycle,openReport,inspect);
   return <section className="qa-report-graph task" data-review-phase={review.phase} data-panel={panel} aria-label="可视化图谱">
     <NeuralCanvas model={model} prompt={writing?.prompt} review={review} affected={affected} selected={selected} onSelect={choose}>
-      <header className="qr-readings"><div><button type="button" onClick={()=>choose('materials')}><span>资料</span><b>{model.sources.length}</b></button></div><div><span>章节</span><b>{model.chapters.length}</b></div><div><span>未解决</span><b>{review.issues.filter(i=>!i.resolved).length}</b></div></header>
+      <header className="qr-readings"><div><button type="button" onClick={()=>choose('materials')}><span>资料</span><b>{model.sources.length}</b></button></div><div><span>章节</span><b>{model.chapters.length}</b></div><div><span>待更正</span><b>{review.issues.filter(i=>!i.resolved).length}</b></div></header>
       {controls.hud}
     </NeuralCanvas>
     <aside className="side" data-mode="done" ref={side} data-tab={tab==='chat'?'chat':'mat'} data-fold={!panel?'':undefined} aria-hidden={!panel} aria-label="对话和可用材料">

@@ -15,6 +15,7 @@
       try { localStorage.setItem(KEY, '1'); } catch {}
       hint?.remove(); hint = null;
       observer?.disconnect();
+      editor.removeEventListener('report-point-offer', done);
       editor.removeEventListener('report-review-point', done);
       document.removeEventListener('selectionchange', onSelect);
       window.removeEventListener('resize', place);
@@ -27,7 +28,7 @@
       if (!hint) return;
       // 高亮开着才提高亮观点，中途开关也跟着变
       const point = editor.closest('[data-highlights="on"]') && editor.querySelector(':scope > p.rw-key-point');
-      const words = (point ? '点击高亮观点可审查' : '正文可直接编辑') + '，选中文字可改写或排版';
+      const words = (point ? '点击或划选高亮观点可审查' : '正文可直接编辑') + '，选中文字可改写或排版';
       if (text.textContent !== words) text.textContent = words;
       const target = point || editor.querySelector(':scope > p');
       const usable = target && !editor.hidden && target.offsetParent;
@@ -53,6 +54,7 @@
       hint.append(text, ok);
       paper.append(hint);
       place();
+      editor.addEventListener('report-point-offer', done, {once: true});
       editor.addEventListener('report-review-point', done, {once: true});
       document.addEventListener('selectionchange', onSelect);
       window.addEventListener('resize', place);

@@ -39,7 +39,7 @@
         if (text.length >= 20) rows.push({ el, text, heading, chapter });
       }
     }
-    const limit = Math.max(3, Math.min(8, Math.round(rows.length * 0.1)));
+    const limit = Math.max(3, Math.min(8, Math.round(rows.length * 0.15)));
     const conclusions = rows.filter(row => /结论|建议|总结|结语|下一步|提请|决策/.test(row.chapter.split(/[（(]/)[0]));
     // 有结论章节就只从该章节选。没有时才从全文选，每个小节最多两段。
     const candidates = conclusions.length ? conclusions : rows;
@@ -360,7 +360,7 @@
       if(el===hoverPoint)return;
       hoverPoint=el;
       editor.classList.toggle('rw-kp-hover',!!el);
-      if(el)editor.dataset.tip='点击审查这条观点 · Alt + Enter';
+      if(el)editor.dataset.tip='点击或划选可审查此观点 · Alt + Enter';
       else delete editor.dataset.tip;
       for(const stroke of strokes)stroke.classList.toggle('is-hot',!!el&&stroke.point===el);
     }
@@ -393,7 +393,9 @@
          !getSelection()?.isCollapsed||point.el!==hit(e)?.el)return;
       // 双击选词、拖选及输入仍交给正文编辑器。
       clickTimer=setTimeout(()=>{
-        if(getSelection()?.isCollapsed && document.activeElement===editor)reviewPoint(point);
+        if(on && getSelection()?.isCollapsed && document.activeElement===editor){
+          editor.dispatchEvent(new CustomEvent('report-point-offer',{detail:point}));
+        }
       },200);
     });
     editor.addEventListener('keydown',e=>{
@@ -463,6 +465,16 @@
     refresh();
     requestAnimationFrame(followReading);
     return {
+      reviewPoint,
+      pointIn(selection) {
+        if (!on || editor.hidden) return null;
+        for (const [el, ranges] of runs) {
+          const range = ranges.find(r => selection.compareBoundaryPoints(Range.START_TO_END, r) > 0 &&
+            selection.compareBoundaryPoints(Range.END_TO_START, r) < 0);
+          if (range) return {el, range};
+        }
+        return null;
+      },
       locate(point) {
         const index = points.indexOf(point);
         if (index >= 0 && !editor.hidden) jump(index);

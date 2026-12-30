@@ -54,6 +54,7 @@
     });
     return;
   }
+  if(!showGraph) report=window.ReviewExamples.prepare(report,host);
   const cycle=window.QualityCycle.connect(report,sessionId,report.html);
   if (showGraph) {
     // 图谱页还用原来那几份样式，报告页的关掉
@@ -366,8 +367,6 @@
   let exampleParagraph;
   try {
     const draft = localStorage.getItem(draftKey), safe = window.reportActions.safeHTML;
-    // 以前存的修改没记版本：和送审的内容一样，说明已经并进新版本；不一样就还是现在这一版的修改
-    const madeOn = localStorage.getItem(draftVersionKey) ?? (delivered.task>1 && draft!==null && safe(draft)===safe(cycle.submittedSource()) ? 'merged' : delivered.version);
     // 仅在第一次打开「正文已修改」示例时建立旧稿，已有草稿始终优先。
     if (auditExample && draft===null) {
       // 在同一份示例报告里演示人工核实与自动更正。测试文字不进入日常草稿或汇报材料。
@@ -385,8 +384,8 @@
         exampleParagraph = p;
       }
     }
-    if(draft !== null && madeOn === delivered.version) editor.innerHTML = safe(draft);
-    else if(draft !== null) { localStorage.removeItem(draftKey); localStorage.removeItem(draftVersionKey); }
+    // 审阅不再自动续写。沿用同一报告与修订号下的手动存稿，不因审阅轮次变化清空。
+    if(draft !== null) editor.innerHTML = safe(draft);
   } catch {}
   renderToc();
   setToc(!compactToc.matches);
@@ -484,7 +483,7 @@
     for(const [key,panel] of Object.entries(panels))panel.hidden=!visible||mode!==key;
     for(const [key,button] of Object.entries(openers)){
       const on=visible&&mode===key;
-      const note=key==='debate'?activity||'核对观点依据、论证逻辑与适用条件':'查看正文问题与修正建议';
+      const note=key==='debate'?activity||'核对证据可靠性、逻辑严密性与适用边界':'查看正文问题与推荐改写';
       button.setAttribute('aria-expanded',String(on));
       button.dataset.tip=names[key]+' · '+note;
       button.setAttribute('aria-description',button.dataset.tip);
@@ -503,7 +502,7 @@
     const visible=!inspector.hidden, show=!!next, prev=visible?mode:'';
     if(next==='tools'&&prev!=='tools'&&reason!=='auto')returnTab=prev||'debate';
     // Measure before hiding a panel. A hidden scroll container reports zero.
-    const leave=()=>{if(prev==='debate'&&next!=='debate')window.CounterReview?.suspend?.()};
+    const leave=()=>{if(prev&&prev!=='tools'&&next!==prev)window.CounterReview?.suspend?.(prev==='debate'?'d':'q')};
     const apply=()=>{leave();if(next)mode=next;else if(mode==='tools')mode=returnTab;};
     const motion=window.ReviewMotion, change=()=>keepReading(()=>{
       apply();
@@ -519,7 +518,6 @@
       if(prev&&prev!==mode)motion?.appear(panels[mode]);
     }
     if(prev==='tools'&&next!=='tools')window.CounterReport?.clearFocus?.();
-    if(prev==='quality'&&next!=='quality')window.CounterReport?.clearFocus?.();
     if(focus)(next?(mode==='tools'&&!backBtn.hidden?backBtn:panels[mode]):reviewEntry).focus({preventScroll:true});
   }
   // 栏内按钮只切换审阅方式，顶栏入口常驻并控制右栏开合。
@@ -568,9 +566,6 @@
   });
   compactDebate.addEventListener('change',()=>{
     if(docked)keepReading(()=>setToc(tocExpanded && !compactDebate.matches));
-  });
-  window.GkxQualityReview.init(get('quality-review-slot'),{
-    report, sessionId, editor, entries, cycle, openReviewGraph, readDraft:() => localStorage.getItem(draftKey), showGraph:()=>api.showGraph(sessionId)
   });
   workbenchUI = window.ReportWorkbench?.init({
     editor, reader, report, entries, cycle, sessionId, revision, draftKey,
@@ -628,7 +623,7 @@
   window.addEventListener('pagehide', e => { if (!e.persisted) stopSync(); });
   // 打开报告时，质量审查默认开着；窗口窄就先收起，正文优先
   repaint();
-  if(!narrowReview.matches)setInspector('quality','auto');
+  if(!narrowReview.matches || report.reviewCase)setInspector('quality','auto');
   // 示例可直接打开真实的修改记录，未采纳过建议时展示空状态。
   if((auditExample||sessionId==='sample-low-altitude-logistics')&&previewParams.get('history')==='1')window.CounterReview.edits();
   narrowReview.addEventListener('change',()=>{

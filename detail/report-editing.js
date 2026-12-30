@@ -97,7 +97,8 @@
       '<button type="submit" aria-label="让 AI 改" data-tip="让 AI 改 · Enter" disabled>'+icon('send')+'</button></form>'+
     '<div class="rw-tools">'+sep+
     tool('size','文字样式','aria-controls="rw-text-sizes" aria-expanded="false"')+
-    Object.entries(formats).map(([op,title])=>tool(op,title,'aria-pressed="false"')).join('')+sep+tool('copy','复制')+'</div></div>';
+    Object.entries(formats).map(([op,title])=>tool(op,title,'aria-pressed="false"')).join('')+sep+tool('copy','复制')+'</div>'+
+    '<button type="button" class="rw-review-btn" data-op="review" hidden>审查此观点</button></div>';
   const typeMenu='<div id="rw-text-sizes" class="rw-type-menu" role="group" aria-label="文字样式" hidden>'+
     '<span>字号</span>'+[14,16,18,20].map((n,i)=>'<button type="button" data-size="'+(2+i)+
       '" aria-label="'+['小号','正文','大号','特大'][i]+' '+n+' px">'+n+'</button>').join('')+
@@ -116,7 +117,7 @@
       '<div class="rw-proposal-bottom"><small role="status"></small><button type="button" data-op="edit">编辑建议</button>'+
       '<button type="button" data-op="apply">采纳并替换</button></div></div></section>';
 
-  function init({editor,reader,canEdit,multiLevel,closeSubs}) {
+  function init({editor,reader,highlights,canEdit,multiLevel,closeSubs}) {
     const root=document.createElement('div');
     root.className='rw-selection-tools';
     root.innerHTML='<div class="rw-edit-bar">'+toolbar+typeMenu+'</div>'+direct+rewrite;
@@ -127,6 +128,8 @@
     const card=get('.rw-rewrite-card'), menu=get('.rw-direct'), polishBtn=get('[data-choice="润色"]');
     const own=get('.rw-own'), input=get('.rw-own textarea'), send=get('[type="submit"]');
     const directBtn=get('[data-op="direct"]'), tools=get('.rw-tools');
+    const reviewBtn=get('[data-op="review"]');
+    let point=null;
     const calm=matchMedia('(prefers-reduced-motion: reduce)'), still=()=>calm.matches||document.hidden;
     const proposal=get('.rw-proposal'), diff=get('.rw-rewrite-diff'), area=get('.rw-proposal textarea');
     const apply=get('[data-op="apply"]'), edit=get('[data-op="edit"]'), count=get('.rw-proposal-bottom small');
@@ -170,7 +173,9 @@
       go('bar');
       root.style.visibility='';
       window.CSS?.highlights?.delete('rw-rewrite-selection');
-      range=target=side=null;
+      range=target=side=point=null;
+      bar.removeAttribute('data-point');
+      reviewBtn.hidden=true;
       source='';
       input.value=area.value='';
       diff.replaceChildren();
@@ -217,8 +222,10 @@
       const above=rect.top-box.top-gap-gutter, below=box.bottom-rect.bottom-gap-gutter;
       const room=Math.max(above,below);
       root.style.maxWidth=available+'px';
-      root.toggleAttribute('data-tight',available<(step==='result'?380:610)||room<(step==='result'?260:90));
-      root.toggleAttribute('data-tiny',available<430);
+      const extra=point&&!bar.hasAttribute('data-point')?90:0;
+      root.toggleAttribute('data-tight',available<(step==='result'?380:610+extra)||room<(step==='result'?260:90));
+      root.toggleAttribute('data-tiny',available<430+extra);
+      root.toggleAttribute('data-wrap-review',!!extra&&available<470);
       // 给建议稿独立的滚动区域，操作和指令框保持可见。优先沿用当前一侧，避免切换风格时跳动。
       const minHeight=Math.min(236,box.height-2*gutter);
       if(step==='result'&&(!side||(side==='above'?above:below)<minHeight)){
@@ -255,6 +262,15 @@
         item.setAttribute('aria-pressed',String(pixels===Number(item.dataset.size)*2+10));
       }
     }
+    // 点击只显示审查入口，划选仍保留原来的改写与排版工具。
+    editor.addEventListener('report-point-offer',({detail})=>{
+      if(!canEdit())return;
+      hide();
+      point=detail;range=detail.range.cloneRange();source=range.toString();
+      bar.setAttribute('data-point','');
+      root.hidden=reviewBtn.hidden=false;
+      go('bar');measure();
+    });
     function offer(){
       const selection=getSelection();
       if(!canEdit()||!selection.rangeCount||selection.isCollapsed||!selection.toString().trim())return hide();
@@ -263,6 +279,8 @@
       if(![...editor.querySelectorAll(':scope > p')].some(p=>selected.intersectsNode(p)))return hide();
       hide();
       range=selected.cloneRange();source=range.toString();
+      point=highlights.pointIn(range);
+      reviewBtn.hidden=!point;
       root.hidden=false;
       go('bar');
       updateTools();measure();
@@ -395,6 +413,12 @@
       if(b===polishBtn)return;             // 有下一级，开合归多级菜单管
       if(b.dataset.choice)return preview(b.dataset.choice);
       const op=b.dataset.op;
+      if(op==='review'){
+        const selected=point;
+        hide();
+        if(selected)highlights.reviewPoint(selected);
+        return;
+      }
       if(op==='direct')return start(op,e.detail===0);
       if(bar.contains(b)&&step!=='bar')go('bar');
       if(b.dataset.size)return format('fontSize',b.dataset.size);
@@ -439,9 +463,9 @@
           go('bar');position();
           if(btn)focus(btn);else restore();
         }
-        else {restore();hide();}
+        else {if(!bar.hasAttribute('data-point'))restore();hide();}
       } else if(e.key==='Tab'&&!e.shiftKey&&e.target===editor&&!bar.hidden){
-        e.preventDefault();focus(bar.querySelector('button'));
+        e.preventDefault();focus(bar.hasAttribute('data-point')?reviewBtn:directBtn);
       }
     },true);
     document.addEventListener('pointerdown',e=>{if(!root.contains(e.target))hide()},true);
@@ -451,6 +475,7 @@
     document.addEventListener('selectionchange',()=>{
       if(!root.hidden&&!formatting&&!bar.hidden&&!root.contains(document.activeElement)){
         const selection=getSelection();
+        if(bar.hasAttribute('data-point')&&selection.isCollapsed&&selection.anchorNode&&range.isPointInRange(selection.anchorNode,selection.anchorOffset))return;
         if(selection.isCollapsed||!editor.contains(selection.anchorNode))hide();
       }
     });

@@ -1,34 +1,21 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 
-const {rules,status}=window.GkxQR2Data;
+const {status}=window.GkxQR2Data;
 
+const prompt=s=>'已完成 '+s.percent+'%。停止后跳过剩余检查，直接用当前初稿生成成稿。';
 function describe(s) {
-  const round='第 '+s.round+' 轮';
-  if(s.phase==='reviewing')return {
-    label:'质量审查', count:s.checked+' / '+rules.length+' 项',
-    headline:'正在'+rules[s.checked][3], detail:round+'审查',
-    prompt:'已检查 '+s.checked+' / '+rules.length+' 项。终止后将跳过剩余审查和自动修改，直接用 '+s.version+' 生成成稿。'
-  };
-  if(s.phase==='rewriting')return {
-    label:'正在修改初稿', count:s.chosen.length+' 处问题',
-    headline:'正在根据审查意见修改初稿', detail:round+'审查',
-    prompt:'终止后将跳过未完成的修改和后续审查，直接用 '+s.version+' 生成成稿。'
-  };
-  if(s.phase==='continuing')return {
-    label:'正在续写', count:'',
-    headline:'正在根据补充材料续写', detail:'补充正文',
-    prompt:'终止后将跳过未完成的续写和后续审查，用已保存的正文生成成稿。'
-  };
-  if(s.phase==='incomplete')return {headline:'审查未完成',detail:round+'审查'};
-  return {headline:'成稿已生成',detail:s.version+' · '+status[s.phase]};
+  if(s.phase==='reviewing')return {headline:'正在审查报告初稿',detail:'已完成 '+s.percent+'%'};
+  if(s.phase==='incomplete')return {headline:'审查未完成',detail:s.reason};
+  if(s.phase==='skipped')return {headline:'成稿已生成',detail:status.skipped};
+  return {headline:'成稿已生成',detail:'质量审查 '+s.score+' 分'};
 }
 
 function StopButton({onClick}) {
-  return <button type="button" className="qflow-stop" onClick={onClick}>终止审查</button>;
+  return <button type="button" className="qflow-stop" onClick={onClick}>停止审查</button>;
 }
 
-function StopDialog({cycle, prompt, dismiss, primary}) {
+function StopDialog({cycle, message, dismiss, primary}) {
   const dialog=useRef(null);
   const [error,setError]=useState('');
   useEffect(()=>{
@@ -46,12 +33,12 @@ function StopDialog({cycle, prompt, dismiss, primary}) {
   return createPortal(<dialog className="qflow-confirm" ref={dialog}
     aria-labelledby="qflow-confirm-title" aria-describedby="qflow-confirm-detail"
     onCancel={dismiss} onKeyDown={event=>event.stopPropagation()}>
-    <h2 id="qflow-confirm-title">终止质量审查？</h2>
-    <p id="qflow-confirm-detail">{prompt}</p>
+    <h2 id="qflow-confirm-title">停止质量审查？</h2>
+    <p id="qflow-confirm-detail">{message}</p>
     {error&&<p role="alert">{error}</p>}
     <footer>
       <button type="button" onClick={dismiss}>继续审查</button>
-      <button type="button" className="qflow-submit" onClick={submit}>终止并生成成稿</button>
+      <button type="button" className="qflow-submit" onClick={submit}>停止并生成成稿</button>
     </footer>
   </dialog>,document.body);
 }
@@ -64,9 +51,9 @@ export function useReviewControls(review,cycle,openReport,inspect){
   const info=describe(review);
   const bar=useRef(null),primary=useRef(null);
   const [inView,setInView]=useState(true);
-  const [prompt,setPrompt]=useState('');
+  const [message,setMessage]=useState('');
   useEffect(()=>{
-    if(!active){setPrompt('');return;}
+    if(!active){setMessage('');return;}
     const observer=new IntersectionObserver(entries=>{
       const entry=entries.at(-1);
       setInView(entry.intersectionRatio>.8 && !entry.target.closest('[aria-hidden="true"]'));
@@ -76,27 +63,31 @@ export function useReviewControls(review,cycle,openReport,inspect){
   },[active]);
   function request(){
     const snapshot=cycle.requestStop();
-    if(snapshot)setPrompt(describe(snapshot).prompt);
+    if(snapshot)setMessage(prompt(snapshot));
   }
   function dismiss(){
-    setPrompt('');
+    setMessage('');
     cycle.cancelStop();
   }
 
   const metadata=<span className="qflow-meta">
-    <span>{delivered?'成稿':'报告初稿'} · {review.version}{active&&review.phase!=='continuing'?' · 第 '+review.round+' 轮':''}</span>
-    {!active&&<span className="qflow-verdict">{status[review.phase]}</span>}
+    <span>{delivered?'成稿':'报告初稿'} · {review.version}</span>
+    {!active&&review.phase!=='done'&&<span className="qflow-verdict">{status[review.phase]}</span>}
   </span>;
   const progress=active&&<div className="qflow-bar" ref={bar} role="group" aria-label="报告审查进度">
     <div className="qflow-progress" role="status">
-      <div className="qflow-line"><strong>{info.label}</strong><span>{info.count}</span></div>
-      {review.phase==='reviewing'?
-        <div className="qflow-track" role="progressbar" aria-label="已检查项目"
-          aria-valuemin={0} aria-valuemax={rules.length} aria-valuenow={review.checked}>{rules.map(([id],i)=>
-          <i key={id} className={i<review.checked?'done':i===review.checked?'current':''}/>)}</div>:
-        <div className="qflow-track indeterminate" aria-hidden="true"/>}
+      <div className="qflow-line"><strong>正在质量审查</strong><span>{review.percent}%</span></div>
+      <div className="qflow-track" role="progressbar" aria-label="审查进度"
+        aria-valuemin={0} aria-valuemax={100} aria-valuenow={review.percent}><i style={{width:review.percent+'%'}}/></div>
     </div>
     <StopButton onClick={request}/>
+  </div>;
+  const result=review.phase==='done'&&<div className="qflow-bar qflow-result" role="group" aria-label="质量审查结果">
+    <div className="qflow-line"><strong>质量审查完成</strong><span className="qflow-score"><b>{review.score}</b>分</span></div>
+    <div className="qflow-line">
+      <span className="qflow-count">{review.issues.length} 项待更正问题</span>
+      <button type="button" className="qflow-detail" onClick={openReport}>查看审查详情</button>
+    </div>
   </div>;
   const hud=<footer className="qflow-hud" onPointerDown={e=>e.stopPropagation()}>
     <h2 aria-live="polite">{info.headline}</h2>
@@ -110,7 +101,7 @@ export function useReviewControls(review,cycle,openReport,inspect){
       </button>
       {active&&!inView&&<StopButton onClick={request}/>}
     </div>
-    {active&&prompt&&<StopDialog cycle={cycle} prompt={prompt} dismiss={dismiss} primary={primary}/>}
+    {active&&message&&<StopDialog cycle={cycle} message={message} dismiss={dismiss} primary={primary}/>}
   </footer>;
-  return {metadata,progress,hud};
+  return {metadata,progress:progress||result,hud};
 }
