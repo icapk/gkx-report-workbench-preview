@@ -117,7 +117,7 @@
     // 同一份报告内切换视图，材料按版本单独保存。
     const formatHost = document.getElementById('format-content');
     let currentFormat = 'word';
-    const editing = window.ReportEditing.init({editor,reader,canEdit:()=>currentFormat==='word'&&!editor.hidden,multiLevel,closeSubs});
+    const editing = window.ReportEditing.init({editor,reader,highlights,canEdit:()=>currentFormat==='word'&&!editor.hidden,multiLevel,closeSubs});
     editor.contentEditable = 'true';
     editor.setAttribute('tabindex', '0');
     editor.setAttribute('role', 'textbox');

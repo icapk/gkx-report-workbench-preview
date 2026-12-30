@@ -27,11 +27,11 @@
   function list(panel, how) {
     if (!how || off() || !panel.offsetParent) return null;
     const opened = () => [...panel.querySelectorAll('.au-body > article:not(.au-compact)')];
-    const figures = () => [...panel.querySelectorAll('.au-score strong, .au-total strong, .au-tabs b')];
+    const figures = () => [...panel.querySelectorAll('.au-total-score strong, .au-part-head b, .au-tabs b')];
     const before = new Set(opened().map(el => el.dataset.key)), texts = figures().map(el => el.textContent);
     return () => {
       if (how === 'filter' || how === 'result') {
-        if (how === 'result') appear(panel.querySelector('.au-stats'));
+        if (how === 'result') appear(panel.querySelector('.au-scorecard'));
         return appear(panel.querySelector('.au-body'));
       }
       // 新打开的那条，内容淡出来；变了的数字淡一下

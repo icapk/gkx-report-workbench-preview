@@ -1,13 +1,11 @@
 import React, {useLayoutEffect, useMemo, useRef} from 'react';
-import {sourceSlots,reviewChecks} from './reviewModel.js';
+import {sourceSlots} from './reviewModel.js';
 
 const clamp = value => Math.max(0, Math.min(1,value));
 export function NeuralCanvas({model, prompt, review, affected, selected, onSelect, children}) {
   const stage=useRef(null), canvas=useRef(null), labels=useRef(null), renderer=useRef(null), resetButton=useRef(null);
   const current=useRef(null), hover=useRef(null), manualWide=useRef(null);
-  const reviewing=review.phase==='reviewing'||review.phase==='rewriting';
-  const visibleSelection=selected==='rv' && !reviewing ? null : selected;
-  current.current={review,affected,selected:visibleSelection};
+  current.current={review,affected,selected};
   const sources=useMemo(()=>sourceSlots(model.sources),[model]);
   const groups=useMemo(()=>model.groups.filter(group=>sources.some(s=>s.group===group.id)),[model,sources]);
   const nodes=useMemo(()=>[
@@ -17,14 +15,14 @@ export function NeuralCanvas({model, prompt, review, affected, selected, onSelec
     ...model.fields.slice(0,8).map((f,i)=>({id:'q'+(i+1),name:f.name,kind:'requirement'})),
     ...groups.map(g=>{const extra=model.sources.filter(s=>s.group===g.id).length-sources.filter(s=>s.group===g.id).length;
       return {id:'D:'+g.id,name:g.name+(extra?' +'+extra:''),kind:'group'};}),
-    {id:'rep',name:'报告初稿',kind:'report'},{id:'rv',name:'质量审查',kind:'review'}
+    {id:'rep',name:'报告初稿',kind:'report'}
   ],[model,sources,groups,prompt]);
 
   useLayoutEffect(()=>{
     const area=stage.current, box=area.getBoundingClientRect();
     const spec={reqs:Math.min(8,model.fields.length),sources,groups,
       chapters:model.chapters.map(ch=>({id:ch.id,sections:ch.children.length})),
-      tail:{review:'rv'},wide:box.width>box.height*1.15,view:{w:box.width,h:box.height}};
+      tail:null,wide:box.width>box.height*1.15,view:{w:box.width,h:box.height}};
     const viz=window.VIZ.create(canvas.current,spec);renderer.current=viz;
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
     const entries=Object.values(viz.layout().N);
@@ -45,14 +43,11 @@ export function NeuralCanvas({model, prompt, review, affected, selected, onSelec
       viz.orient(manualWide.current ?? ((r.width-96)/Math.max(1,r.height-252)>(viz.wide?1.1:1.2)),motion.matches);
       schedule();
     }
-    let prevPhase='',phaseAt=clock,reviewNodeRound=null,reviewNodeStart=clock;
+    let prevPhase='',phaseAt=clock;
     function frame(now) {
       raf=0;
       const {review:s,affected,selected}=current.current;
       const live=window.QualityCycle.running(s);
-      const checking=s.phase==='reviewing'||s.phase==='rewriting';
-      const round=checking?s.task+':'+s.round:null;
-      if(round!==reviewNodeRound){reviewNodeRound=round;reviewNodeStart=now;}
       const phaseKey=[s.task,s.round,s.phase,s.checked].join('/');
       if(prevPhase!==phaseKey){prevPhase=phaseKey;phaseAt=now;}
       const reduced=motion.matches, t=reduced?0:(now-clock)/1000;
@@ -65,8 +60,6 @@ export function NeuralCanvas({model, prompt, review, affected, selected, onSelec
         if(n.kind==='ch'&&affected.includes(n.id))node[n.id].flag=1;
         if(n.kind==='ch')node[n.id].ring=0;
       }
-      const reviewGrowth=checking?(reduced?1:clamp((now-reviewNodeStart)/270)):0;
-      node.rv={g:reviewGrowth,lg:reviewGrowth,st:2,on:checking};
       node.rep.glint=!reduced && elapsed<.7 && s.phase!=='reviewing'?1-elapsed/.7:0;
       function path(from,to,warning=false,pulse=false) {
         const route=viz.chain(from,to);if(route.length<2)return;
@@ -74,14 +67,9 @@ export function NeuralCanvas({model, prompt, review, affected, selected, onSelec
         if(pulse && !reduced)flows.push({n:route,warn:warning});
         else marks.push({n:route,c:warning?1:0,dash:warning,nodot:true});
       }
-      if(checking) {
-        const submit=!s.checked && elapsed<.45;
-        path(submit?'rep':'rv',submit?'rv':'rep',false,true);
-      }
       if(live && affected.length && s.checked)path('rep',affected[0],true,true);
       if(focus) {
         keep[focus]=hl[focus]=1;
-        if(checking && (focus==='rv'||focus==='rep')){path('rep','rv');if(focus==='rv')affected.forEach(ch=>path('rep',ch,true));}
         const ch=model.chapters.find(ch=>ch.id===focus);
         if(ch){path(ch.id,'rep');ch.sources.filter(id=>node[id]).forEach(id=>path(id,ch.id));}
         const source=sources.find(item=>item.id===focus);
@@ -89,7 +77,7 @@ export function NeuralCanvas({model, prompt, review, affected, selected, onSelec
       }
       viz.frame({node,lg,flows,hl,keep,marks,markMap:keep,fresh:{},dim:focus?0.55:0,
         t,dt:Math.min(.08,(now-last)/1000),jump:last===clock,reduce:reduced,mode:live?'running':'done',
-        wake:1,pulse:live?elapsed:-1,burst:-1,dust:reduced?1:clamp(t),lean:checking?['rv','rep']:live?['rep']:[]});
+        wake:1,pulse:live?elapsed:-1,burst:-1,dust:reduced?1:clamp(t),lean:live?['rep']:[]});
       last=now;
       resetButton.current.hidden=!selected && !viz.moved() && manualWide.current===null;
       elements.forEach(el=>{
@@ -98,7 +86,6 @@ export function NeuralCanvas({model, prompt, review, affected, selected, onSelec
         el.style.transform='translate('+Math.round(p.x)+'px,'+Math.round(p.y)+'px)';
         el.style.visibility=node[id].g>.45?'visible':'hidden';
         el.dataset.side=viz.meta[id]?.side||'';
-        if(id==='rv') el.dataset.peekSide=p.x>area.clientWidth-205?'left':'right';
       });
       if(!reduced) schedule();
     }
@@ -129,20 +116,17 @@ export function NeuralCanvas({model, prompt, review, affected, selected, onSelec
   },[model,groups,sources,prompt]);
 
   useLayoutEffect(()=>{
-    if(!reviewing && hover.current==='rv')hover.current=null;
-    if(!reviewing && selected==='rv')onSelect(null);
     stage.current.dispatchEvent(new Event('neural-state'));
-  },[review,reviewing,selected,affected,onSelect]);
+  },[review,selected,affected]);
   useLayoutEffect(()=>{
     const viz=renderer.current;
     if(!viz)return;
     const scale=viz.scale()/viz.view().z;
-    viz.focusOn(visibleSelection && viz.layout().N[visibleSelection] && !visibleSelection.startsWith('D:') ? visibleSelection : null,visibleSelection?.startsWith('c') ? Math.max(scale,145) : scale);
+    viz.focusOn(selected && viz.layout().N[selected] && !selected.startsWith('D:') ? selected : null,selected?.startsWith('c') ? Math.max(scale,145) : scale);
     viz.resetView(true);stage.current.dispatchEvent(new Event('neural-state'));
-  },[model,visibleSelection]);
+  },[model,selected]);
   function point(id){hover.current=id;stage.current?.dispatchEvent(new Event('neural-state'));}
   function pick(id) {
-    if(id==='rv' && !reviewing)return;
     const next=id===selected?null:id;
     onSelect(next);
   }
@@ -152,14 +136,12 @@ export function NeuralCanvas({model, prompt, review, affected, selected, onSelec
     <div className="qr-labels" ref={labels}>
       {nodes.map(n=>{const title=n.id==='rep' && done?'成稿':n.name;
         return <button key={n.id} type="button" className={'qr-node qr-'+n.kind} data-network-node={n.id}
-          hidden={n.id==='rv' && !reviewing}
           data-selected={selected===n.id||undefined} aria-label={title} title={title}
           onPointerEnter={()=>point(n.id)} onPointerLeave={()=>point(null)} onFocus={()=>point(n.id)} onBlur={()=>point(null)}
           onClick={()=>pick(n.id)}>
           {n.number&&<span className="qr-number">{n.number}</span>}
-          <span className="qr-label">{title}{n.id==='rv' && reviewing && <small>{review.phase==='rewriting'?'退回修改':'已查 '+review.checked+' / '+window.GkxQR2Data.rules.length+' 项'}</small>}
+          <span className="qr-label">{title}
             {n.id==='rep'&&<small>{review.version}</small>}</span>
-          {n.id==='rv' && reviewing && <span className="qr-peek" aria-hidden="true">{reviewChecks(review).map(c=><span key={c.id} data-state={c.status}>{c.name}<em>{c.label}</em></span>)}</span>}
         </button>;})}
     </div>
     <button type="button" ref={resetButton} className="qr-reset" hidden onClick={()=>{

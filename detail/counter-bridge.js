@@ -226,9 +226,8 @@
     highlightStyle.textContent = '#editor ::highlight(counter-focus){background-color:#fff3c9;color:#1d2129}' +
       '@media(forced-colors:active){#editor ::highlight(counter-focus){background-color:Highlight;color:HighlightText}}';
     document.head.append(highlightStyle);
-    let mark, overlay, reviewInk, reviewTimer, reviewResize;
+    let mark, overlay, reviewInk, reviewResize;
     function clearHighlight() {
-      clearTimeout(reviewTimer);
       reviewResize?.disconnect();
       reviewInk?.remove();
       reviewInk=null;
@@ -239,7 +238,8 @@
     }
     // Both review lists mark the exact rendered lines, including short punctuation
     // and rich-text runs. This layer belongs to the paper, never to the saved HTML.
-    function locateReview(block,start,text) {
+    // tone 为 done 时标绿，表示这里是改好的文字；否则标黄。标记留到收起卡片或继续编辑为止。
+    function locateReview(block,start,text,tone='') {
       clearHighlight();
       if (editor.hidden || !text || !editor.contains(block)) return false;
       const range=rangeFor(block,{start,end:start+text.length});
@@ -247,7 +247,7 @@
       byId('report-inspector').dispatchEvent(new CustomEvent('review-locate',{bubbles:true,detail:{block,range}}));
       mark=block;
       const ink=document.createElement('div');
-      ink.className='review-ink';
+      ink.className='review-ink'+(tone==='done'?' review-ink-done':'');
       ink.setAttribute('aria-hidden','true');
       editor.after(ink);
       reviewInk=ink;
@@ -266,7 +266,6 @@
       paint();
       reviewResize=new ResizeObserver(paint);
       reviewResize.observe(editor);
-      reviewTimer=setTimeout(clearHighlight,3600);
       return true;
     }
     function locate(selection, original, scroll = true) {

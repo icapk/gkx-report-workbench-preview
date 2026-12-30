@@ -365,6 +365,12 @@ body :is(button, summary, a):focus-visible { outline: 2px solid var(--rw-primary
 .rw-float-bar .rw-ai-btn svg { color: var(--accent); }
 .rw-float-bar .rw-ai-btn svg:last-child { width: 14px; height: 14px; margin-left: -2px; color: var(--rw-muted); }
 .rw-float-bar .rw-ai-btn:hover:enabled { color: #2756ee; background: var(--accent-soft); }
+.rw-float-bar .rw-review-btn { flex: none; width: auto; padding-inline: 8px; font-weight: 600; }
+.rw-float-bar .rw-review-btn:hover:enabled { color: #2756ee; background: var(--accent-soft); }
+.rw-edit-bar[data-point] .rw-float-bar > :not(.rw-review-btn),
+.rw-selection-tools[data-step="own"] .rw-review-btn { display: none; }
+.rw-selection-tools[data-wrap-review] .rw-float-bar { flex-wrap: wrap; }
+.rw-selection-tools[data-wrap-review] .rw-review-btn { margin-left: auto; }
 .rw-float-sep { flex: none; height: 16px; width: 1px; background: var(--edge); margin: 0 4px; }
 .rw-type-menu {
   display: flex; justify-content: space-between; align-items: center; margin-inline: 8px;

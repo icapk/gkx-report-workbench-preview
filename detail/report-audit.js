@@ -1,431 +1,306 @@
+// 右栏的质量审查和对抗审查。两个面板各看各的条目，共用评分卡、条目卡片和重新审查。
 (() => {
   'use strict';
-  const {esc,icon,btn,line,note,states,taskName,pairs,message}=window.ReviewDialogs;
-  const {qualityScore,bands,standards,focus}=window.ReviewEngine;
+  const {esc,icon,btn,note,pairs}=window.ReviewDialogs;
+  const {risks,settled}=window.ReviewEngine;
   const byId=id=>document.getElementById(id);
   const notify=window.reportActions.notify;
-  const disabled=condition=>condition?'disabled':'';
+  const names={q:'质量审查',d:'对抗审查'};
+  const tabs=[['pending','待处理'],['changed','已修改'],['ignored','已忽略']];
+  const inTab=(x,tab)=>tab==='changed'?settled(x):x.state===tab;
   const badge=(text,tone='')=>'<span class="au-badge '+tone+'">'+text+'</span>';
+  const tag=text=>'<span class="au-tag">'+text+'</span>';
   const textLink=(op,label,attr='')=>btn(op,label,'au-link',attr);
-  const quote=value=>'<blockquote>'+esc(value)+'</blockquote>';
-  const footer=(left,right)=>'<footer class="au-footer">'+left+right+'</footer>';
-  const section=(html,classes='')=>'<div class="au-body '+classes+'">'+html+'</div>';
-  const title=(label,sub)=>'<strong>'+label+'</strong><small>'+sub+'</small>';
-  const diff=x=>'<span class="au-diff"><del>'+esc(x.before)+'</del>'+(x.after==null?'':'<span>→</span><ins>'+esc(x.after||'删除')+'</ins>')+'</span>';
-  const reviewBtn=(action='run')=>btn(action,icon('again',18)+'重新审查','au-restart');
-  const view=()=>({tab:'list',filter:'',status:'pending',open:null});
+  const section=html=>'<div class="au-body">'+html+'</div>';
+  const empty=(pose,heading,text='',action='')=>'<wb-empty pose="'+pose+'" size="compact" heading="'+heading+'"'+(text?' note="'+text+'"':'')+'>'+action+'</wb-empty>';
+  const figure=n=>n==null?'—':String(n);
+  // 变化值至少留一位小数：+5.0、+8.75
+  const delta=n=>{
+    if(!n)return '';
+    const text=String(Math.abs(n));
+    return '<span class="au-delta'+(n<0?' down':'')+'" title="较本轮初始得分">'+(n>0?'+':'−')+(text.includes('.')?text:text+'.0')+'</span>';
+  };
+  const levelText={high:'高',mid:'中',low:'低',none:'无'};     // 对抗审查的卡片和评分卡共用
+  const changedText='原文已变更，请重新审查';
+  const view=()=>({tab:'pending',type:'',open:null});
+
   function init(options){
-    let data,db,bridge,dialogs;
+    let data,db,bridge,dialogs,job=null,locating=false;
     const {editor,report}=options;
     const panels={q:byId('audit-quality'),d:byId('debate-panel')};
     const views={q:view(),d:view()};
-    const runs={q:null,d:null};
-    const qualityArchive=byId('audit-archive');
-    let returnToQuality;
-    function archive(on=true){
-      if(on) returnToQuality=panels.q.contains(document.activeElement)?document.activeElement:null;
-      panels.q.hidden=on;qualityArchive.hidden=!on;
-      window.ReviewMotion?.appear(on?qualityArchive:panels.q);
-      const opener=returnToQuality?.isConnected?returnToQuality:panels.q.querySelector('[data-au="detail"]');
-      (on?byId('audit-return'):opener)?.focus({preventScroll:true});
+    const kinds=Object.keys(panels);
+    const items=k=>db[k]?.items||[];
+    const shown=new Map();     // 面板上次画出来时，各条的原文是否已变更
+
+    /* ---- 评分卡 ---- */
+    function scoreRow(name,weight,score,change,info){
+      return '<div class="au-part"><div class="au-part-head"><span>'+name+'<small>'+weight+'</small></span>'+
+        '<span>'+delta(change)+'<b class="'+(score==null?'quiet':'')+'">'+figure(score)+'</b></span></div>'+
+        '<div class="au-bar" role="progressbar" aria-label="'+name+'得分" aria-valuemin="0" aria-valuemax="100"'+
+        (score==null?' aria-valuetext="未评分"':' aria-valuenow="'+score+'"')+'><i style="width:'+(score??0)+'%"></i></div>'+
+        '<div class="au-part-info">'+info+'</div></div>';
     }
-    function summary(score,label,round,entries,v){
-      // 评分和问题筛选共用一行，把空间留给当前意见。
-      const number=score==null?'待核验':score+'<small>分</small>';
-      const detail=btn('detail','<strong>'+number+'</strong><span>'+label+icon('down',13)+'</span>',
-        'au-score'+(score==null?' quiet':''),'aria-label="评分明细" title="'+round+' · 查看评分明细"');
-      const cols=entries.map(([key,label,count,tone])=>{
-        const value=typeof count==='number'?count:esc(count);
-        return btn('filter:'+key,'<strong class="'+(tone||'')+'">'+value+'</strong><span>'+label+'</span>',
-          'au-total'+(typeof count!=='number'?' au-total-text':''),'aria-pressed="'+(key===v.filter)+'" aria-label="'+label+' '+count+
-          (typeof count==='number'?' 项':'')+'" title="'+(key===v.filter?'取消筛选':'筛选'+label)+'"');
-      }).join('');
-      return '<div class="au-stats">'+detail+'<div class="au-totals">'+cols+'</div></div>';
+    function scoreCard(){
+      const s=data.scores(),open=items('q').filter(x=>x.state==='pending').length;
+      const quality=db.q?'<span>待修改 <b>'+open+'</b></span>':'<span>未完成审查</span>';
+      const debate=db.d?.full?risks(db.d.items).map(([name,level])=>
+        '<span>'+name+' '+badge(levelText[level],level)+'</span>').join(''):'<span>未做全文审查</span>';
+      return '<section class="au-scorecard" aria-label="评分"><div class="au-total-score"><span>综合评分</span>'+
+        '<strong class="'+(s.total==null?'quiet':'')+'">'+figure(s.total)+'<small>/ 100</small></strong>'+
+        (s.total!=null&&(s.qDelta||s.dDelta)?'<em title="按已处理的条目估算，重新审查后得出正式分">预估</em>':'')+delta(s.delta)+'</div>'+
+        scoreRow('质量审查','40%',s.q,s.qDelta,quality)+scoreRow('对抗审查','60%',s.d,s.dDelta,debate)+'</section>';
     }
-    function tabs(v,labels,filters){
-      const entries=labels.map(([value,label])=>labels.length===1?'<strong>'+label+'</strong>':
-        btn('tab:'+value,label,'','aria-pressed="'+(v.tab===value)+'"')).join('');
-      const filter=v.tab==='list'?'<label class="au-filter"><select aria-label="处理状态">'+pairs(filters,v.status)+'</select>'+icon('down')+'</label>':'';
-      return '<div class="au-tabs">'+entries+filter+'</div>';
+
+    /* ---- 条目 ---- */
+    const visible=k=>items(k).filter(x=>inTab(x,views[k].tab)&&(!views[k].type||x.type===views[k].type));
+    const typesOf=k=>{
+      const base=k==='q'?window.GkxQR2Data.rules.map(rule=>rule[1]):window.ReviewEngine.focus.map(([name])=>name);
+      return [...new Set([...base,...items(k).map(x=>x.type)])];
+    };
+    function filters(k){
+      const v=views[k];
+      const buttons=tabs.map(([key,label])=>btn('tab:'+key,label+' <b>'+items(k).filter(x=>inTab(x,key)).length+'</b>','',
+        'aria-pressed="'+(v.tab===key)+'"')).join('');
+      return '<div class="au-tabs">'+buttons+'<label class="au-filter"><select aria-label="问题类型">'+
+        pairs({'':'全部类型',...Object.fromEntries(typesOf(k).map(name=>[name,name]))},v.type)+'</select>'+icon('down')+'</label></div>';
     }
-    // A row navigates within the draft. Only its disclosure button changes the list layout.
-    function cardHead(x,i,v,tag,{single=false,quick=false,change='',title=x.title}={}){
-      const open=v.open===i;
-      const context=[x.chapter,x.type].filter(Boolean).join(' · ');
-      const copy='<span class="review-copy"><strong>'+esc(title)+'</strong>'+
-        (change?'':'<span class="review-caption">'+esc(context)+'</span>')+'</span>';
-      const label=x.invalid?'原文位置已变化':'定位原文';
-      const jump=btn('locate:'+i,copy+change+tag,'review-jump au-card-head',
-        'aria-label="'+esc(title+'，'+label+'，'+context)+'" title="'+esc(label+(x.chapter?' · '+x.chapter:''))+'"'+
-        (v.current===x?' aria-current="location"':''));
-      const toggle=single?'':btn('expand:'+i,icon('down',16),'review-toggle',
-        'aria-expanded="'+open+'" data-tip="'+(open?'收起':'展开')+'详情" aria-label="'+(open?'收起':'展开')+'详情，'+esc(title)+'"');
-      return '<div class="review-row">'+jump+(quick?btn('fix:'+i,'修正','au-quick'):'')+toggle+'</div>';
+    function actions(x){
+      const {id}=x;
+      if(x.state==='ignored')return btn('restore:'+id,'恢复处理','au-outline');
+      if(settled(x))return btn('undo:'+id,'撤回','au-outline');
+      return textLink('ignore:'+id,'忽略')+btn('handled:'+id,'已处理','au-outline')+
+        btn('adopt:'+id,'采纳改写','au-outline',!x.after||data.moved(x)?'disabled':'');
     }
-    // 重画前后认得出是同一条，动效才接得上
-    const article=(x,classes='')=>'<article class="review-entry'+classes+'" data-key="'+esc([x.p,x.type,x.before].join('|'))+'">';
-    // 处理完一条，接着打开它后面那一条；列表停在原处
-    function openNext(k,from){
-      const rows=(k==='q'?qList:dItems)(views[k]);
-      views[k].open=(rows.find(([n])=>n>=from)||rows.at(-1))?.[0]??null;
+    // 标题就是问题类型；同类型的卡片靠第二行的章节和原文区分，展开后原文在下方，不重复。
+    function card(k,x){
+      const open=views[k].open===x.id;
+      // 对抗审查一直标风险等级；质量审查只标「待修改」，处理后消失
+      const mark=k==='d'?badge(levelText[x.risk],x.risk):x.state==='pending'?badge('待修改'):'';
+      const flags=(data.moved(x)?tag('原文已变更'):'')+(x.single?tag('单条审查'):'')+
+        (x.state==='applied'?tag('已采纳'):x.state==='handled'?tag('已处理'):x.state==='ignored'?tag('已忽略'):'');
+      const head='<div class="review-row">'+btn('expand:'+x.id,'<span class="review-copy"><strong>'+esc(x.type)+'</strong>'+
+        '<span class="review-caption">'+flags+'<span>'+esc([x.chapter,open?'':x.before].filter(Boolean).join(' · '))+'</span></span></span>'+
+        mark+'<span class="review-toggle" aria-hidden="true">'+icon('down',16)+'</span>','review-jump au-card-head','aria-expanded="'+open+'"')+'</div>';
+      if(!open)return '<article class="review-entry au-compact" data-key="'+x.id+'">'+head+'</article>';
+      const applied=x.state==='applied';
+      const hints=x.state!=='pending'?[]:[x.single?'单条审查不参与计分。':'',
+        !x.after?'暂无改写稿，请自行修改':data.moved(x)?changedText:''].filter(Boolean);
+      return '<article class="review-entry" data-key="'+x.id+'">'+head+'<div class="au-detail-body">'+
+        '<h4>原文</h4><blockquote>'+esc(x.before)+'</blockquote>'+
+        (x.after?'<h4>'+(applied?'已采纳的改写':'推荐改写')+'</h4><blockquote class="au-after">'+esc(x.after)+'</blockquote>':'')+
+        '<h4>'+(x.after?'改写意见':'审查意见')+'</h4><p>'+esc(x.reason)+'</p>'+
+        (!x.after&&x.needed?'<h4>需要补充</h4><p>'+esc(x.needed)+'</p>':'')+
+        (x.sources?.length?'<details class="au-source-detail"><summary>关联材料 '+x.sources.length+' 份</summary>'+x.sources.map(esc).join('<br>')+'</details>':'')+
+        hints.map(note).join('')+'<div class="au-actions">'+actions(x)+'</div></div></article>';
     }
-    function openOf(v,items){
-      if(v.open===null||v.open>=0&&!items.some(([i])=>i===v.open))v.open=items[0]?.[0]??null;
+    function list(k){
+      const v=views[k],rows=visible(k);
+      if(rows.length)return rows.map(x=>card(k,x)).join('');
+      if(v.type&&items(k).some(x=>inTab(x,v.tab)))return empty('sift','这个类型下没有条目','',btn('alltypes','查看全部类型'));
+      if(v.tab==='changed')return empty('nap','暂无已修改的条目');
+      if(v.tab==='ignored')return empty('nap','暂无已忽略的条目');
+      if(!items(k).length)return empty('nap','未发现待处理的问题');
+      return empty('nap','条目已处理完','重新审查可获取当前正文的正式分。');
     }
-    function canQ(x){
-      return !x.invalid&&x.state==='pending'&&!(x.kind==='business'&&db.q.dirty)&&x.after!=null&&data.safeWord(x,x.after);
-    }
-    function qList(v){
-      return db.q.items.map((x,i)=>[i,x]).filter(([,x])=>(!v.filter||x.kind===v.filter)&&x.state===v.status);
-    }
-    function qBatch(items){
-      const used=[];
-      for(const [,x] of items) {
-        if(!canQ(x)||x.method==='rewrite')continue;
-        if(used.some(y=>x.p===y.p&&x.at<y.at+y.before.length&&x.at+x.before.length>y.at))continue;
-        used.push(x);
-      }
-      return used;
-    }
-    function comparison(x){
-      const part=(label,y,action)=>{
-        const at=y.phrase.indexOf(y.before);
-        return btn(action,'<span>'+label+'</span><span>'+esc(y.phrase.slice(0,at))+
-          '<mark>'+esc(y.before)+'</mark>'+esc(y.phrase.slice(at+y.before.length))+'。</span>',
-          'au-compare','title="定位'+esc(y.chapter)+'"');
-      };
-      return '<blockquote>'+part('前文',x.other,'other')+part('本节',x,'here')+'</blockquote>';
-    }
-    function qCard(i,x,v,stale){
-      const open=v.open===i,ignored=x.state==='ignored',manual=!canQ(x);
-      const locked=stale||x.invalid||(x.kind==='business'&&db.q.dirty);
-      const tag=x.invalid?badge('位置变更','mid'):ignored?badge('已忽略'):manual?badge('需核实','mid'):'';
-      const canQuick=!open&&!locked&&!ignored&&!manual&&x.method!=='rewrite';
-      const head=cardHead(x,i,v,tag,{quick:canQuick,change:open||tag?'':diff(x)});
-      if(!open)return article(x,' au-compact')+head+'</article>';
-      const actions=ignored?btn('restore:'+i,'恢复处理','au-outline',disabled(locked)):
-        textLink('ignore:'+i,'忽略',disabled(locked))+
-        btn((manual?'manual:':'fix:')+i,manual?'人工修正':'修正','au-outline',disabled(locked));
-      // 旧记录的说明会重复标题中已标出的数量差异。
-      const reason=x.other?x.reason.replace(/^两处的[^。]+数量不同。/,''):x.reason;
-      return article(x)+head+
-        (x.other?comparison(x):'<blockquote>'+diff(x)+'</blockquote>')+
-        '<p>'+esc(reason)+'</p>'+
-        '<div class="au-actions">'+actions+'</div></article>';
-    }
-    function checks(){
-      return '<div class="au-checks">'+standards.map(([label,desc])=>line('<div>'+title(label,desc)+'</div>',
-        '<span aria-label="未发现问题">'+icon('check',17)+'</span>')).join('')+'</div>';
-    }
-    function qEmpty(v,stale){
-      if(v.status!=='ignored'&&v.filter==='business'&&(db.q.dirty||!db.q.included))
-        return '<wb-empty pose="listen" size="compact" heading="业务规则待审查" note="点击下方「重新审查」，检查已启用的业务规则。"></wb-empty>';
-      if(v.status==='ignored'||(v.filter&&db.q.items.some(x=>x.state===v.status))){
-        const title=v.status==='ignored'&&!v.filter?'暂无已忽略的问题':'当前分类没有匹配的问题';
-        return '<wb-empty pose="sift" size="compact" heading="'+title+'">'+
-          btn('all',v.status==='ignored'?'查看待更正问题':'清除筛选')+'</wb-empty>';
-      }
-      if(stale)return message('正文已修改，请重新审查');
-      const ignored=db.q.items.filter(x=>x.state==='ignored'&&(!v.filter||x.kind===v.filter)).length;
-      const title=ignored?'已处理全部待更正项':v.filter==='business'?'未发现业务规则问题':
-        db.q.included&&!db.q.dirty&&!v.filter?'未发现待更正问题':'未发现基础质量问题';
-      return '<div class="au-done">'+icon('check',16)+'<strong>'+title+'</strong></div>'+
-        (ignored?note('已忽略 '+ignored+' 项。忽略的基础问题仍计入扣分。'):
-         v.filter!=='business'&&!db.q.included?note('重新审查时，会同时检查已启用的业务规则。'):'')+
-        ((!v.filter||v.filter==='basic')&&!db.q.items.some(x=>x.kind==='basic')?checks():'');
+
+    /* ---- 面板 ---- */
+    const busy=k=>job&&(k==='d'||job.quality);
+    const rerun=()=>btn('run',icon('again',18)+'重新审查','au-restart');
+    const footer=html=>'<footer class="au-footer">'+html+'</footer>';
+    const ready=k=>visible(k).filter(x=>x.state==='pending'&&x.after&&!data.moved(x));
+    const batch=k=>ready(k).length>1?btn('batch','批量采纳','au-outline'):'';
+    function progress(){
+      const percent=Math.round(job.done/job.total*100);
+      return section('<div class="au-running" role="status"><strong>'+(job.single?'正在审查这条观点':'正在审查')+'</strong><b>'+percent+'%</b>'+
+        '<div class="au-bar"><i style="width:'+percent+'%"></i></div>'+note('停止后保留当前的分数和条目。')+'</div>')+
+        footer(btn('stop','停止审查','au-outline'));
     }
     function quality(){
-      const q=db.q,v=views.q,stale=data.qStale();
-      if(q.skipped){
-        const s=options.cycle.get();
-        const checks=window.GkxQualityUI.reviewChecks(s);
-        const detail=s.stoppedDuring==='rewriting'?'已跳过本轮自动修改。':
-          s.stoppedDuring==='continuing'?'已跳过未完成的续写。':'已跳过 '+(checks.length-s.checked)+' 项检查。';
-        const items=checks.map(row=>'<li data-state="'+row.status+'"><span>'+esc(row.name)+'</span>'+
-          '<span>'+esc(row.label)+'</span></li>').join('');
-        return section('<header><h3><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="21" height="21"><path d="M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5Z"/><path d="M9 11.5h6"/></svg>自动审查已终止</h3>'+
-          '<p>已按 '+esc(s.version)+' 生成成稿。'+detail+'</p></header>'+
-          '<div class="au-line"><strong>第 '+s.round+' 轮审查</strong><span>已检查 '+s.checked+' / '+checks.length+' 项</span></div>'+
-          '<ul class="au-results">'+items+'</ul>'+
-          note(stale?'正文已修改。重新审查可查看当前正文的评分和修正建议。':'重新审查可获取当前正文的评分和修正建议。'),'au-skipped')+
-          footer(textLink('archive','查看交付时的审查结果'+icon('right')),btn('run',icon('again',16)+'重新审查','au-outline'));
+      if(!db.q){
+        const stopped=options.cycle.get().phase==='skipped';
+        return section(empty('listen',stopped?'质量审查已停止':'质量审查未完成','重新审查后，可查看得分和需要处理的条目。'))+footer(rerun());
       }
-      const pending=q.items.filter(x=>x.state==='pending'),basic=pending.filter(x=>x.kind==='basic').length;
-      const count=q.dirty?'待重审':!q.included?'未检查':pending.length-basic;
-      const items=qList(v),batch=qBatch(items);
-      const action=batch.length>1&&!stale
-        ?btn('batch','一键修正 '+batch.length+' 项','au-outline')
-        :!items.length?textLink('archive','查看交付时的审查结果'+icon('right')):'';
-      openOf(v,items);
-      return summary(qualityScore(q.items),'质量评分',(q.included?'手动审查':'自动审查')+' · 第 '+q.round+' 轮',
-        [['basic','基础问题',basic],['business','业务规则',count,q.dirty?'mid':!q.included?'quiet':'']],v)+
-        tabs(v,[['list','错误更正 <b>'+pending.length+'</b>']],{pending:'待更正',ignored:'已忽略'})+
-        section((stale?note('正文已修改，请重新审查后再处理。'):q.dirty?note('业务规则已更新，重新审查后生效。'):'')+
-          (items.length?items.map(([i,x])=>qCard(i,x,v,stale)).join(''):qEmpty(v,stale)))+
-        footer(reviewBtn(),action);
-    }
-    function overview(){
-      const points=data.points();
-      const count=points.length;
-      if(!count)return section('<wb-empty size="compact" pose="listen" heading="暂无可审查的观点" note="识别到正文中的核心观点后，可在这里发起全文观点审查。"></wb-empty>');
-      return section('<div class="au-intro"><h3>全文观点审查</h3>'+
-        '<p>将审查正文中的 <b>'+count+'</b> 条核心观点。</p></div>'+
-        '<div class="au-criteria">'+focus.map(([label,desc],i)=>'<div class="au-focus">'+icon(['search','logic','scale'][i],18)+
-          '<div>'+title(label,desc)+'</div></div>').join('')+'</div>'+
-        '<p class="au-hint">点击正文中的 <mark>高亮观点</mark>，可直接审查这一条。</p>'+
-        note('审查使用本地示例规则，结果需人工复核。'),'au-scope')+
-        footer('',btn('run','开始全文审查','au-outline au-start'));
-    }
-    function dChecklist(t){
-      return t.items.map((x,i)=>{
-        const tag=badge(x.risk?bands[x.risk][1]+(t.full?' · '+bands[x.risk][2]+' 分':''):'待核验',x.risk||'');
-        return '<article class="review-entry">'+cardHead(x,i,views.d,tag,{single:true,title:(i+1)+'. '+x.title})+
-          note(esc(x.reason))+textLink('opinion:'+i,'查看意见'+icon('right'))+'</article>';
-      }).join('')+note('每个核心观点只计一次。修改后重新审查，评分才会更新。');
-    }
-    function dItems(v){
-      return db.d.items.map((x,i)=>[i,x]).filter(([,x])=>
-        (!v.filter||v.filter===(x.risk||'unknown'))&&(v.status==='all'||x.state===v.status));
-    }
-    function argumentQuote(x){
-      const match=x.before.match(/适合先做小批试用|先批准|共同确认|一条可复查的入选依据|已经具备量产条件|先在[^，。]+开展小批试用|\d+(?:\.\d+)?[%％](?:以上)?|所有|一定会|均能够|必然|唯一|因此|导致/);
-      if(!match||x.state==='pass')return quote(x.before);
-      return '<blockquote>'+esc(x.before.slice(0,match.index))+'<mark>'+esc(match[0])+'</mark>'+esc(x.before.slice(match.index+match[0].length))+'</blockquote>';
-    }
-    function dCard(i,x,v,locked,single=false){
-      const open=single||v.open===i,tag=badge(bands[x.risk]?.[0]||'待核验',x.risk||'');
-      const head=cardHead(x,i,v,tag,{single});
-      if(!open)return article(x,' au-compact')+head+'</article>';
-      const lock=disabled(locked||x.invalid);
-      const actions=x.state==='pending'?textLink('ignore:'+i,'忽略',lock)+
-        btn('fix:'+i,'采纳改写','au-outline',x.after?lock:'disabled data-tip="暂无可采纳的改写建议"'):'';
-      return article(x)+head+argumentQuote(x)+
-        (x.sources?.length?'<details class="au-source-detail"><summary>关联材料 '+x.sources.length+' 份</summary>'+x.sources.map(esc).join('<br>')+'</details>':'')+
-        (x.state!=='pending'?note(states[x.state]):'')+
-        '<p>'+esc(x.reason)+'</p>'+
-        (x.after||x.applied?'<h4>'+(x.applied?'已采纳改写':'建议改写')+'</h4><p>'+esc(x.applied||x.after)+'</p>':'')+
-        (x.invalid?note('原文位置已变化，请重新审查。'):'')+
-        (actions?'<div class="au-actions">'+actions+'</div>':'')+'</article>';
+      return filters('q')+section(list('q'))+footer(rerun()+batch('q'));
     }
     function debate(){
-      const t=db.d,v=views.d;
-      if(!t||(!t.full&&!t.pointReview))return overview();
-      const locked=t.live!==data.stamp(),stale=data.dStale();
-      const warning=locked?'正文已修改，请重新审查后再处理。':stale?'正文有修改，重新审查后更新结果。':'';
-      // 单条由正文直接触发，不设置范围选择器、全文评分或一条记录的筛选器。
-      if(!t.full){
-        return '<div class="au-point-title"><strong>观点审查</strong></div>'+
-          section((warning?note(warning):'')+dCard(0,t.items[0],v,locked,true),'au-single')+
-          footer(textLink('download',icon('save')+'下载本轮成果'),btn('run','全文观点审查','au-outline'));
-      }
-      const counts=Object.keys(bands).map(r=>[r,bands[r][0],t.items.filter(x=>x.risk===r).length,r]);
-      const ungraded=t.items.filter(x=>!x.risk).length;
-      if(ungraded)counts.push(['unknown','待核验',ungraded,'quiet']);
-      const items=dItems(v),pending=t.items.filter(x=>x.state==='pending').length;
-      const batch=items.filter(([,x])=>x.state==='pending'&&!x.invalid&&x.after);
-      openOf(v,items);
-      return summary(t.total,'综合评分',taskName(t),counts,v)+
-        tabs(v,[['list','审查意见 <b>'+t.items.length+'</b>'],['checks','审查清单']],
-          {all:'全部意见',...states})+
-        section((warning?note(warning):'')+(v.tab==='checks'?dChecklist(t):items.length?
-          items.map(([i,x])=>dCard(i,x,v,locked)).join(''):(!t.items.length?
-            '<wb-empty size="compact" pose="nap" heading="本轮暂无审查意见"></wb-empty>':
-            '<wb-empty size="compact" pose="sift" heading="'+(!pending&&v.status==='pending'?'本轮意见已处理':'没有符合筛选条件的意见')+'">'+
-            btn('all','查看全部意见')+'</wb-empty>')))+
-        footer(reviewBtn(),v.tab==='list'&&batch.length>1&&!locked?btn('batch','批量改写预览','au-outline'):
-          textLink('download',icon('save')+'下载本轮成果'));
+      const count=data.points().length;
+      const start=btn('start','开始全文审查','au-outline au-start',count?'':'disabled');
+      if(!db.d)return section(count?'<div class="au-intro"><h3>还没有做过全文对抗审查</h3><p>将逐条审查正文中的 '+count+
+        ' 条高亮观点，核对证据、推理和适用边界。</p></div>'+'<p class="au-hint">也可以点击或划选正文中的 <mark>高亮观点</mark>，点「审查此观点」只看这一条。</p>':
+        empty('listen','暂无可审查的观点','识别到正文中的高亮观点后，可在这里开始全文审查。'))+footer(start);
+      if(!db.d.full)return filters('d')+section(list('d'))+footer(start);
+      return filters('d')+section(list('d'))+footer(rerun()+batch('d'));
     }
-    function status(k){
-      const job=runs[k],busy=job.busy;
-      return section('<div class="au-progress" role="status">'+(busy?'<i></i>':'')+
-        title(busy?(k==='q'?'正在审查正文':job.target?'正在审查这条观点':'正在审查全文观点'):job.message,
-          busy?(k==='q'?'核对基础质量与业务规则':'核对证据、论证逻辑与结论'):'已保留正文和修改记录')+'</div>')+
-        footer(busy?'':textLink('cancel',(k==='q'?!db.q.skipped:db.d)?'返回审查结果':'返回'),busy?btn('stop','停止审查','au-outline'):btn('run','重新尝试','au-outline'));
-    }
-    function refresh(k,keep=false,how='',settle=null){
+    function refresh(k,keep=false,how=''){
       const panel=panels[k],scroll=keep?panel.querySelector('.au-body')?.scrollTop:0;
+      for(const x of items(k))shown.set(x.id,data.moved(x));
       const play=window.ReviewMotion?.list(panel,how);
-      const active=document.activeElement;
-      const inside=panel.contains(active);
+      const active=document.activeElement,inside=panel.contains(active);
       const action=inside&&active.dataset.au;
-      const itemIndex=inside?[...panel.querySelectorAll('.au-body > article')].indexOf(active.closest('article')):-1;
-      panel.innerHTML=runs[k]?status(k):k==='q'?quality():debate();
+      const index=inside?[...panel.querySelectorAll('.au-body > article')].indexOf(active.closest('article')):-1;
+      panel.innerHTML=scoreCard()+(busy(k)?progress():k==='q'?quality():debate());
       const body=panel.querySelector('.au-body');
       if(scroll&&body)body.scrollTop=scroll;
-      settle?.();
       play?.();
       if(!inside||panel.hidden)return;
-      // Don't leave Enter on another correction when the previous row disappears.
-      let next;
-      if(active.matches('select'))next=panel.querySelector('.au-filter select');
-      else if(itemIndex>=0&&!action?.startsWith('expand:')){
-        const cards=panel.querySelectorAll('.au-body > article');
-        next=cards[Math.min(itemIndex,cards.length-1)]?.querySelector('.au-card-head');
-      }else if(action)next=panel.querySelector('[data-au="'+CSS.escape(action)+'"]');
-      if(!next||next.disabled)next=panel.querySelector('.au-tabs [aria-pressed=true], [data-au="detail"], .au-footer button:enabled');
-      next?.focus({preventScroll:true});
-      if(body?.contains(next)&&next.matches(':focus-visible'))next.scrollIntoView({block:'nearest'});
-    }
-    function stop(k,message='已停止审查'){
-      clearTimeout(runs[k]?.timer);runs[k]={message,target:runs[k]?.target};refresh(k);
-      if(k==='d')window.ReportDebateLayout.setActivity('');
-    }
-    function run(k,target=null){
-      if(runs[k]?.busy)return;
-      const doc=data.stamp();
-      const job={busy:true,target};
-      runs[k]=job;refresh(k);
-      if(k==='d')window.ReportDebateLayout.setActivity('审查中');
-      job.timer=setTimeout(()=>{
-        if(doc!==data.stamp())return stop(k,'正文已修改，请重新审查');
-        try {
-          if(k==='q')data.scanQuality();
-          else {
-            if(!data.scanDebate(target))return stop(k,'当前观点已变更，请重新审查');
-            window.ReportDebateLayout.setActivity('');
-          }
-          runs[k]=null;views[k]=view();
-          if(k==='d'&&!db.d.items.some(x=>x.state==='pending'))views.d.status='all';
-          if(job.focus){
-            const index=db.d.items.findIndex(x=>x.p===job.focus.p&&x.at===job.focus.at);
-            if(index>=0)return focusOpinion(index);
-          }
-          refresh(k,false,'result');
-        } catch(error) { console.error(error);stop(k,'审查未完成'); }
-      },target?300:950);
-    }
-    function afterEdit(k,from=0){
-      const v=views[k];
-      if(k==='d'&&!dItems(v).length){v.filter='';v.status=db.d.items.some(x=>x.state==='pending')?'pending':'all';}
-      openNext(k,from);
-      refresh(k,true,'fix');refresh(k==='q'?'d':'q',true);
-    }
-    function undoEdit(kind,items){
-      if(runs.q?.busy||runs.d?.busy)return '请等待本次审查完成。';
-      const redo=!!items[0].undone;
-      const changes=items.map(item=>({item,to:redo?item.replacement:item.before}));
-      if(!data.commit(kind,changes,!redo,redo))return '正文或审查规则已变化，未覆盖现有内容。请核对后再试。';
-      // 在记录中操作时，保留背后审阅栏的页签、筛选条件和滚动位置。
-      refresh('q',true);refresh('d',true);
-    }
-    function showPoint(event){
-      const target=event.detail;
-      const [point]=data.points(target);
-      if(!point)return;
-      window.ReportDebateLayout.setOpen(true);
-      bridge.clearHighlight();
-      const task=db.d;
-      const matching=task&&(task.full||task.pointReview)&&task.doc===data.stamp()
-        ?task.items.findIndex(x=>!x.invalid&&x.p===point.p&&x.at===point.at&&x.before===point.before):-1;
-      if(runs.d?.busy){
-        if(!runs.d.target){runs.d.focus=point;return;}
-        clearTimeout(runs.d.timer);
+      // 条目处理完会离开列表，焦点落到接替它位置的那一条
+      let next=active.matches('select')?panel.querySelector('.au-filter select'):action&&panel.querySelector('[data-au="'+CSS.escape(action)+'"]:enabled');
+      if(!next&&index>=0){
+        const cards=panel.querySelectorAll('.au-card-head');
+        next=cards[Math.min(index,cards.length-1)];
       }
-      runs.d=null;
-      if(matching>=0){
-        window.ReportDebateLayout.setActivity('');
-        focusOpinion(matching);
-        window.ReviewMotion?.flash(panels.d.querySelector('[data-au="locate:'+matching+'"]')?.closest('.review-row'),'#fff3e0');
-      }else run('d',target);
+      next||=panel.querySelector('.au-tabs [aria-pressed=true], .au-footer button:enabled');
+      next?.focus({preventScroll:true});
     }
-    function focusOpinion(index){
-      const v=views.d;
-      v.tab='list';v.filter='';v.status='all';v.open=index;v.current=db.d.items[index];
-      refresh('d');
-      const body=panels.d.querySelector('.au-body');
-      const item=body.querySelector('[data-au="locate:'+index+'"]')?.closest('article');
-      if(item)body.scrollTop+=item.getBoundingClientRect().top-body.getBoundingClientRect().top;
+    const refreshAll=(k,how)=>{for(const x of kinds)refresh(x,true,x===k?how:'')};
+
+    /* ---- 展开与定位 ---- */
+    // 标记跟着展开的卡片走。收起、换一条时清掉。
+    function reveal(k,x){
+      locating=true;
+      try{data.show(x)}finally{locating=false}
+      const body=panels[k].querySelector('.au-body'),el=body?.querySelector('[data-key="'+x.id+'"]');
+      if(!el)return;
+      const box=el.getBoundingClientRect(),frame=body.getBoundingClientRect();
+      if(box.bottom>frame.bottom||box.top<frame.top)body.scrollTop+=box.top-frame.top;
+    }
+    function open(k,x){
+      for(const other of kinds)if(other!==k&&views[other].open!==null){views[other].open=null;refresh(other,true);}
+      views[k].open=x?x.id:null;
+      refresh(k,true,'open');
+      if(x)reveal(k,x);else bridge.clearHighlight();
+    }
+    function focusItem(k,x){
+      const v=views[k];
+      v.type='';v.tab=tabs.find(([key])=>inTab(x,key))[0];
+      open(k,x);
+    }
+
+    /* ---- 审查 ---- */
+    function stop(){
+      if(!job)return;
+      clearInterval(job.timer);job=null;
+      window.ReportDebateLayout.setActivity('');
+      for(const k of kinds)refresh(k);
+    }
+    // 先质量审查，再对抗审查。全部完成后一次换上新结果。
+    function run({q,d,target=null}){
+      if(job)return;
+      const points=target?1:d?data.points().length:0;
+      const checks=q?window.GkxQR2Data.rules.length+window.QualityCycle.customRules.get().filter(rule=>rule.enabled).length:0;
+      job={quality:q,single:!!target,done:0,total:Math.max(1,checks+points)};
+      for(const k of kinds)if(busy(k))views[k].open=null;
+      bridge.clearHighlight();
+      if(d)window.ReportDebateLayout.setActivity('审查中');
+      for(const k of kinds)refresh(k);
+      job.timer=setInterval(()=>{
+        if(++job.done<job.total){for(const k of kinds)if(busy(k))refresh(k);return;}
+        const single=job.single;
+        stop();
+        try{
+          if(single){
+            const item=data.reviewPoint(target);
+            if(item?.passed)return notify('这条观点未发现风险。','success');
+            if(!item)return notify('这条观点已变更，请重新选择后再审查。','warning');
+            return focusItem('d',item);
+          }
+          if(!data.review({q,d}))notify('没有可审查的内容。','warning');
+          for(const k of kinds){if(k==='q'?q:d)views[k]=view();refresh(k,false,'result');}
+        }catch(error){console.error(error);notify('审查未完成，请重新尝试。','error');for(const k of kinds)refresh(k);}
+      },target?500:420);
+    }
+    // 每次都两项全跑，没做过全文对抗审查也一样。正文里没有高亮观点时，对抗审查无内容可审，只跑质量审查。
+    const restart=()=>run({q:true,d:!!db.d?.full||data.points().length>0});
+
+    /* ---- 操作 ---- */
+    function done(k,x,how){
+      views[k].open=null;
+      refreshAll(k,how);
+      if(x)data.show(x);else bridge.clearHighlight();
+    }
+    function adopt(k,list){
+      const result=data.adopt(k,list);
+      if(!result)return;
+      const {done:fixed,moved}=result;
+      if(list.length===1){
+        if(moved.length){refreshAll(k,'open');notify(changedText,'warning');bridge.clearHighlight();return;}
+        return done(k,fixed[0],'fix');
+      }
+      done(k,fixed.at(-1),'fix');
+      notify([fixed.length?'已采纳 '+fixed.length+' 条':'',moved.length?moved.length+' 条'+changedText:''].filter(Boolean).join('，'),moved.length?'warning':'success');
+    }
+    // 修改记录里也走这里。返回空字符串表示已撤回。
+    function undo(record){
+      if(job)return '请等待本次审查完成。';
+      const message=data.undo(record);
+      if(!message)for(const k of kinds){if(k===record.kind)views[k].open=null;refresh(k,true,k===record.kind?'fix':'');}
+      return message;
     }
     function handle(k,action){
-      const [op,param]=action.split(':'),i=Number(param),v=views[k],q=k==='q';
-      const list=db[k]?.items;
-      const x=list?.[i],active=list?.[v.open];
-      const apply=changes=>{if(data.commit(k,changes))afterEdit(k,i||0)};
-      switch(op) {
-        case 'run':return run(k,runs[k]?.target??null);
-        case 'stop':return stop(k);
-        case 'cancel':runs[k]=null;break;
-        case 'archive':return archive();
-        case 'detail':return q?dialogs.qualityDetails():dialogs.debateDetails();
-        case 'download':return dialogs.download(db.d);
-        case 'tab':v.tab=param;v.open=null;if(!q&&param==='checks')v.filter='';break;
-        case 'all':v.status=q?'pending':'all';v.filter='';v.open=null;break;
-        case 'filter':
-          v.filter=v.filter===param?'':param;v.open=null;
-          if(!q){v.tab='list';v.status='all';}
-          else if(v.tab==='list'&&v.filter&&v.status==='ignored'&&!qList(v).length)v.status='pending';
-          break;
-        case 'expand':
-          v.open=v.open===i?-1:i;
-          refresh(k,true,'open',()=>{
-            if(v.open<0)return;
-            const article=panels[k].querySelector('[data-au="expand:'+i+'"]')?.closest('article');
-            const body=panels[k].querySelector('.au-body');
-            if(article&&article.getBoundingClientRect().bottom>body.getBoundingClientRect().bottom)
-              body.scrollTop+=article.getBoundingClientRect().top-body.getBoundingClientRect().top;
-          });
-          return;
-        case 'opinion':case 'other':case 'here':case 'locate':{
-          const row=op==='other'||op==='here'?active:x;
-          const target=op==='other'?row.other:row;
-          v.current=data.locate(target,target.applied??target.before)?row:null;
-          if(op==='opinion')return focusOpinion(i);
-          for(const jump of panels[k].querySelectorAll('.review-jump')){
-            if(v.current && list[Number(jump.dataset.au.split(':')[1])]===v.current)jump.setAttribute('aria-current','location');
-            else jump.removeAttribute('aria-current');
-          }
+      const [op,param]=action.split(':'),v=views[k];
+      const x=items(k).find(item=>item.id===Number(param));
+      if(op==='stop')return stop();
+      if(job)return notify('请等待本次审查完成。','warning');
+      switch(op){
+        case 'run':return restart();
+        case 'start':return run({q:false,d:true});
+        case 'tab':v.tab=param;v.open=null;bridge.clearHighlight();return refresh(k,false,'filter');
+        case 'alltypes':v.type='';v.open=null;return refresh(k,false,'filter');
+        case 'expand':return open(k,v.open===x.id?null:x);
+        case 'adopt':return adopt(k,[x]);
+        case 'handled':data.settle(k,x);return done(k,null,'fix');
+        case 'ignore':data.ignore(k,x);return done(k,null,'ignore');
+        case 'restore':data.ignore(k,x,false);return done(k,null,'ignore');
+        case 'undo':{
+          const record=db.records.find(r=>r.item===x.id&&!r.undone);
+          const message=record?undo(record):'没有找到这条修改记录。';
+          if(message)notify(message,'warning');
           return;
         }
-        case 'restore':case 'ignore':
-          x.state=op==='ignore'?'ignored':'pending';data.save();v.open=null;
-          if(!q&&v.status==='all')v.status='pending';
-          if(op==='restore'&&!(q?qList(v):dItems(v)).length)v.status='pending';
-          if(!q&&!dItems(v).length){v.filter='';v.status='all';}
-          openNext(k,i+1);
-          break;
-        case 'fix':return apply([{item:x,to:x.after}]);
-        case 'manual':
-          if(q&&x&&!canQ(x))dialogs.correct(x,apply);
-          return;
-        case 'batch':
-          if(q)return apply(qBatch(qList(v)).map(item=>({item,to:item.after})));
-          return dialogs.batchPreview(dItems(v).map(([,item])=>item).filter(item=>item.state==='pending'&&!item.invalid&&item.after),apply);
+        case 'batch':return dialogs.batchPreview(ready(k),list=>adopt(k,list));
       }
-      const how={ignore:'ignore',restore:'ignore',tab:'filter',all:'filter',filter:'filter',cancel:'filter'}[op];
-      refresh(k,how==='ignore',how);
+    }
+    // 点击或划选高亮观点后点「审查此观点」
+    function showPoint({detail:target}){
+      if(job)return notify('请等待本次审查完成。','warning');
+      if(!data.points(target).length)return;
+      window.ReportDebateLayout.setOpen(true);
+      run({q:false,d:true,target});
     }
     function mount(host){
       bridge=host;data=window.ReviewDocument.connect(options,host);db=data.db;
-      dialogs=window.ReviewDialogs.connect({data,refresh,archive,report,undoEdit,focusOpinion});
-      byId('audit-return').onclick=()=>archive(false);
+      dialogs=window.ReviewDialogs.connect({data,undo});
       for(const [k,panel] of Object.entries(panels)){
         panel.addEventListener('click',e=>{
           const button=e.target.closest('button[data-au]');
-          if(button)return handle(k,button.dataset.au);
-          if(e.target.closest('details,button,a,input,select,label,textarea')||!window.getSelection()?.isCollapsed)return;
-          const jump=e.target.closest('article.review-entry')?.querySelector('.review-jump');
-          if(jump)handle(k,jump.dataset.au);
+          if(button)handle(k,button.dataset.au);
         });
         panel.addEventListener('change',e=>{
-          if(e.target.matches('select')){views[k].status=e.target.value;views[k].open=null;refresh(k,false,'filter');}
+          if(e.target.matches('select')){views[k].type=e.target.value;views[k].open=null;bridge.clearHighlight();refresh(k,false,'filter');}
         });
         refresh(k);
       }
+      editor.addEventListener('report-review-point',showPoint);
+      // 正文改动后，展开的卡片跟着更新能不能采纳
       let timer;
       editor.addEventListener('input',()=>{
         if(data.isWriting())return;
         clearTimeout(timer);
-        timer=setTimeout(()=>{
-          refresh('q',true);refresh('d',true);
-        },150);
+        timer=setTimeout(()=>{if(!job)for(const k of kinds)if(items(k).some(x=>data.moved(x)!==!!shown.get(x.id)))refresh(k,true);},300);
       });
-      editor.addEventListener('report-review-point',showPoint);
     }
     window.CounterReview={
       mount,
       rules:()=>dialogs.rules(),
       edits:()=>dialogs.edits(),
-      suspend(){bridge.clearHighlight();}
+      reviewReport:()=>dialogs.reviewReport(db,data.scores()),
+      // 离开面板时收起卡片，标记一起清掉。窄屏定位正文时会自动收栏，标记要留着。
+      suspend(k){
+        if(locating)return;
+        bridge.clearHighlight();
+        if(views[k]?.open!=null){views[k].open=null;refresh(k,true);}
+      }
     };
   }
   window.ReportAudit={init};

@@ -15,16 +15,9 @@
   const line=(left,right,style='')=>'<div class="au-line '+style+'">'+left+right+'</div>';
   const note=msg=>'<p class="au-note">'+msg+'</p>';
   const when=t=>new Date(t).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
-  const states={pending:'待处理',applied:'已采纳 · 待复审',ignored:'已忽略',pass:'复审通过'};
-  const summary=t=>t.full?t.total==null?'待核验':t.total+' 分':t.pointReview?'单条观点':'历史记录';
-  const taskName=t=>(t.full?'全文观点':t.pointReview?'单条观点':'历史记录')+' · 第 '+t.round+' 轮';
-  const labelScore=n=>n==null?'待核验':n+' 分';
-  const row=(label,value)=>line('<span>'+label+'</span>','<strong>'+value+'</strong>','au-detail');
-  const message=s=>'<div class="au-message">'+s+'</div>';
-  const pairs=(list,selected)=>Object.entries(list).map(([value,text])=>'<option value="'+value+'"'+(value===selected?' selected':'')+'>'+esc(text)+'</option>').join('');
-  function connect({data,refresh,archive,report,undoEdit,focusOpinion}) {
-    const {db,save}=data;
-    const {standards,methods,bands,qualityScore}=window.ReviewEngine;
+  const taskName=t=>(t.full?'全文审查':'单条审查')+' · 第 '+t.round+' 轮';
+  const pairs=(list,selected)=>Object.entries(list).map(([value,text])=>'<option value="'+esc(value)+'"'+(value===selected?' selected':'')+'>'+esc(text)+'</option>').join('');
+  function connect({data,undo}) {
     const dialog=document.createElement('dialog');
     dialog.className='au-modal';dialog.setAttribute('aria-labelledby','au-dialog-title');
     document.body.append(dialog);
@@ -65,7 +58,7 @@
           const [op,param]=target.dataset.au.split(':');
           if(op==='close')return target.closest('footer')?back():close();
           if(op==='back'&&trail.length)return back();
-          if(['add','edit','delete','save'].includes(op)){
+          if(op==='save'){
             const body=dialog.querySelector('.au-modal-body');
             trail.push({nodes:[...dialog.childNodes],click:dialog.onclick,trigger:target,body,scroll:body.scrollTop});
           }
@@ -107,169 +100,102 @@
         area.scrollIntoView({block:'nearest'});
       }
     }
-    function ruleChanged(){
-      const old=trail.pop();
-      const body=old?.body||dialog.querySelector('.au-modal-body');
-      const offset=old?.scroll??body.scrollTop;
-      const origin=old?.trigger||document.activeElement;
-      db.q.dirty=true;save();refresh('q');rules();
-      const target=[...dialog.querySelectorAll('[data-au]')].find(b=>b.dataset.au===origin.dataset.au);
-      dialog.querySelector('.au-modal-body').scrollTop=offset;
-      (target||dialog.querySelector('[data-au=add]')).focus({preventScroll:true});
-    }
-    function rules(){
-      show('审查规则配置',
-        line('<h3>系统内置规则</h3>','<small>始终启用 · 参与评分</small>')+
-        '<div class="au-standards">'+standards.map(([name])=>'<span>'+icon('check')+name+'</span>').join('')+'</div>'+
-        line('<h3>业务自定义规则</h3>',btn('add',icon('plus')+'新增规则','au-outline'))+
-        note('仅对当前报告生效。保存后重新审查，业务问题不影响基础质量分。')+
-        (db.rules.map((r,i)=>'<div class="au-rule">'+
-          line('<b>'+esc(r.name)+'</b>',btn('switch:'+i,'','au-switch','role="switch" aria-label="启用'+esc(r.name)+'" aria-checked="'+r.enabled+'"'))+
-          note('禁用词　'+esc(r.keys.join('、')))+line('<span>'+methods[r.method]+(r.method==='replace'?'为“'+esc(r.replacement)+'”':'')+'</span>',
-            '<div>'+btn('edit:'+i,'编辑')+btn('delete:'+i,'删除','au-danger')+'</div>')+'</div>').join('')||'<wb-empty size="rail" pose="listen" heading="暂无业务规则" note="点击「新增规则」设置本报告的禁用词和处理方式。"></wb-empty>'),
-        btn('close','完成','au-outline'),(op,i)=>{
-          if(op==='add'||op==='edit')editRule(i);
-          if(op==='switch'){db.rules[i].enabled=!db.rules[i].enabled;ruleChanged();}
-          if(op==='delete')show('删除规则',note('确认删除“'+esc(db.rules[i].name)+'”？已修正的正文将保留。'),
-            btn('back','取消','au-outline')+btn('ok','删除','au-solid au-delete'),op=>{if(op==='back')rules();else{db.rules.splice(i,1);ruleChanged();}});
-        });
-    }
-    function editRule(i){
-      const r=db.rules[i]||{method:'replace',keys:[],enabled:true};
-      const field=(label,id,value,hint='',limit=120)=>'<label class="au-field">'+label+'<input name="'+id+'" value="'+esc(value)+'" maxlength="'+limit+'" placeholder="'+hint+'"></label>';
-      show(db.rules[i]?'编辑业务规则':'新增业务规则',
-        field('规则名称','name',r.name,'例如，宣传用语规范',40)+field('禁用词或短语','keys',r.keys.join('、'),'多个词用逗号或顿号分隔',360)+
-        '<label class="au-field">修正方式<select name="method">'+pairs(methods,r.method)+'</select></label>'+
-        field('替换内容','replacement',r.replacement,'填写统一使用的措辞')+
-        field('改写要求（选填）','instruction',r.instruction,'记录人工复核要求')+
-        '<div class="au-rule-hint"></div>',btn('back','取消','au-outline')+confirm('保存规则'),op=>{
-          if(op==='back')return rules();
-          const value=n=>dialog.querySelector('[name='+n+']').value.trim();
-          const name=value('name'),method=value('method'),keys=[...new Set(value('keys').split(/[、，,；;]+/).map(x=>x.trim()).filter(Boolean))];
-          const replacement=method==='replace'?value('replacement'):'', instruction=method==='rewrite'?value('instruction'):'';
-          const field=id=>dialog.querySelector('[name='+id+']');
-          if(!name)return error('请填写规则名称。',field('name'));
-          if(!keys.length)return error('请填写至少一个禁用词或短语。',field('keys'));
-          if(method==='replace'&&(!replacement||keys.some(k=>replacement.includes(k))))return error('请填写不含当前禁用词的替换内容。',field('replacement'));
-          const others=db.rules.filter((rule,n)=>n!==i);
-          if(others.some(rule=>rule.name===name))return error('已有同名规则，请更换名称。',field('name'));
-          const conflict=keys.find(k=>others.some(rule=>rule.keys.includes(k)));
-          if(conflict)return error('“'+(conflict.length>28?conflict.slice(0,28)+'…':conflict)+'”已用于其他规则，请移除重复词。',field('keys'));
-          db.rules[db.rules[i]?i:db.rules.length]={name,keys,method,replacement,instruction,enabled:r.enabled};ruleChanged();
-        });
-      const method=dialog.querySelector('select');
-      method.onchange=()=>{
-        dialog.querySelector('[name=replacement]').parentNode.hidden=method.value!=='replace';
-        dialog.querySelector('[name=instruction]').parentNode.hidden=method.value!=='rewrite';
-        dialog.querySelector('.au-rule-hint').innerHTML=note(({delete:'命中时删除该短语。',rewrite:'本地预览只对示例短语提供建议，需逐条确认。',prompt:'命中时仅提示，需人工确认。'})[method.value]||'');
+    // 默认规则和自定义规则排在一起。新增、编辑、删除确认都在列表里进行，不另开弹窗。
+    function rules(editing=null,removing=null){
+      const {customRules,terms}=window.QualityCycle, list=customRules.get();
+      const importance={高:'高（权重 5）',中:'中（权重 3）',低:'低（权重 1）'};
+      const field=(label,name,value,hint,limit)=>'<label class="au-field"><span>'+label+'</span><input name="'+name+'" value="'+esc(value)+
+        '" maxlength="'+limit+'" placeholder="'+hint+'"></label>';
+      const toggle=(action,on,label)=>btn(action,'','au-switch','role="switch" aria-label="'+esc(label)+'" aria-checked="'+on+'"');
+      // 没写名称的规则，按 规则1、规则2 往下排
+      const spareName=()=>{
+        const used=new Set(list.filter((r,n)=>n!==editing).map(r=>r.name));
+        let n=1;
+        while(used.has('规则'+n))n++;
+        return '规则'+n;
       };
-      method.onchange();dialog.querySelector('input').focus();
-    }
-    function qualityDetails(){
-      const q=db.q, count=q.items.filter(x=>x.kind==='basic').length;
-      show('基础质量评分',row('基础质量',qualityScore(q.items)+' 分')+note('每个未修正的基础问题扣 2 分。忽略问题仍会扣分，业务规则不计分。')+
-        standards.map(([label,desc])=>{const n=q.items.filter(x=>x.type===label&&x.kind==='basic').length;
-          return row(label+'<small>'+desc+'</small>',n?'−'+2*n+' 分':'未发现问题');}).join('')+
-        note((q.included?'手动审查':'自动审查')+' · 第 '+q.round+' 轮 · '+when(q.when)+' · 共扣 '+Math.min(100,count*2)+' 分'),
-        btn('archive','查看交付时的审查结果')+btn('close','完成','au-outline'),op=>{if(op==='archive'){close();archive()}});
-    }
-    function rating(t){
-      const prev=db.history.find(p=>p.round<t.round&&p.full&&p.total!=null);
-      const diff=prev&&t.total!=null?t.total-prev.total:null;
-      return (t.full?row('综合评分',labelScore(t.total))+row('基础质量 · 40%',labelScore(t.base))+row('对抗审查 · 60%',labelScore(t.opinion))+
-        (diff!=null?note('较第 '+prev.round+' 轮'+(diff===0?'持平':(diff>0?'提高 ':'降低 ')+Math.abs(diff)+' 分')):'')+
-        note('每条观点计一次，取平均分后加权。待核验的观点不强行评分。'):note('单条观点的结果不计入全文评分。'))+
-        Object.values(bands).map(([risk,label,score])=>row(risk+' · '+label,score+' 分')).join('')+
-        note('分档表示正文对结论的支撑程度。此处为本地规则预览，修改后请重新审查。');
-    }
-    function submitted(t) {
-      if(!t.source&&!t.doc)return '';
-      return JSON.parse(t.source||t.doc).map(([tag,text])=>{
-        const type=/^H[1-6]$/.test(tag)?tag.toLowerCase():'p';
-        return '<'+type+'>'+esc(text)+'</'+type+'>';
-      }).join('');
-    }
-    function conclusion(t) {
-      const highest=t.items.filter(x=>x.risk==='high').length,uncertain=t.items.filter(x=>!x.risk).length;
-      const overall=t.full?'本轮检查 '+t.items.length+' 条核心观点，'+(highest?'其中 '+highest+' 条存在较高风险。':'未发现高风险表述。')+
-        (uncertain?uncertain+' 条仍需人工核验。':''):'本次只审查一条观点，结论不适用于整篇报告。';
-      return '<h1>'+esc(report.title)+' · '+(t.full?'对抗审查报告':'单条观点审查报告')+'</h1>'+
-        '<p>'+taskName(t)+' · '+esc(window.reportActions.versionTitle(t.version))+' · '+when(t.when)+'</p><h2>审查结论</h2><p>'+overall+'</p>'+
-        t.items.map(x=>'<h3>'+esc(x.chapter)+' · '+esc(x.type)+'</h3><p>'+esc(x.reason)+'</p>').join('')+
-        '<h2>审查范围与限制</h2><p>本轮基于送审时的正文和本地示例规则，未独立核验报告引用的外部资料。</p>';
-    }
-    function download(t){
-      const body=submitted(t),reportHTML=conclusion(t);
-      show('下载本轮成果',note(taskName(t)+' · '+esc(window.reportActions.versionTitle(t.version))+' · '+when(t.when))+
-        (body?'<label class="au-file"><input type="checkbox" name="source"><span>本轮送审正文<small>保留送审时的标题和正文，去除高亮与批注</small></span></label>':'')+
-        '<label class="au-file"><input type="checkbox" name="summary" checked><span>'+(t.full?'审查报告':'单条观点审查报告')+
-        '<small>仅含审查结论与范围说明</small></span></label>'+
-        '<details class="au-export"><summary>预览审查结论</summary>'+reportHTML+'</details>'+
-        '<label class="au-field">文件格式<select><option value="docx">Word 文档（.docx）</option><option value="html">网页文件（.html）</option></select></label>'+
-        note('同时选择两份文件时，将打包为 ZIP 下载。'),cancel+confirm('下载'),async()=>{
-          const choice=dialog.querySelector('[name=summary]').checked,source=dialog.querySelector('[name=source]')?.checked;
-          if(!choice&&!source)return error('请选择至少一份文件。',dialog.querySelector('[name=summary]'));
-          const suffix=dialog.querySelector('select').value;
-          const submit=dialog.querySelector('[data-au=ok]');
-          submit.disabled=true;submit.textContent='正在生成…';
-          const group='对抗审查第 '+t.round+' 轮';
-          const files=[];
-          async function append(label,html){
-            const title=report.title+' · '+group+' · '+label;
-            const blob=suffix==='docx'?await window.reportActions.wordBlob(html,title,false):
-              new Blob(['<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+
-                esc(title)+'</title><style>body{max-width:45em;margin:5vh auto;padding:0 6%;color:#1d2129;font:16px/1.85 system-ui,sans-serif}h1{font-size:1.65em}h2{margin-top:2em;font-size:1.25em}</style><body>'+html+'</body></html>'],{type:'text/html;charset=utf-8'});
-            files.push({folder:group,name:title+'.'+suffix,blob});
+      const form=rule=>'<div class="au-rule au-rule-form">'+
+        field('规则名称 <small>选填</small>','name',rule.name,'不填则命名为「'+spareName()+'」',40)+
+        field('禁用表述 <i>必填</i>','avoid',rule.avoid,'禁止使用的词，如：全国第一、国际领先',360)+
+        field('预期表达 <small>选填</small>','expect',rule.expect,'弱化后的说法，如：全国前列；不填则不给改写稿',120)+
+        '<div class="au-rule-row"><label class="au-field"><span>重要程度</span><select name="level">'+pairs(importance,rule.level)+'</select></label>'+
+        '<div class="au-field"><span>启用</span>'+toggle('draft',rule.enabled,'启用这条规则')+'</div></div>'+
+        '<div class="au-actions">'+btn('back','取消','au-link')+btn('ok','保存','au-solid')+'</div></div>';
+      const locked=editing===null?'':'disabled';     // 表单没保存前，不动其他规则
+      const rows=[
+        ...window.GkxQR2Data.rules.map(([,name,desc])=>'<div class="au-rule"><div class="au-line"><b>'+esc(name)+'</b>'+
+          '<span class="au-always">始终启用</span></div>'+note(esc(desc))+'</div>'),
+        ...list.map((rule,i)=>editing===i?form(rule):'<div class="au-rule"><div class="au-line"><b>'+esc(rule.name)+'</b>'+
+          '<div class="au-rule-tools">'+(removing===i?'<span>确定删除？</span>'+btn('keep:'+i,'取消')+btn('remove:'+i,'删除','au-danger'):
+            btn('edit:'+i,'编辑','',locked)+btn('delete:'+i,'删除','au-danger',locked)+
+            btn('switch:'+i,'','au-switch','role="switch" aria-label="启用'+esc(rule.name)+'" aria-checked="'+rule.enabled+'" '+locked))+'</div></div>'+
+          note('禁用「'+esc(terms(rule).join('、'))+'」'+(rule.expect?'，改为「'+esc(rule.expect)+'」':'')+' · 重要程度'+esc(rule.level))+'</div>'),
+        editing==='new'?form({name:'',avoid:'',expect:'',level:'中',enabled:true}):
+          '<div class="au-rule-add">'+btn('add',icon('plus')+'新增规则','au-outline',locked)+'</div>'
+      ].join('');
+      const top=dialog.open?dialog.querySelector('.au-modal-body')?.scrollTop:0;
+      const save=()=>{try{customRules.set(list);return true}catch{error('本机存储空间不足，规则没有保存。');return false}};
+      const again=action=>{rules();dialog.querySelector('[data-au="'+action+'"]')?.focus({preventScroll:true});};
+      show('质量审查规则',note('改动从下一次审查开始生效，当前这轮的结果不变。')+rows,
+        btn('close','完成','au-outline',locked),(op,i)=>{
+          if(op==='add')return rules('new');
+          if(op==='edit')return rules(i);
+          if(op==='back')return again(editing==='new'?'add':'edit:'+editing);
+          if(op==='switch'){list[i].enabled=!list[i].enabled;if(save())again('switch:'+i);return;}
+          if(op==='delete'){rules(null,i);dialog.querySelector('[data-au="keep:'+i+'"]').focus({preventScroll:true});return;}
+          if(op==='keep')return again('delete:'+i);
+          if(op==='remove'){list.splice(i,1);if(save())again('add');return;}
+          if(op==='draft'){
+            const button=dialog.querySelector('[data-au=draft]');
+            button.setAttribute('aria-checked',String(button.getAttribute('aria-checked')!=='true'));
+            return;
           }
-          try{
-            if(source)await append('送审正文',body);
-            if(choice)await append(t.full?'审查报告':'单条观点审查报告',reportHTML);
-            if(files.length>1)await window.saveQualityArchive(files,report.title+' · '+group);
-            else window.reportActions.download(files[0].blob,files[0].name);
-            if(submit.isConnected)close();
-          }catch{
-            if(!submit.isConnected||!dialog.open)return;
-            submit.disabled=false;submit.textContent='重试下载';error('文件生成失败，请重试。');
-          }
+          if(op!=='ok')return;
+          const input=name=>dialog.querySelector('[name='+name+']'), value=name=>input(name).value.trim();
+          const rule={...(list[editing]||{id:'c'+Date.now()}),name:value('name'),avoid:value('avoid'),expect:value('expect'),level:value('level'),
+            enabled:dialog.querySelector('[data-au=draft]').getAttribute('aria-checked')==='true'};
+          const words=terms(rule);
+          rule.name||=spareName();
+          if(!words.length)return error('请填写禁用表述。',input('avoid'));
+          const taken=new Map(list.flatMap((r,n)=>n===editing?[]:terms(r).map(word=>[word,r.name])));
+          const twice=words.find((word,n)=>words.indexOf(word)!==n||taken.has(word));
+          if(twice)return error('禁用表述「'+twice+'」'+(taken.has(twice)?'已在规则「'+taken.get(twice)+'」中，不能重复。':'重复填写，请删去一个。'),input('avoid'));
+          if(words.some(word=>rule.expect.includes(word)))return error('预期表达里不能再出现禁用表述。',input('expect'));
+          if([...window.GkxQR2Data.rules.map(r=>r[1]),...list.filter((r,n)=>n!==editing).map(r=>r.name)].includes(rule.name))return error('已有同名规则，请更换名称。',input('name'));
+          const at=editing==='new'?list.length:editing;
+          list[at]=rule;
+          if(save())again('edit:'+at);
         });
+      const body=dialog.querySelector('.au-modal-body'),first=body.querySelector('[name=name]');
+      body.scrollTop=top||0;
+      if(first){first.focus({preventScroll:true});first.closest('.au-rule').scrollIntoView({block:'nearest'});}
     }
-    function debateDetails(){
-      const t=db.d;
-      show('评分明细',note(taskName(t)+' · '+when(t.when))+rating(t),btn('save',icon('save')+'下载本轮成果','au-outline'),()=>download(t));
+    // 并入决策简报的审查报告。
+    const outcome={applied:'已采纳',handled:'已处理',ignored:'已忽略',pending:'待处理'};
+    function reviewReport(db,{q,d,total,qDelta,dDelta}) {
+      const figure=n=>n==null?'未评分':n+' 分', t=db.d, items=(t?.items||[]).filter(x=>!t.full||!x.single);
+      const highest=items.filter(x=>x.risk==='high').length;
+      const overall=!t?'尚未进行对抗审查。':t.full?'本轮审查 '+(t.checked??items.length)+' 条核心观点，'+(highest?'其中 '+highest+' 条为高风险。':'没有高风险观点。'):
+        '本次只审查了选中的观点，结论不适用于整篇报告。';
+      return '<h2>审查报告</h2>'+
+        (t?'<p>'+taskName(t)+' · '+esc(window.reportActions.versionTitle(t.version))+' · '+when(t.when)+'</p>':'')+
+        '<h3>审查结论</h3><p>综合评分 '+figure(total)+'，质量审查 '+figure(q)+'，对抗审查 '+figure(d)+'。'+(qDelta||dDelta?'分数按已处理的条目估算，重新审查后得出正式分。':'')+'</p><p>'+overall+'</p>'+
+        items.map(x=>'<h3>'+[x.chapter,x.type,window.ReviewEngine.bands[x.risk][0],outcome[x.state]].filter(Boolean).map(esc).join(' · ')+'</h3><p>'+esc(x.reason)+'</p>').join('')+
+        '<h3>审查范围与限制</h3><p>本轮基于送审时的正文和本地示例规则，未独立核验报告引用的外部资料。</p>';
     }
     function edits(){
       let handle;
       show('修改记录','<div class="au-changes"></div>','',(op,i)=>handle(op,i));
-      handle=window.ReviewChanges.mount(dialog.querySelector('.au-changes'),{
-        data,undoEdit,close,error,clearError,download,submitted,focusOpinion,refresh
-      });
-    }
-    function correct(item,commit){
-      show('人工修正',
-        '<section class="au-change"><h3>'+esc(item.chapter)+' · '+esc(item.type)+'</h3>'+
-        (item.other?'<blockquote>'+esc(item.other.chapter)+'　'+esc(item.other.phrase)+'<br>'+esc(item.chapter)+'　'+esc(item.phrase)+'</blockquote>'+
-          '<label class="au-field">修正后<input inputmode="numeric" data-text value="'+esc(item.before)+'" maxlength="12"></label>'+
-          note('请核对两处原文，此次只修改“'+esc(item.chapter)+'”中的数量。'):
-          '<blockquote>'+esc(item.before)+'</blockquote>'+
-          '<label class="au-field">修正后<textarea rows="4" data-text maxlength="4000">'+esc(item.before)+'</textarea></label>')+'</section>',
-        cancel+confirm('确认修正'),()=>{
-          const to=input.value.trim();
-          if(!to||to===item.before)return error('请填写与原文不同的内容。',input);
-          if(item.other&&!/^\d+$/.test(to))return error('请填写核实后的数字。',input);
-          if(!data.safeWord(item,to))return error('修改后仍含有其他禁用词，请调整表述。',input);
-          close();commit([{item,to}]);
-        });
-      const input=dialog.querySelector('[data-text]');
-      input.focus();input.select();
+      handle=window.ReviewChanges.mount(dialog.querySelector('.au-changes'),{data,undo,close,error,clearError});
     }
     function batchPreview(items,commit){
-      show('批量改写预览',note('仅将勾选的建议写入正文。')+
+      show('批量采纳',note('勾选要采纳的改写，一次写入正文。')+
         items.map((item,i)=>'<section class="au-change">'+
-          '<label><input data-pick="'+i+'" type="checkbox" checked>'+esc(item.chapter)+' · '+esc(item.type)+'</label>'+
-          '<blockquote>'+esc(item.before)+'</blockquote>'+
-          '<h4>建议改写</h4><p class="au-replacement">'+esc(item.after)+'</p></section>').join(''),
+          '<label><input data-pick="'+i+'" type="checkbox" checked>'+'<b>'+esc(item.type)+'</b><small>'+esc(item.chapter)+'</small></label>'+
+          '<h4>原文</h4><blockquote>'+esc(item.before)+'</blockquote>'+
+          '<h4>推荐改写</h4><p class="au-replacement">'+esc(item.after)+'</p></section>').join(''),
         cancel+confirm('批量采纳'),()=>{
-          const changes=selected().map(item=>({item,to:item.after}));
+          const changes=selected();
           if(!changes.length)return;
           close();commit(changes);
         });
@@ -279,12 +205,12 @@
       function update(){
         const count=selected().length;
         accept.disabled=!count;
-        accept.textContent='采纳 '+count+' 条建议';
+        accept.textContent='采纳 '+count+' 条';
       }
       for(const pick of picks)pick.onchange=update;
       update();
     }
-    return {rules,qualityDetails,debateDetails,edits,correct,batchPreview,download};
+    return {rules:()=>rules(),edits,batchPreview,reviewReport};
   }
-  window.ReviewDialogs={connect,esc,icon,btn,line,note,when,states,summary,taskName,pairs,message};
+  window.ReviewDialogs={connect,esc,icon,btn,line,note,when,pairs};
 })();

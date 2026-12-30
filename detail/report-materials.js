@@ -39,8 +39,7 @@
     originNote.append(origin, regenerate);
     // 正文正好是某一版时才写版本号，改过就不写
     const version = () => actions.versions().findLast(v => window.ReportDraft.matches(v.html))?.name || '';
-    const projection = get('perspective-content'), page = get('format-content');
-    const toc = get('toc');
+    const page = get('format-content');
     const storageKey = 'rw-materials:v1:' + JSON.stringify([sessionId, revision, cycle.get().version]);
     const saved = {}, pending = new Map(), positions = {}, links = {};
     const hasEdits = id => saved[id] && saved[id].source !== source;
@@ -48,7 +47,7 @@
     const model = () => engine.collect(editor, report, entries, cycle);
     const pointCount = () => editor.querySelectorAll(':scope > p.rw-key-point').length;
     let view = 'full', source = snapshot(), generation = 0;
-    const activeContent = () => !editor.hidden ? editor : page.hidden ? projection : page;
+    const activeContent = () => editor.hidden ? page : editor;
 
     for (const id of ids) {
       try {
@@ -56,7 +55,8 @@
         if (item?.source && (id === 'brief' ? item.data?.sections?.length : typeof item.data === 'string')) saved[id] = item;
       } catch { /* 旧的本地缓存不可读时，仍可按当前稿生成。 */ }
       const link = button('', () => openMaterial(id), 'rw-view-link');
-      link.setAttribute('aria-controls', id === 'brief' ? 'perspective-content' : 'format-content');
+      if (id === 'brief') link.setAttribute('aria-haspopup', 'dialog');
+      else link.setAttribute('aria-controls', 'format-content');
       // 平时只有字。没生成的字浅一点，正在生成转圈，正文改过要更新是右上角的点
       const indicator = node('span', 'mat-state');
       indicator.setAttribute('aria-hidden', 'true');
@@ -110,7 +110,7 @@
         const basedOn = saved[view].version ?? saved[view].data.version, called = basedOn && actions.versionTitle(basedOn);
         const stale = hasEdits(view);
         origin.textContent = stale ? '正文已修改' : !basedOn ? '基于正文生成' : called === basedOn ? '基于正文 ' + basedOn + ' 生成' : '基于正文「' + called + '」生成';
-        if (stale) origin.dataset.tip = (view === 'brief' ? '当前简报' : '当前网页') + '尚未包含正文的最新修改';
+        if (stale) origin.dataset.tip = '当前网页尚未包含正文的最新修改';
         else delete origin.dataset.tip;
         regenerate.hidden = !stale;
         regenerate.disabled = pending.has(view);
@@ -123,10 +123,10 @@
         const name = materialName(id);
         const hint = busy ? '正在生成' + name : !item ? '尚未生成，点击从正文生成' + name
           : stale && selected ? '当前显示上次生成的内容，可根据最新正文重新生成'
-          : stale ? '正文已修改，打开' + name + '后可重新生成' : selected ? '正在查看' + name : '查看' + name;
+          : stale ? '正文已修改，打开' + name + (id === 'brief' ? '时会按最新正文更新' : '后可重新生成') : selected ? '正在查看' + name : '查看' + name;
         link.disabled = busy;
         link.dataset.state = state;
-        link.setAttribute('aria-current', selected ? 'page' : 'false');
+        if (id !== 'brief') link.setAttribute('aria-current', selected ? 'page' : 'false');
         link.setAttribute('aria-busy', String(busy));
         link.setAttribute('aria-description', hint);
         if (state === 'ready') delete link.dataset.tip;
@@ -166,7 +166,8 @@
         let persisted = true;
         try { localStorage.setItem(storageKey + ':' + id, JSON.stringify(item)); }
         catch { persisted = false; }
-        if (request.view === view && ((request.open && request.generation === generation) || view === id)) show(id);
+        if (id === 'brief') { if (request.open && request.view === view && request.generation === generation) openBrief(); }
+        else if (request.view === view && ((request.open && request.generation === generation) || view === id)) show(id);
         if (!persisted) actions.notify('本机存储空间不足，生成的材料仅在本次打开时可用。', 'info');
         else if (!silent && request.updating && !hasEdits(id)) actions.notify(kinds[id].label + '已根据最新正文重新生成。', 'success');
         else if (!open && !silent) actions.notify(kinds[id].label + '已生成，点击顶部名称即可查看。');
@@ -203,6 +204,7 @@
 
     function openMaterial(id) {
       if (view === id || pending.has(id) || !prepare()) return;
+      if (saved[id] && id === 'brief') return hasEdits(id) ? generate(id, true, true) : openBrief();
       if (saved[id]) return show(id);
       const count = pointCount();
       const note = id === 'brief' && count ? '全文已识别 ' + count + ' 条观点，将优先用于核心结论。' : '';
@@ -213,7 +215,85 @@
       if (view !== 'full' && prepare()) show('full');
     });
 
+    // 决策简报与本轮审查报告合成一份，弹窗、复制、下载和导出用同一内容。
+    function briefArticle(item, live) {
+      const article = engine.renderProjection(item.data, live, previewSource);
+      const review = node('section', 'pv-section pv-section-review');
+      review.innerHTML = window.CounterReview.reviewReport();
+      article.append(review);
+      return article;
+    }
+    function markdown(article) {
+      const clean = text => text.trim().replace(/\s+/g, ' ').replace(/[\\*_`|<>]/g, '\\$&');
+      const lines = [];
+      for (const el of article.querySelectorAll('h1, h2, h3, p, strong, small, table')) {
+        if (el.localName === 'table') {
+          [...el.rows].forEach((row, i) => {
+            const cells = [...row.cells].map(cell => clean(cell.textContent));
+            lines.push('| ' + cells.join(' | ') + ' |');
+            if (!i) lines.push('|' + ' --- |'.repeat(cells.length));
+          });
+          lines.push('');
+          continue;
+        }
+        const text = clean(el.textContent);
+        if (!text || el.closest('table')) continue;
+        const level = el.localName.match(/^h(\d)/)?.[1];
+        lines.push(level ? '#'.repeat(level) + ' ' + text
+          : el.matches('.pv-origin, .pv-citation') ? '> ' + text
+          : el.matches('strong, small') ? '**' + text + '**' : text, '');
+      }
+      return lines.join('\n').trim() + '\n';
+    }
+    function print(article, name) {
+      const frame = node('iframe');
+      frame.hidden = true;
+      document.body.append(frame);
+      const doc = frame.contentDocument;
+      doc.title = name;
+      doc.head.append(node('style', '', 'body{font:14px/1.8 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#1d2129}'
+        + 'h1{font-size:24px;line-height:1.4}h2{font-size:18px;margin:26px 0 8px}h3{font-size:15px;margin:18px 0 4px}h1,h2,h3{break-after:avoid}'
+        + 'p{margin:0 0 6px}.pv-block{margin-bottom:12px}small,.pv-section-question{font-size:12px;color:#6b7280}'
+        + 'table{width:100%;border-collapse:collapse}th,td{border:1px solid #d8dfe8;padding:6px 8px;text-align:left}tr{break-inside:avoid}'));
+      doc.body.append(doc.importNode(article, true));
+      frame.contentWindow.addEventListener('afterprint', () => frame.remove(), { once: true });
+      // 保存为 PDF 时，浏览器用页面标题作文件名
+      const title = document.title;
+      document.title = name;
+      frame.contentWindow.print();
+      document.title = title;
+    }
+    function openBrief() {
+      const item = saved.brief, name = item.title + ' · 决策简报';
+      const dialog = node('dialog', 'mat-dialog mat-brief');
+      const heading = node('h2', '', '决策简报');
+      heading.id = 'mat-dialog-title';
+      heading.tabIndex = -1;
+      dialog.setAttribute('aria-labelledby', heading.id);
+      const body = node('div', 'mat-brief-body');
+      body.append(briefArticle(item, true));
+      const plain = () => briefArticle(item, false);
+      const foot = node('div', 'mat-dialog-actions');
+      const copy = button('复制', async () => {
+        try {
+          await navigator.clipboard.writeText(markdown(plain()));
+          copy.textContent = '已复制';
+        } catch { copy.textContent = '复制失败'; }
+        setTimeout(() => { copy.textContent = '复制'; }, 1600);
+      });
+      foot.append(copy,
+        button('下载 .md', () => actions.download(new Blob([markdown(plain())], { type: 'text/markdown;charset=utf-8' }), name + '.md')),
+        button('打印/PDF', () => print(plain(), name)),
+        button('关闭', () => dialog.close(), 'mat-primary'));
+      dialog.append(heading, body, foot);
+      dialog.addEventListener('close', () => { dialog.remove(); links.brief.link.focus({ preventScroll: true }); }, { once: true });
+      workspace.append(dialog);
+      dialog.showModal();
+      heading.focus({ preventScroll: true });
+    }
+
     function previewSource(el, anchor, record) {
+      const dialog = anchor.closest('dialog'), scroller = anchor.closest('.mat-brief-body');
       const m = model();
       const quote = record.quote || record.text || record.rows?.map(row => row.join('　')).join('\n') || '';
       const records = [...m.records, ...Object.values(m.meta), ...m.tables];
@@ -235,6 +315,7 @@
       if (target) {
         popup.append(button('在全文中查看', () => {
           popup.hidePopover();
+          dialog.close();
           show('full');
           target.scrollIntoView({ block: 'center', behavior: 'instant' });
           if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -245,21 +326,21 @@
       const position = () => {
         if (!popup.matches(':popover-open')) return;
         const r = anchor.getBoundingClientRect(), box = popup.getBoundingClientRect();
-        const bounds = reader.getBoundingClientRect();
+        const bounds = scroller.getBoundingClientRect();
         if (!anchor.isConnected || r.bottom < bounds.top || r.top > bounds.bottom) return popup.hidePopover();
         popup.style.left = Math.max(12, Math.min(r.left, innerWidth - box.width - 12)) + 'px';
         popup.style.top = Math.max(12, r.bottom + box.height + 16 < innerHeight ? r.bottom + 6 : r.top - box.height - 6) + 'px';
       };
       popup.addEventListener('toggle', event => {
         if (event.newState !== 'closed') return;
-        reader.removeEventListener('scroll', position);
+        scroller.removeEventListener('scroll', position);
         window.removeEventListener('resize', position);
         popup.remove();
       });
-      workspace.append(popup);
+      dialog.append(popup);
       popup.showPopover();
       position();
-      reader.addEventListener('scroll', position, { passive: true });
+      scroller.addEventListener('scroll', position, { passive: true });
       window.addEventListener('resize', position);
       if (anchor.matches(':focus-visible')) close.focus({ preventScroll: true });
     }
@@ -328,14 +409,10 @@
       setMode(fmt);
       workspace.dataset.format = fmt;
       editor.hidden = id !== 'full';
-      projection.hidden = id !== 'brief';
       page.hidden = id !== 'html';
       get('references').hidden = !word || !entries.length;
-      projection.replaceChildren();
       page.replaceChildren();
-      if (id !== 'html') toc.setAttribute('aria-label', word ? '报告目录' : '简报目录');
       if (id === 'html') renderHTML(saved.html);
-      else if (id === 'brief') projection.append(engine.renderProjection(saved.brief.data, true, previewSource));
       refresh();
       onTocRefresh(activeContent());
       window.dispatchEvent(new Event('report-view-change'));
@@ -358,7 +435,7 @@
             actions.download(new Blob([markup], { type: 'text/html;charset=utf-8' }), material.title + '.html');
             return;
           }
-          const article = engine.renderProjection(material.data, false);
+          const article = briefArticle(material, false);
           article.querySelectorAll('.pv-origin').forEach(control => control.remove());
           article.querySelector('h1').append(' · 决策简报');
           const name = material.title + ' · 决策简报';

@@ -84,14 +84,18 @@
 }
 .mat-dialog { margin: auto; width: 420px; }
 .mat-dialog::backdrop { background: rgb(25 32 46 / 26%); }
-.mat-dialog h2 { margin: 0; color: var(--rw-ink); font-size: 18px; line-height: 26px; font-weight: 600; }
-.mat-dialog p { margin: 12px 0 0; font-size: 14px; line-height: 23px; color: var(--rw-secondary); }
+.mat-dialog > h2 { margin: 0; color: var(--rw-ink); font-size: 18px; line-height: 26px; font-weight: 600; }
+.mat-dialog > p { margin: 12px 0 0; font-size: 14px; line-height: 23px; color: var(--rw-secondary); }
 .mat-hint { margin-top: 12px; font-size: 13px; color: var(--rw-muted); line-height: 20px; }
 .mat-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
 .mat-dialog-actions button { height: 32px; padding-inline: 14px; font-size: 14px; }
 .mat-dialog-actions .mat-primary { background: var(--rw-primary); color: #fff; border-color: var(--rw-primary); }
 .mat-dialog-actions .mat-primary:hover { background: var(--rw-primary-hover); border-color: var(--rw-primary-hover); }
 .mat-dialog-actions .mat-primary:active { background: var(--rw-pressed); border-color: var(--rw-pressed); }
+body .mat-dialog.mat-brief[open] { display: flex; flex-direction: column; width: min(800px, 94vw); padding: 0; }
+body .mat-dialog.mat-brief > h2 { flex: none; margin: 0; padding-inline: var(--wb-gutter); outline: 0; }
+.mat-brief-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 24px 28px; }
+body .mat-brief .mat-dialog-actions { flex: none; margin: 0; padding-inline: var(--wb-gutter); }
 .mat-source { position: fixed; inset: auto; width: 420px; max-height: min(380px, 65vh); padding: 16px 18px; margin: 0; border-radius: 8px; }
 .mat-source-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .mat-source-head strong { color: var(--rw-ink); font-size: 14px; line-height: 20px; font-weight: 600; }
@@ -115,6 +119,9 @@
   font-variant-numeric: tabular-nums; color: var(--rw-muted); font-size: 14px; line-height: 28px;
 }
 .pv-brief .pv-block p { display: inline; }
+.pv-brief .pv-section-review h2 { display: block; }
+.pv-brief .pv-section-review h3 { margin: 18px 0 4px; font-size: 15px; line-height: 24px; font-weight: 600; }
+.pv-brief .pv-section-review p { margin: 6px 0 0; }
 .pv-brief button.pv-origin { color: var(--rw-ink); }
 .pv-brief .pv-block button.pv-origin {
   display: inline-block; max-width: calc(100% - 8px); margin: 0 0 0 8px; padding: 2px 3px;
